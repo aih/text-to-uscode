@@ -12,6 +12,7 @@ const piece = fc.oneof(
   fc.constantFrom("{clause}", "{bogus}", "^ ", "^^ ", "^", ".—", "—", "In general", " ", "\t", "\n", "\r\n", "\r"),
   fc.constantFrom("(Pub. L. 1–2, 1 Stat. 3.)", "(R.S. § 1.)", "“quoted”", "&", "<", ">", "]]>", "§§ 1, 2.", "[§ 3. ", "§§ 4 to 4b. "),
   fc.constantFrom("*", "*it*", " * * * ", "[^1]", "[^2 note]", "[^1\u202fx]", "[", "]", "[^", "\\", "\\*", "\\[", "(*l*) ", "(*o*)"),
+  fc.constantFrom("{“q”}", "{“", "”}", "{", "}", "\\{", "\\}", "## Editorial Notes", "### Amendments", "### {codification}", "## ", "###", "\n### Short Title\n"),
   fc.string({ maxLength: 12 }),
   fc.string({ unit: "binary", maxLength: 6 }),
 );
@@ -41,10 +42,15 @@ const line = fc.oneof(
   fc.tuple(fc.integer({ min: 1, max: 3 }), words).map(([n, w]) => `${"^".repeat(n)} ${w}`),
   words,
 );
+/** A note: its line, then paragraphs, which may hold anything a provision line can. */
+const noteLines = fc.tuple(
+  fc.constantFrom("## Editorial Notes", "## Statutory Notes and Related Subsidiaries", "### Amendments", "### Effective Date of 2019 Amendment", "### {codification}", "### {miscellaneous} Amendments", "### Report to Congress"),
+  fc.array(fc.oneof(words, line, words.map((w) => `Section was {“${w}”}.`), fc.constant("(Pub. L. 1–2, 3 Stat. 4.)")), { maxLength: 3 }),
+).map(([h, ps]) => [h, ...ps]);
 const structured = fc
-  .tuple(fc.constantFrom("§ 1. ", "§ 12b. ", "§ 401. "), words, fc.array(line, { maxLength: 25 }), fc.boolean())
-  .map(([num, heading, lines, credit]) =>
-    [num + heading, ...lines, ...(credit ? ["(Pub. L. 101–1, 104 Stat. 1.)"] : [])].join("\n"),
+  .tuple(fc.constantFrom("§ 1. ", "§ 12b. ", "§ 401. "), words, fc.array(line, { maxLength: 25 }), fc.boolean(), fc.array(noteLines, { maxLength: 4 }))
+  .map(([num, heading, lines, credit, notes]) =>
+    [num + heading, ...lines, ...(credit ? ["(Pub. L. 101–1, 104 Stat. 1.)"] : []), ...notes.flat()].join("\n"),
   );
 
 function sectionsOf(xml: string): Element[] {

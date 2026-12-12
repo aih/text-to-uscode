@@ -413,6 +413,36 @@ footer {
   color: var(--muted);
 }
 
+.uslm-box.uslm-notes {
+  margin-top: 0.6rem;
+  padding-left: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.uslm-box.uslm-note {
+  padding-left: 0;
+  margin: 0.4rem 0;
+}
+
+.uslm-box.uslm-note > .uslm-heading {
+  display: block;
+  font-variant: normal;
+  font-weight: 600;
+}
+
+.uslm-note.is-crossHeading > .uslm-heading {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 0.6rem;
+}
+
+.uslm-note > .uslm-p {
+  text-indent: 1.5em;
+  margin: 0.15rem 0;
+}
+
 .is-ambiguous > .uslm-num {
   text-decoration: underline dotted var(--warn);
   text-underline-offset: 3px;

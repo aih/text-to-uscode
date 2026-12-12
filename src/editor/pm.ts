@@ -54,7 +54,7 @@ export const schema = new Schema({
 });
 
 /** Elements that sit inside a line of text. */
-const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote"]);
+const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote", "quotedContent"]);
 
 /** Text, or an inline element holding only such; a footnote's own num counts as inline. */
 function inlineOk(n: XNode, parent: string): boolean {
@@ -102,7 +102,8 @@ export function toDoc(sections: readonly XElement[], provisions: readonly Provis
     const kids: PMNode[] = [];
     for (const c of e.children) {
       if (c.kind !== "element") continue;
-      if (isTextLike(c)) kids.push(textblock(c));
+      if (c.name === "note") kids.push(box(c));
+      else if (isTextLike(c)) kids.push(textblock(c));
       else if (c.children.every((g) => g.kind === "element" && g.name === "p")) {
         // A block of several lines: one textblock per p, tagged with the block's name.
         for (const p of c.children) kids.push(textblock(p as XElement, c.name));
@@ -110,7 +111,7 @@ export function toDoc(sections: readonly XElement[], provisions: readonly Provis
     }
     const depth = e.name === "section" ? 0 : isLevel(e.name) ? depthOf(e.name) : 0;
     return schema.nodes.box.create(
-      { tag: e.name, identifier: e.attrs.identifier ?? "", status: e.attrs.status ?? "", depth, note: notes.get(e) ?? "" },
+      { tag: e.name, identifier: e.attrs.identifier ?? "", status: e.attrs.status ?? e.attrs.role ?? "", depth, note: notes.get(e) ?? "" },
       kids,
     );
   };

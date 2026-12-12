@@ -71,12 +71,47 @@ Inside any line of text (headings, body lines, continuations, source credits):
 | `*Federal Register*` | `<i>Federal Register</i>`; a `*` followed by a non-space opens, the next `*` preceded by a non-space closes. `A * B`, `* * *` and a `*` with no partner are text |
 | `[^1]` | `<ref class="footnoteRef" idref="…">1</ref>` |
 | `[^1 So in original.]` | `<footnote id="…"><num><sup>1</sup></num> So in original.</footnote>`; the white space after the label is the first character of the note's text. Brackets inside the note pair up |
-| `\*`, `\[`, `\]`, `\\` | the character after the backslash |
+| `{“parish”}` | `<quotedContent>“parish”</quotedContent>`; a `{` straight before `“` opens, the first `}` straight after a `”` closes |
+| `\*`, `\[`, `\]`, `\{`, `\}`, `\\` | the character after the backslash |
 
 A footnote reference takes the `id` of the footnote with the same label before
 it in the section, or else the first one after it. Footnotes typed straight after
 a designator (`(a) [^1][^1 Designation supplied.] Text`) are inside the `num`, as
 OLRC writes them.
+
+## Notes
+
+Notes follow the source credit. A line beginning `## ` is a cross heading, a line
+beginning `### ` is a note, and every line after it, up to the next note line or
+§ line, is a paragraph of that note. Inside a note a line beginning `(a)` or
+`(Pub. L.` is a paragraph, not a provision or a source credit.
+
+```
+(Pub. L. 116–9, title I, § 1101, Mar. 12, 2019, 133 Stat. 588.)
+## Editorial Notes
+### Amendments
+2019—Pub. L. 116–9 substituted {“parish”} for {“county”}.
+### {codification} Prior law
+The section was enacted as part of title I.
+```
+
+```xml
+<notes type="uscNote">
+  <note topic="editorialNote" role="crossHeading"><heading>Editorial Notes</heading></note>
+  <note topic="amendments"><heading>Amendments</heading><p>2019—Pub. L. 116–9 substituted
+    <quotedContent>“parish”</quotedContent> for <quotedContent>“county”</quotedContent>.</p></note>
+  <note topic="codification"><heading>Prior law</heading><p>The section was …</p></note>
+</notes>
+```
+
+The `@topic` follows from the heading: `Editorial Notes` → `editorialNote`,
+`Statutory Notes and Related Subsidiaries` → `statutoryNotes`, `Executive
+Documents` → `execDoc`; `Amendments` → `amendments`, `References in Text`,
+`Codification`, `Prior Provisions`, `Effective Date`, `Effective Date of … Amendment`,
+`Short Title`, `Short Title of … Amendment`, `Transfer of Functions`, `Change of
+Name` and others in `src/core/notes.ts`; anything else → `miscellaneous`.
+`### {topic} Heading` gives another topic, and `### {topic}` alone is a note with
+no heading. A heading that begins with `{word} ` is written `\{word} …`.
 
 ## Markup tokens
 
@@ -88,7 +123,9 @@ OLRC writes them.
 | continuation marker | `^ `, `^^ ` (the carets and one space) |
 | italics | the two `*` around italic text, and around an italic designator |
 | footnote | the `[^` and `]` around a footnote or a footnote reference |
-| escape | the `\` before `*`, `[`, `]` or `\` |
+| escape | the `\` before `*`, `[`, `]`, `{`, `}` or `\` |
+| quoted content | the `{` and `}` around `“…”` |
+| note | `## ` or `### ` at the start of a note line, and `{topic} ` after it |
 
 Consequences: a line cannot begin with a space or tab that is part of the text,
 and a text node cannot contain a line break.
@@ -96,6 +133,6 @@ and a text node cannot contain a line break.
 ## Not yet in the syntax
 
 `ref` other than a footnote reference, `sup` outside a footnote, `b`, `list`,
-`quotedContent`, `notes`, tables, a heading inside a content, and a `content`
-holding a single `p`. The printer flattens these to their text and names them; such
+`quotedContent` that holds provisions or an `inline`, tables (in notes as well),
+a heading inside a content, and a `content` holding a single `p`. The printer flattens these to their text and names them; such
 sections do not round-trip (`docs/verification/`).

@@ -1,14 +1,29 @@
 {
   "file": "fixtures/usc01.xml",
   "sections": 39,
-  "supported": 38,
-  "roundTrip": 38,
+  "supported": 35,
+  "roundTrip": 35,
   "supportedButFailed": [],
   "checkFailures": [],
   "unsupportedCauses": {
     "list": 1,
     "listContent": 1,
-    "p": 1
+    "p": 1,
+    "inline": 3,
+    "paragraph": 2,
+    "subsection": 3,
+    "chapeau": 1,
+    "clause": 1,
+    "content": 1,
+    "heading": 1,
+    "i": 1,
+    "newline-in-text": 1,
+    "num": 1,
+    "quote-form": 1,
+    "section": 1,
+    "signature": 1,
+    "line-looks-like-markup": 1,
+    "subparagraph": 1
   },
   "detail": [
     {
@@ -59,9 +74,13 @@
     },
     {
       "identifier": "/us/usc/t1/s7",
-      "supported": true,
-      "unsupported": [],
-      "roundTrip": true,
+      "supported": false,
+      "unsupported": [
+        "inline",
+        "paragraph",
+        "subsection"
+      ],
+      "roundTrip": false,
       "checkOk": true
     },
     {
@@ -108,9 +127,23 @@
     },
     {
       "identifier": "/us/usc/t1/s106",
-      "supported": true,
-      "unsupported": [],
-      "roundTrip": true,
+      "supported": false,
+      "unsupported": [
+        "chapeau",
+        "clause",
+        "content",
+        "heading",
+        "i",
+        "inline",
+        "newline-in-text",
+        "num",
+        "paragraph",
+        "quote-form",
+        "section",
+        "signature",
+        "subsection"
+      ],
+      "roundTrip": false,
       "checkOk": true
     },
     {
@@ -178,9 +211,14 @@
     },
     {
       "identifier": "/us/usc/t1/s112b",
-      "supported": true,
-      "unsupported": [],
-      "roundTrip": true,
+      "supported": false,
+      "unsupported": [
+        "inline",
+        "line-looks-like-markup",
+        "subparagraph",
+        "subsection"
+      ],
+      "roundTrip": false,
       "checkOk": true
     },
     {

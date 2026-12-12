@@ -3,7 +3,7 @@
   "files": [
     {
       "file": "usc01.xml",
-      "printable": 38,
+      "printable": 35,
       "withAny": 2,
       "sectionsWith": {
         "dangling-reference": 1,
@@ -12,34 +12,34 @@
     },
     {
       "file": "usc16.xml",
-      "printable": 4937,
-      "withAny": 332,
+      "printable": 4656,
+      "withAny": 281,
       "sectionsWith": {
-        "ambiguous": 141,
-        "chapeau-dash": 18,
-        "dangling-reference": 42,
+        "ambiguous": 111,
+        "chapeau-dash": 15,
+        "dangling-reference": 37,
         "double-space": 1,
-        "duplicate-designator": 8,
-        "heading-mismatch": 35,
+        "duplicate-designator": 6,
+        "empty-note": 2,
+        "heading-mismatch": 25,
         "law-number-dash": 1,
-        "series-punctuation": 118,
-        "single-subdivision": 20,
-        "unbalanced": 14
+        "series-punctuation": 97,
+        "single-subdivision": 17,
+        "unbalanced": 13
       }
     },
     {
       "file": "usc49.xml",
-      "printable": 1338,
-      "withAny": 176,
+      "printable": 523,
+      "withAny": 54,
       "sectionsWith": {
-        "ambiguous": 124,
-        "chapeau-dash": 4,
-        "dangling-reference": 17,
-        "duplicate-designator": 2,
-        "heading-mismatch": 33,
-        "series-punctuation": 34,
-        "single-subdivision": 5,
-        "unbalanced": 3
+        "ambiguous": 41,
+        "chapeau-dash": 2,
+        "dangling-reference": 1,
+        "duplicate-designator": 1,
+        "heading-mismatch": 1,
+        "series-punctuation": 11,
+        "single-subdivision": 4
       }
     }
   ]

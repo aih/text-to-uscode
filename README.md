@@ -128,11 +128,15 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A straight quotation mark or apostrophe | Note | the curly mark |
 | `Pub. L. 118-1` with a hyphen | Note | an en dash |
 | More than one space between words | Note | one space |
+| A note `{topic}` OLRC does not use | Note | — |
+| A note with a heading and no text (a heading over notes of its own topic aside) | Note | — |
+| A source credit typed after the notes, with none before them | Warning | — |
 
 A reference followed by `of section`, `of title`, `of such` and similar words is
-to another provision and is not checked. On enacted law, which is the baseline,
-the checks report on 332 of the 4,937 printable sections of Title 16 and 176 of
-the 1,338 of Title 49; 265 of those 508 have a designator with two readings
+to another provision and is not checked; references and quotation marks in the
+source credit and the notes are not checked. On enacted law, which is the
+baseline, the checks report on 281 of the 4,656 printable sections of Title 16
+and 54 of the 523 of Title 49; 152 of those 335 have a designator with two readings
 (`docs/verification/drafting.json`, written by
 `npx vite-node scripts/drafting-report.ts FILE:TITLE… --out PATH`).
 
@@ -140,19 +144,22 @@ the 1,338 of Title 49; 265 of those 508 have a designator with two readings
 
 | Set | Sections | Printable | Round-trip | Check failures |
 | --- | --- | --- | --- | --- |
-| `usc01.xml` | 39 | 38 | 38 | 0 |
-| `usc16.xml` | 5,028 | 4,937 | 4,939 | 0 |
-| `usc49.xml` | 1,350 | 1,338 | 1,341 | 0 |
-| All three | 6,417 | 6,313 | 6,318 (98.5%) | 0 |
+| `usc01.xml` | 39 | 35 | 35 | 0 |
+| `usc16.xml` | 5,028 | 4,656 | 4,658 | 0 |
+| `usc49.xml` | 1,350 | 523 | 525 | 0 |
+| All three | 6,417 | 5,214 | 5,218 (81.3%) | 0 |
 
 A section is printable when the printer can write it without flattening an
 element the syntax does not cover yet. Round-trip means the section, printed and
-parsed again, equals OLRC's XML after removing `notes`, `id`, `idref`, `style`
-and `class`, replacing `inline` elements inside a heading by their content, and
-removing whitespace between the section's children. Every printable section
-round-trips; five that the printer flags round-trip as well. The sections that
-do not print use lists (22), tables (5), headings inside content (17) and a few
-rarer forms (`docs/verification/usc16-summary.json`).
+parsed again, equals OLRC's XML, notes included, after removing `id`, `idref`,
+`style` and `class`, replacing `inline` elements inside a heading by their
+content, and removing whitespace between the children of the section, `notes`
+and `note`. Every printable section round-trips; four that the printer flags
+round-trip as well. Before notes were in the syntax (PR 8) the counts left the
+notes out and were 6,313 printable and 6,318 round-trip. Most sections that do
+not print now have a table in their notes (751 in Title 49), quoted text that
+holds whole provisions, or quoted text wrapped in an `inline`
+(`docs/verification/usc16-summary.json`, `usc49-summary.json`).
 Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
 they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
 
@@ -225,8 +232,9 @@ system xmllint (libxml2 2.9).
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
 - The syntax covers sections and ranges of sections, the subsection-to-subsubitem
-  ladder, headings, chapeaux, content, continuations, source credits, italics and
-  footnotes. Notes, quoted content, lists and tables are not in it yet.
+  ladder, headings, chapeaux, content, continuations, source credits, notes,
+  italics, footnotes and inline quoted content. Tables, lists and quoted content
+  that holds provisions are not in it yet.
 - A WYSIWYG command that changes structure without a text edit (dragging,
   ProseMirror's own join and lift commands) is refused with a message.
 - Undo is the source pane's history, shared by both views.

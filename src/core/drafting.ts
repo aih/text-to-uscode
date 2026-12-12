@@ -8,6 +8,7 @@
  */
 
 import { LEVELS, type Level, isLevel } from "./designators.js";
+import { TOPICS } from "./notes.js";
 import type { ParseResult } from "./parse.js";
 import { type Diagnostic, type Span, type XElement, type XNode, type XText, textOffset } from "./tree.js";
 
@@ -82,6 +83,7 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
     references(section, out);
     for (const t of texts(section)) characters(t, out);
     balance(section, out);
+    notes(section, out);
   }
   ambiguity(result, out);
   return out.sort((a, b) => a.span[0] - b.span[0]);
@@ -251,7 +253,7 @@ function references(section: XElement, out: DraftingDiagnostic[]) {
   const descendants = (e: XElement): XElement[] => provisionsOf(e).flatMap((k) => [k, ...descendants(k)]);
 
   for (const t of texts(section)) {
-    if (inCredit(section, t)) continue;
+    if (inApparatus(section, t)) continue;
     const quoted = quotedRanges(t.text);
     for (const m of t.text.matchAll(REF_RE)) {
       const at = m.index ?? 0;
@@ -291,9 +293,50 @@ function references(section: XElement, out: DraftingDiagnostic[]) {
   }
 }
 
-function inCredit(section: XElement, t: XText): boolean {
+/** Text of the source credit or the notes, which cite other laws' provisions. */
+function inApparatus(section: XElement, t: XText): boolean {
+  return ["sourceCredit", "notes"].some((name) => {
+    const e = child(section, name);
+    return !!e && texts(e).includes(t);
+  });
+}
+
+const CREDIT_LINE = /^\(.*(?:Stat\.|Pub\. L\.|R\.S\.|ch\. \d).*\)$/;
+
+/** Notes: a topic OLRC does not use, a note with no text, a source credit typed after the notes. */
+function notes(section: XElement, out: DraftingDiagnostic[]) {
+  const ns = child(section, "notes");
+  if (!ns) return;
   const credit = child(section, "sourceCredit");
-  return !!credit && texts(credit).includes(t);
+  const all = ns.children.filter((c): c is XElement => c.kind === "element");
+  for (const [i, note] of all.entries()) {
+    const heading = child(note, "heading");
+    const ps = note.children.filter((c): c is XElement => c.kind === "element" && c.name === "p");
+    const first = texts(note)[0];
+    const at: Span = first ? [first.span[0], first.span[0]] : [0, 0];
+    const topic = note.attrs.topic;
+    if (topic && !TOPICS.has(topic) && first) {
+      out.push({ severity: "info", code: "note-topic", message: `{${topic}} is not a note topic OLRC uses`, span: heading ? texts(heading)[0].span : at });
+    }
+    // A heading alone over notes of its topic is a subheading (Historical and Revision Notes).
+    if (note.attrs.role !== "crossHeading" && ps.length === 0 && heading && all[i + 1]?.attrs.topic !== topic) {
+      out.push({ severity: "info", code: "empty-note", message: "A note with a heading and no text", span: texts(heading)[0].span });
+    }
+    if (!credit) {
+      for (const p of ps) {
+        const t = texts(p);
+        const line = t.map((x) => x.text).join("");
+        if (t.length && CREDIT_LINE.test(line)) {
+          out.push({
+            severity: "warning",
+            code: "credit-after-notes",
+            message: "This looks like the section's source credit; it goes before the notes, or it is read as a note paragraph",
+            span: [t[0].span[0], t[t.length - 1].span[1]],
+          });
+        }
+      }
+    }
+  }
 }
 
 /** Ranges of a string inside curly double quotation marks. */
@@ -359,6 +402,8 @@ const LINE_ELEMENTS = new Set(["content", "chapeau", "continuation", "p", "headi
 function balance(section: XElement, out: DraftingDiagnostic[]) {
   const lines: XText[][] = [];
   const walk = (e: XElement) => {
+    // Notes quote amended text that opens in one paragraph and closes in a later one.
+    if (e.name === "notes") return;
     if (LINE_ELEMENTS.has(e.name) && !e.children.some((c) => c.kind === "element" && c.name === "p")) {
       lines.push(texts(e));
       return;
