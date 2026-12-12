@@ -12,6 +12,7 @@
 
 import { type Level, isLevel } from "./designators.js";
 import { escapeInline, leadingFootnotes } from "./inline.js";
+import { TABLE_LINE_RE } from "./parse.js";
 import { NOTE_LINE_RE, topicFor } from "./notes.js";
 import { HEADING_MAX, STATUS_RE } from "./parse.js";
 import { type StackEntry, placeForced, resolve } from "./resolver.js";
@@ -25,6 +26,9 @@ export interface PrintResult {
 }
 
 const SECTION_LINE = /^\[?§/;
+const XHTML = "http://www.w3.org/1999/xhtml";
+const ATTRS_OK = (e: Element, allowed: string[]) =>
+  Array.from(e.attributes).every((a) => ["id", "style", "class", ...allowed].includes(a.name) || a.name.startsWith("xmlns"));
 const DESIGNATOR_LINE = /^\((\*?)[A-Za-z0-9]+\1\)/;
 const CREDIT_RE = /^\(.*\)$/;
 const CREDIT_HINT_RE = /Stat\.|Pub\. L\.|R\.S\.|ch\. \d/;
@@ -62,11 +66,11 @@ export function printSection(section: Element): PrintResult {
    * references, `[^1 text]` footnotes, escapes. Inside a heading `inline`
    * elements are written as their content. Other elements are flattened and recorded.
    */
-  const inl = (e: Element, ctx: { footnote?: boolean; italic?: boolean; heading?: boolean; quote?: boolean } = {}): string => {
+  const inl = (e: Element, ctx: { footnote?: boolean; italic?: boolean; heading?: boolean; quote?: boolean; cell?: boolean } = {}): string => {
     let s = "";
     for (let c = e.firstChild; c; c = c.nextSibling) {
       if (c.nodeType === 3 || c.nodeType === 4) {
-        s += escapeInline((c as Text).data, ctx.footnote);
+        s += escapeInline((c as Text).data, ctx.footnote, ctx.cell);
         continue;
       }
       if (c.nodeType !== 1) continue;
@@ -109,8 +113,10 @@ export function printSection(section: Element): PrintResult {
         // The parser closes at the first `}` after a `”`; one inside would close early.
         if (/\u201d\}/.test(inner.slice(0, -1))) unsupported.add("quote-form");
         s += "{" + inner + "}";
-      } else if (name === "inline" && ctx.heading) {
+      } else if (name === "inline" && (ctx.heading || (ctx.cell && Array.from(k.attributes).every((a) => ["class", "style", "id"].includes(a.name) || a.name.startsWith("xmlns"))))) {
         s += inl(k, ctx);
+      } else if (name === "br" && ctx.cell && !k.firstChild && k.attributes.length === 0) {
+        s += "\\n";
       } else {
         unsupported.add(name);
         s += escapeInline(flat(k, () => true), ctx.footnote);
@@ -137,6 +143,71 @@ export function printSection(section: Element): PrintResult {
     if (/[\r\n]/.test(line)) unsupported.add("newline-in-text");
     if (/^[ \t]/.test(line)) unsupported.add("leading-space");
     if (SECTION_LINE.test(line) || NOTE_LINE_RE.test(line)) unsupported.add("line-looks-like-markup");
+  };
+
+  /** A table in a note: `|= caption`, then a `|^ ` or `| ` line per row with cells between " | ". */
+  const printTable = (table: Element) => {
+    const kids = elementChildren(table);
+    if (!ATTRS_OK(table, [])) unsupported.add("table-form");
+    for (let c = table.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /\S/.test((c as Text).data)) unsupported.add("table-text");
+    let rows = 0;
+    let bodyStarted = false;
+    kids.forEach((k, n) => {
+      const name = local(k);
+      if (k.namespaceURI !== XHTML) {
+        unsupported.add(`table-${name}`);
+        return;
+      }
+      if (name === "caption") {
+        const ps = elementChildren(k);
+        const paragraphs = ps.length > 0 && ps.every((p) => local(p) === "p") && Array.from(k.childNodes).every((c) => c.nodeType === 1 || !/\S/.test((c as Text).data ?? ""));
+        // One line: role="title" on the caption. Several: on each of its paragraphs.
+        if (n !== 0 || k.getAttribute("role") !== (paragraphs ? null : "title") || !ATTRS_OK(k, ["role"])) unsupported.add("caption-form");
+        for (const part of paragraphs ? ps : [k]) {
+          if (paragraphs && (part.getAttribute("role") !== "title" || !ATTRS_OK(part, ["role"]))) unsupported.add("caption-form");
+          const t = inl(part, { cell: true });
+          if (t.replace(/\\\\/g, "").includes("\\n")) unsupported.add("caption-br");
+          if (t.length === 0 || /^\s|\s$/.test(part.textContent ?? "")) unsupported.add("caption-form");
+          lines.push(`|= ${t}`);
+        }
+        if (paragraphs && ps.length === 1) unsupported.add("caption-form");
+      } else if (name === "colgroup") {
+        // Rebuilt from the rows by the parser.
+      } else if (name === "thead" || name === "tbody") {
+        if (!ATTRS_OK(k, [])) unsupported.add(`${name}-form`);
+        if (name === "thead" && bodyStarted) unsupported.add("table-order");
+        if (name === "tbody") bodyStarted = true;
+        for (let c = k.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /\S/.test((c as Text).data)) unsupported.add("table-text");
+        for (const tr of elementChildren(k)) {
+          if (local(tr) !== "tr" || !ATTRS_OK(tr, [])) {
+            unsupported.add("tr-form");
+            continue;
+          }
+          const cells = elementChildren(tr);
+          for (let c = tr.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /\S/.test((c as Text).data)) unsupported.add("table-text");
+          const head = cells.length > 0 && cells.every((c) => local(c) === "th");
+          // A header row in the body is read as the start of a head; a data row in the head as a body row.
+          if (head !== (name === "thead") || (!head && cells.some((c) => local(c) !== "td"))) unsupported.add("table-cells");
+          if (cells.length === 0) unsupported.add("table-cells");
+          const printed = cells.map((c) => {
+            if (!ATTRS_OK(c, ["stubHierarchy", "leaders", "leaderAlign"])) unsupported.add("cell-form");
+            const t = inl(c, { cell: true });
+            if (/^ | $/.test(t)) unsupported.add("cell-space");
+            return t;
+          });
+          // An empty first cell after "| " leaves "|  | …", which reads back the same.
+          // An empty last cell is written as a line ending " |".
+          let line = `${head ? "|^" : "|"} ${printed.join(" | ")}`;
+          if (printed.length > 1 && printed[printed.length - 1] === "") line = line.slice(0, -1);
+          if (/\s$/.test(line)) unsupported.add("cell-space");
+          lines.push(line);
+          rows++;
+        }
+      } else {
+        unsupported.add(`table-${name}`);
+      }
+    });
+    if (rows === 0) unsupported.add("table-empty");
   };
 
   const printNotes = (notes: Element) => {
@@ -175,11 +246,17 @@ export function printSection(section: Element): PrintResult {
       if (!named && !headingEl) unsupported.add("note-topic");
       for (const k of kids) {
         if (k === headingEl) continue;
+        if (local(k) === "table" && k.namespaceURI === XHTML) {
+          printTable(k);
+          continue;
+        }
         if (local(k) !== "p" || k.attributes.length > Array.from(k.attributes).filter((a) => ["id", "style", "class"].includes(a.name)).length) {
           unsupported.add(local(k) === "p" ? "p-form" : local(k));
           continue;
         }
-        const t = inl(k);
+        let t = inl(k);
+        // A paragraph that would read as a table line.
+        if (TABLE_LINE_RE.test(t)) t = "\\" + t;
         checkNoteLine(t);
         lines.push(t);
       }

@@ -32,7 +32,7 @@
     "note": 4,
     "num-form": 6,
     "col": 5,
-    "table": 9,
+    "table": 4,
     "td": 5,
     "th": 5,
     "tr": 5,
@@ -49,6 +49,7 @@
     "thead": 1,
     "sub": 1,
     "item": 4,
+    "table-cells": 3,
     "subitem": 1,
     "footnote-form": 1,
     "br": 1

@@ -98,6 +98,8 @@ and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
   print happens in a hidden frame, so a host page's own print styles do not
   apply. The running head and page numbers need Chrome or Edge 131 or later;
   other browsers print the text without them.
+- Tables in notes print in the As printed view, in Print and in the PDF, with a
+  ruled cell for each cell and columns sized to their content.
 - **File › Download PDF** saves `usc-t1-s7.pdf` (the title and the first and
   last section numbers). `src/core/pdf.ts` lays the USLM out with
   [pdf-lib](https://pdf-lib.js.org/): bold designators, subdivision headings in
@@ -192,19 +194,21 @@ and 54 of the 523 of Title 49; 152 of those 335 have a designator with two readi
 | --- | --- | --- | --- | --- |
 | `usc01.xml` | 39 | 35 | 35 | 0 |
 | `usc16.xml` | 5,028 | 4,656 | 4,658 | 0 |
-| `usc49.xml` | 1,350 | 523 | 525 | 0 |
-| All three | 6,417 | 5,214 | 5,218 (81.3%) | 0 |
+| `usc49.xml` | 1,350 | 1,071 | 1,075 | 0 |
+| All three | 6,417 | 5,762 | 5,768 (89.9%) | 0 |
 
 A section is printable when the printer can write it without flattening an
 element the syntax does not cover yet. Round-trip means the section, printed and
 parsed again, equals OLRC's XML, notes included, after removing `id`, `idref`,
 `style` and `class`, replacing `inline` elements inside a heading by their
 content, and removing whitespace between the children of the section, `notes`
-and `note`. Every printable section round-trips; four that the printer flags
+and `note`. A table is compared by its content (caption, rows, cells, their text
+and inline markup); its column group and layout attributes are left out. Every printable section round-trips; four that the printer flags
 round-trip as well. Before notes were in the syntax (PR 8) the counts left the
-notes out and were 6,313 printable and 6,318 round-trip. Most sections that do
-not print now have a table in their notes (751 in Title 49), quoted text that
-holds whole provisions, or quoted text wrapped in an `inline`
+notes out and were 6,313 printable and 6,318 round-trip. Before tables in notes
+(PR 14), Title 49 had 523 printable sections. Most sections that do not print
+now have quoted text that holds whole provisions or quoted text wrapped in an
+`inline`
 (`docs/verification/usc16-summary.json`, `usc49-summary.json`).
 Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
 they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
@@ -279,8 +283,8 @@ system xmllint (libxml2 2.9).
   section is not checked.
 - The syntax covers sections and ranges of sections, the subsection-to-subsubitem
   ladder, headings, chapeaux, content, continuations, source credits, notes,
-  italics, footnotes and inline quoted content. Tables, lists and quoted content
-  that holds provisions are not in it yet.
+  italics, footnotes, inline quoted content and tables in notes. Tables outside
+  notes, lists and quoted content that holds provisions are not in it yet.
 - A WYSIWYG command that changes structure without a text edit (dragging,
   ProseMirror's own join and lift commands) is refused with a message.
 - Undo is the source pane's history, shared by both views.

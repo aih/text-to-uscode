@@ -612,3 +612,54 @@
     width: calc(100vw - 2rem);
   }
 }
+
+/* Tables in notes: the box and textblock classes drop the xhtml: prefix. */
+.uslm-editor .uslm-table {
+  display: table;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+
+.uslm-editor .uslm-caption {
+  display: table-caption;
+  text-align: center;
+  font-variant: small-caps;
+  padding-bottom: 0.25rem;
+}
+
+.uslm-editor .uslm-colgroup,
+.uslm-editor .uslm-col {
+  display: none;
+}
+
+.uslm-editor .uslm-thead {
+  display: table-header-group;
+}
+
+.uslm-editor .uslm-tbody {
+  display: table-row-group;
+}
+
+.uslm-editor .uslm-tr {
+  display: table-row;
+}
+
+.uslm-editor .uslm-th,
+.uslm-editor .uslm-td {
+  display: table-cell;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.uslm-editor .uslm-th {
+  font-style: italic;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.uslm-editor .uslm-line {
+  display: block;
+}

@@ -27,7 +27,7 @@ export const schema = new Schema({
       toDOM: (n) => [
         "div",
         {
-          class: `uslm-box uslm-${n.attrs.tag}${n.attrs.status ? " is-" + n.attrs.status : ""}${n.attrs.note ? " is-ambiguous" : ""}`,
+          class: `uslm-box uslm-${n.attrs.tag.replace("xhtml:", "")}${n.attrs.status ? " is-" + n.attrs.status : ""}${n.attrs.note ? " is-ambiguous" : ""}`,
           "data-depth": String(n.attrs.depth),
           "data-identifier": n.attrs.identifier,
           title: n.attrs.note || null,
@@ -39,7 +39,7 @@ export const schema = new Schema({
       content: "text*",
       marks: "_",
       attrs: { tag: { default: "content" }, segs: { default: [] } },
-      toDOM: (n) => ["div", { class: `uslm-tb uslm-${n.attrs.tag}` }, 0],
+      toDOM: (n) => ["div", { class: `uslm-tb uslm-${n.attrs.tag.replace("xhtml:", "")}` }, 0],
     },
     text: {},
   },
@@ -54,7 +54,7 @@ export const schema = new Schema({
 });
 
 /** Elements that sit inside a line of text. */
-const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote", "quotedContent"]);
+const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote", "quotedContent", "br"]);
 
 /** Text, or an inline element holding only such; a footnote's own num counts as inline. */
 function inlineOk(n: XNode, parent: string): boolean {
@@ -121,7 +121,14 @@ export function toDoc(
     const runs: [number, number, number][] = [];
     const parts: { text: string; marks: { tag: string; cls: string }[] }[] = [];
     let off = 0;
-    const walk = (n: XNode, marks: { tag: string; cls: string }[]) => {
+    // A line break in a table cell: the text after it carries a `line` mark of its own, drawn as a block.
+    let breaks = 0;
+    const walk = (n: XNode, outer: { tag: string; cls: string }[]) => {
+      const marks = breaks ? [...outer, { tag: "line", cls: `line-${breaks}` }] : outer;
+      if (n.kind === "element" && n.name === "br") {
+        breaks++;
+        return;
+      }
       if (n.kind === "text") {
         let k = off;
         for (const [ps, pe] of piecesOf(n)) {
@@ -132,7 +139,7 @@ export function toDoc(
         off += n.text.length;
       } else {
         const m = { tag: n.name, cls: n.attrs.class ?? "" };
-        n.children.forEach((c) => walk(c, [...marks, m]));
+        n.children.forEach((c) => walk(c, [...outer, m]));
       }
     };
     e.children.forEach((c) => walk(c, []));
@@ -154,7 +161,7 @@ export function toDoc(
       if (c.kind !== "element") continue;
       if (c.name === "note") kids.push(box(c));
       else if (isTextLike(c)) kids.push(textblock(c));
-      else if (c.children.every((g) => g.kind === "element" && g.name === "p")) {
+      else if (c.children.length > 0 && c.children.every((g) => g.kind === "element" && g.name === "p")) {
         // A block of several lines: one textblock per p, tagged with the block's name.
         for (const p of c.children) kids.push(textblock(p as XElement, c.name));
       } else kids.push(box(c));
