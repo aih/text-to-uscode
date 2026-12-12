@@ -20,6 +20,23 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
+- The **toolbar** above the panes runs these commands at the cursor of the pane
+  last used. Each is one edit to the typed text and one undo step.
+
+  | Command | Keys | Edit |
+  | --- | --- | --- |
+  | New provision | Ctrl+Enter (⌘Enter) | The next designator at the cursor's level, after the provision's subdivisions and before the source credit |
+  | New subdivision | Shift+Ctrl+Enter | The first designator one level down, or the next after the subdivisions already there |
+  | Indent | Ctrl+] | Relabels the provision as the next subdivision of the provision before it |
+  | Outdent | Ctrl+[ | Relabels the last subdivision of a provision as the next provision at its parent's level |
+  | Heading | Shift+Ctrl+H | Inserts `Heading.—` after the designator, with `Heading` selected |
+  | Italic | Ctrl+I | Wraps the selection in `*…*` |
+  | Footnote | Shift+Ctrl+F | Inserts `[^N Footnote text.]`, numbered after the section's last footnote |
+
+  Where the plain designator would be read at another level, the command writes
+  a level override before it (`{subsection}(i)` after a subparagraph). Indent and
+  Outdent apply to a provision without subdivisions. A command that cannot apply
+  says why in a message.
 - **USLM XML** is the parser's output.
 - The **text check** badge reports the check below. The **schema check** badge
   reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
