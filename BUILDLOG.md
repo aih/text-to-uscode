@@ -46,6 +46,8 @@ checked. The thread's message times are the record for the Asked column.
 | PDF printing and download: File › Print with running head and page numbers, File › Download PDF with embedded fonts, `print()`/`toPdf()` (PR 13) | 22:37:12, started 22:46 | committed 22:55:09 | 9 min | | 30–60 min |
 | Note topic `editorialNotes` from OLRC USLM 1 flagged on 42 U.S.C. 1983; topic scan over the samples and, in CI, every title of the current release (PR 13) | 22:54:04 | committed 22:57 | 3 min | | — |
 | PR 13 CI: the release scan found 7 more topics (appropriations, constitutionality, courtRules, derivation, executiveProclamation, historical, retroactiveDate); Help menu 20 px past the window at 200% zoom on Linux | 22:57:26 | committed 23:01 | 4 min | | — |
+| PR 13 merged | — | — | — | 23:01:15 | — |
+| Tables in notes: `|=`, `|^`, `|` lines, parser, printer, content comparison, As printed view, PDF; Title 49 printable 523 → 1,071 (PR 14) | started 23:02 after PR 13 | committed 23:12 | 10 min | | 30–60 min |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
@@ -62,3 +64,4 @@ usage page has the measured numbers.
 | PR 4 | 15–20M | 100–130k |
 | PR 12 | 40–55M | 280–360k |
 | PR 13 | 50–70M | 350–450k |
+| PR 14 | 60–80M | 400–500k |

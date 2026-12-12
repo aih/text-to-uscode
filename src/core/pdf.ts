@@ -33,6 +33,8 @@ export interface Block {
   firstLine?: number;
   /** The section this block belongs to, as its running head prints it. */
   section: string;
+  /** A table's rows, each a list of cells; `runs` is then empty. */
+  table?: { head: boolean; cells: Run[][] }[];
 }
 
 const LEVELS = new Set(["section", "subsection", "paragraph", "subparagraph", "clause", "subclause", "item", "subitem", "subsubitem"]);
@@ -58,6 +60,10 @@ function runs(node: Node, style: Omit<Run, "text">, out: Run[] = []): Run[] {
     const cls = e.getAttribute("class") ?? "";
     const n = name(e);
     if (n === "footnote") continue;
+    if (n === "br") {
+      out.push({ ...style, text: "\n" });
+      continue;
+    }
     let next = { ...style };
     if (n === "i") next.face = style.face === "bold" ? "boldItalic" : "italic";
     if (n === "b") next.face = style.face === "italic" ? "boldItalic" : "bold";
@@ -96,13 +102,14 @@ export function pdfBlocks(xml: string): Block[] {
       if (heading) runs(heading, plain, lead);
     }
     while (i < kids.length && (name(kids[i]) === "num" || name(kids[i]) === "heading")) i++;
+    const labelled = i;
     const first = kids[i];
     if (first && (name(first) === "chapeau" || name(first) === "content") && name(e) !== "section") {
       runs(first, plain, lead);
       i++;
     }
     const rest = kids.slice(i);
-    if (name(e) !== "section" && lead.length && rest.length && LEVELS.has(name(rest[0])) && i === kids.indexOf(num!) + 1) {
+    if (name(e) !== "section" && lead.length && rest.length && LEVELS.has(name(rest[0])) && i === labelled) {
       level(rest[0], depth + 1, { runs: lead, depth: carried?.depth ?? depth });
       rest.shift();
     } else if (lead.length) blocks.push({ runs: lead, level: carried?.depth ?? depth, size: BODY, before: 4, section });
@@ -124,6 +131,10 @@ export function pdfBlocks(xml: string): Block[] {
     for (const note of elements(e)) {
       const cross = note.getAttribute("role") === "crossHeading";
       for (const k of elements(note)) {
+        if (name(k) === "table") {
+          table(k);
+          continue;
+        }
         if (name(k) === "heading") {
           blocks.push(cross
             ? { runs: [{ text: text(k).trim().toUpperCase(), face: "bold" }], level: 0, size: NOTE, align: "center", before: 14, section }
@@ -133,6 +144,23 @@ export function pdfBlocks(xml: string): Block[] {
         }
       }
     }
+  };
+
+  const table = (t: Element) => {
+    const rows: { head: boolean; cells: Run[][] }[] = [];
+    for (const part of elements(t)) {
+      const n = name(part);
+      if (n === "caption") {
+        const ps = elements(part).filter((p) => name(p) === "p");
+        for (const p of ps.length ? ps : [part]) blocks.push({ runs: runs(p, { face: "regular", smallCaps: true }), level: 0, size: NOTE, align: "center", before: 8, section });
+      } else if (n === "thead" || n === "tbody" || n === "tfoot") {
+        for (const tr of elements(part).filter((r) => name(r) === "tr")) {
+          const cells = elements(tr).filter((c) => name(c) === "td" || name(c) === "th");
+          rows.push({ head: n === "thead" || cells.every((c) => name(c) === "th"), cells: cells.map((c) => runs(c, plain)) });
+        }
+      }
+    }
+    if (rows.length) blocks.push({ runs: [], table: rows, level: 0, size: NOTE - 1, before: 4, section });
   };
 
   const walk = (n: Node) => {
@@ -193,10 +221,14 @@ export async function toPdf(xml: string, options: PdfOptions = {}): Promise<Uint
   const grey = rgb(0.35, 0.35, 0.35);
 
   /** A word or space with its font and size, ready to set. */
-  interface Piece { text: string; font: PDFFont; size: number; rise: number; width: number; space: boolean }
-  const pieces = (b: Block): Piece[] => {
+  interface Piece { text: string; font: PDFFont; size: number; rise: number; width: number; space: boolean; brk?: boolean }
+  const pieces = (b: Block, list: Run[] = b.runs): Piece[] => {
     const out: Piece[] = [];
-    for (const r of b.runs) {
+    for (const r of list) {
+      if (r.text === "\n") {
+        out.push({ text: "", font: fonts.regular, size: b.size, rise: 0, width: 0, space: false, brk: true });
+        continue;
+      }
       const size = r.sup ? b.size * 0.7 : b.size;
       const rise = r.sup ? b.size * 0.35 : 0;
       const font = fonts[r.face];
@@ -227,28 +259,107 @@ export async function toPdf(xml: string, options: PdfOptions = {}): Promise<Uint
     first = true;
   };
 
-  for (const b of blocks) {
-    const lineHeight = b.size * 1.3;
-    const left = PAGE.margin + b.level * b.size * 1.5;
-    const avail = width - b.level * b.size * 1.5;
-    // Break into lines, a space never starting one.
+  /** Pieces in lines no wider than `avail`; a space never starts or ends one. */
+  const breakLines = (ps: Piece[], avail: number, firstLine = 0): Piece[][] => {
     const lines: Piece[][] = [];
     let line: Piece[] = [];
-    let used = b.firstLine ?? 0;
-    for (const p of pieces(b)) {
-      if (p.space && line.length === 0) continue;
-      if (!p.space && used + p.width > avail && line.length) {
-        while (line.length && line[line.length - 1].space) line.pop();
-        lines.push(line);
-        line = [];
-        used = 0;
+    let used = firstLine;
+    const end = () => {
+      while (line.length && line[line.length - 1].space) line.pop();
+      lines.push(line);
+      line = [];
+      used = 0;
+    };
+    for (const p of ps) {
+      if (p.brk) {
+        end();
+        continue;
       }
+      if (p.space && line.length === 0) continue;
+      if (!p.space && used + p.width > avail && line.length) end();
       if (p.space && line.length === 0) continue;
       line.push(p);
       used += p.width;
     }
     while (line.length && line[line.length - 1].space) line.pop();
     if (line.length) lines.push(line);
+    return lines;
+  };
+  const markPage = (section: string) => {
+    if (first) {
+      pageSections[pdf.getPageCount() - 1] ??= section;
+      first = false;
+    }
+  };
+
+  /** A table: columns sized to their content within the text width, ruled, a row never split across pages. */
+  const drawTable = (b: Block) => {
+    const rows = b.table!;
+    const lineHeight = b.size * 1.25;
+    const pad = 3;
+    const ncols = Math.max(...rows.map((r) => r.cells.length));
+    const cellPieces = rows.map((r) => r.cells.map((c) => pieces(b, r.head ? c.map((x) => ({ ...x, face: x.face === "regular" ? "italic" : x.face })) : c)));
+    // Natural width: the widest line a cell has without wrapping; least: its widest word.
+    const natural = Array<number>(ncols).fill(0);
+    const least = Array<number>(ncols).fill(0);
+    cellPieces.forEach((r) => r.forEach((ps, k) => {
+      for (const l of breakLines(ps, Infinity)) natural[k] = Math.max(natural[k], l.reduce((s, p) => s + p.width, 0));
+      for (const p of ps) if (!p.space) least[k] = Math.max(least[k], p.width);
+    }));
+    const inner = width - 2 * pad * ncols;
+    const total = natural.reduce((a, c) => a + c, 0);
+    let widths = natural.slice();
+    if (total > inner) {
+      const floor = least.map((l) => Math.min(l, inner / ncols));
+      const spare = inner - floor.reduce((a, c) => a + c, 0);
+      const want = natural.map((n, k) => n - floor[k]);
+      const sum = want.reduce((a, c) => a + c, 0) || 1;
+      widths = floor.map((f, k) => f + Math.max(0, spare) * (want[k] / sum));
+    }
+    const cols = widths.map((w) => w + 2 * pad);
+    const tableWidth = cols.reduce((a, c) => a + c, 0);
+    const x0 = PAGE.margin + (width - tableWidth) / 2;
+    const rule = rgb(0.45, 0.45, 0.45);
+    if (!first) y -= b.before;
+    rows.forEach((r, i) => {
+      const cellLines = cellPieces[i].map((ps, k) => breakLines(ps, widths[k]));
+      const h = Math.max(1, ...cellLines.map((l) => l.length)) * lineHeight + 2 * pad;
+      if (y - h < PAGE.margin) newPage();
+      markPage(b.section);
+      const top = y;
+      let x = x0;
+      cellLines.forEach((ls, k) => {
+        ls.forEach((l, n) => {
+          const lw = l.reduce((s, p) => s + p.width, 0);
+          let px = r.head ? x + (cols[k] - lw) / 2 : x + pad;
+          for (const p of l) {
+            if (!p.space) page.drawText(p.text, { x: px, y: top - pad - (n + 1) * lineHeight + b.size * 0.3, size: p.size, font: p.font, color: ink });
+            px += p.width;
+          }
+        });
+        x += cols[k];
+      });
+      // Rules: the row's top and bottom, and a line between columns.
+      page.drawLine({ start: { x: x0, y: top }, end: { x: x0 + tableWidth, y: top }, thickness: 0.5, color: rule });
+      page.drawLine({ start: { x: x0, y: top - h }, end: { x: x0 + tableWidth, y: top - h }, thickness: 0.5, color: rule });
+      let cx = x0;
+      for (let k = 0; k <= cols.length; k++) {
+        page.drawLine({ start: { x: cx, y: top }, end: { x: cx, y: top - h }, thickness: 0.5, color: rule });
+        cx += cols[k] ?? 0;
+      }
+      y = top - h;
+    });
+  };
+
+  for (const b of blocks) {
+    if (b.table) {
+      drawTable(b);
+      continue;
+    }
+    const lineHeight = b.size * 1.3;
+    const left = PAGE.margin + b.level * b.size * 1.5;
+    const avail = width - b.level * b.size * 1.5;
+    const lines = breakLines(pieces(b), avail, b.firstLine ?? 0);
     if (!lines.length) continue;
 
     if (!first) y -= b.before;
@@ -256,10 +367,7 @@ export async function toPdf(xml: string, options: PdfOptions = {}): Promise<Uint
     if (b.level === 0 && b.size > BODY && y - 4 * lineHeight < PAGE.margin) newPage();
     lines.forEach((l, n) => {
       if (y - lineHeight < PAGE.margin) newPage();
-      if (first) {
-        pageSections[pdf.getPageCount() - 1] ??= b.section;
-        first = false;
-      }
+      markPage(b.section);
       y -= lineHeight;
       const lineWidth = l.reduce((s, p) => s + p.width, 0);
       let x = b.align === "center" ? PAGE.margin + (width - lineWidth) / 2 : left + (n === 0 ? b.firstLine ?? 0 : 0);

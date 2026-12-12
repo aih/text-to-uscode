@@ -28,9 +28,17 @@ const DROP_ATTRS = new Set(["id", "idref", "style", "class", "xmlns"]);
  * small-capital runs with them in more than one arrangement; attributes sorted;
  * whitespace-only text directly under the section, `notes` or a `note` removed. Text is otherwise
  * compared exactly.
+ *
+ * A table is compared by its content: its caption, rows and cells with their
+ * text, `i`, `br` and footnotes. The column group, the layout attributes
+ * `stubHierarchy`, `leaders` and `leaderAlign`, `inline` wrappers in cells and the
+ * caption, and white space between rows are left out.
  */
+const XHTML = "http://www.w3.org/1999/xhtml";
+const TABLE_LAYOUT_ATTRS = new Set(["stubHierarchy", "leaders", "leaderAlign"]);
+const TABLE_FRAME = new Set(["table", "caption", "thead", "tbody", "tfoot", "tr"]);
 export function canonical(section: Element): string {
-  const walk = (n: Node, underSection: boolean, inHeading = false): string => {
+  const walk = (n: Node, underSection: boolean, inHeading = false, inTable = false): string => {
     if (n.nodeType === 3 || n.nodeType === 4) {
       const t = (n as Text).data;
       if (underSection && !/\S/.test(t)) return "";
@@ -39,18 +47,23 @@ export function canonical(section: Element): string {
     if (n.nodeType !== 1) return "";
     const e = n as Element;
     const name = e.localName;
-    if (name === "inline" && inHeading) {
+    const xhtml = e.namespaceURI === XHTML;
+    if (xhtml && name === "colgroup") return "";
+    if (name === "inline" && (inHeading || inTable)) {
       let inner = "";
-      for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, false, true);
+      for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, false, inHeading, inTable);
       return inner;
     }
+    const table = inTable || (xhtml && name === "table");
     const attrs = Array.from(e.attributes)
-      .filter((a) => !DROP_ATTRS.has(a.name) && !a.name.startsWith("xmlns"))
+      .filter((a) => !DROP_ATTRS.has(a.name) && !a.name.startsWith("xmlns") && !(table && TABLE_LAYOUT_ATTRS.has(a.name)))
       .map((a) => `${a.name}="${a.value}"`)
       .sort()
       .join(" ");
     let inner = "";
-    for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, name === "section" || name === "notes" || name === "note", inHeading || name === "heading");
+    for (let c = e.firstChild; c; c = c.nextSibling) {
+      inner += walk(c, name === "section" || name === "notes" || name === "note" || (xhtml && TABLE_FRAME.has(name)), inHeading || name === "heading", table);
+    }
     return `<${name}${attrs ? " " + attrs : ""}>${inner}</${name}>`;
   };
   return walk(section, false);

@@ -8,8 +8,9 @@
  *                     the white space after the label (OLRC writes U+202F) is part of the note's text
  *   {“quoted”}        <quotedContent>“quoted”</quotedContent>: a `{` before an opening
  *                     double quotation mark opens, the next `}` after a closing one closes
- *   \*  \[  \]  \{  \}  \\
+ *   \*  \[  \]  \{  \}  \|  \\
  *                     the character itself; the backslash is a token
+ *   \n                in a table cell, a line break: <br/>, as OLRC writes it
  *
  * The `*`, `[^`, `]`, `{` and `}` of these forms and the backslash of an escape are markup
  * tokens. Everything else is text. A footnote reference takes the `id` of the
@@ -26,13 +27,15 @@ export interface FootnoteTable {
 
 export const newFootnoteTable = (): FootnoteTable => ({ refs: [], notes: [] });
 
-const ESCAPABLE = "*[]{}\\";
+const ESCAPABLE = "*[]{}|\\";
 const LABEL_RE = /^\[\^([A-Za-z0-9]+)(\]|\s)/;
 
 interface Options {
   footnotes: boolean;
   italic: boolean;
   quotes?: boolean;
+  /** In a table cell: `\n` is a line break. */
+  cell?: boolean;
 }
 
 /**
@@ -69,6 +72,13 @@ export function parseInline(
   let i = 0;
   while (i < text.length) {
     const c = text[i];
+    if (c === "\\" && options.cell && text[i + 1] === "n") {
+      flush();
+      token("table", i, i + 2);
+      nodes.push(el("br", {}));
+      i += 2;
+      continue;
+    }
     if (c === "\\" && i + 1 < text.length && ESCAPABLE.includes(text[i + 1])) {
       token("escape", i, i + 1);
       add(i + 1, text[i + 1]);
@@ -201,12 +211,13 @@ export function linkFootnotes(table: FootnoteTable, prefix: string) {
 }
 
 /** Text written so that `parseInline` reads it back as the same characters. In a footnote every bracket is escaped. */
-export function escapeInline(s: string, inFootnote = false): string {
+export function escapeInline(s: string, inFootnote = false, inCell = false): string {
   let out = "";
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     const next = s[i + 1];
-    if (c === "\\" && (next === undefined || ESCAPABLE.includes(next))) out += "\\\\";
+    if (c === "\\" && (next === undefined || ESCAPABLE.includes(next) || (inCell && next === "n"))) out += "\\\\";
+    else if (c === "|" && inCell) out += "\\|";
     else if (c === "*" && (i === 0 || i === s.length - 1 || !/\s/.test(s[i - 1]) || !/\s/.test(next))) out += "\\*";
     else if (c === "[" && (inFootnote || next === "^" || next === undefined)) out += "\\[";
     else if (c === "]" && inFootnote) out += "\\]";

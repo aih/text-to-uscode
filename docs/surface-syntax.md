@@ -104,6 +104,41 @@ The section was enacted as part of title I.
 </notes>
 ```
 
+### Tables
+
+Inside a note, a line beginning `|= `, `|^ ` or `| ` is a table line, and
+consecutive table lines are one table:
+
+| Typed | XML |
+| --- | --- |
+| `\|= Historical and Revision Notes` | `<xhtml:caption role="title">`; it starts a table. Further `\|= ` lines before the first row make the caption one `<p role="title">` per line, as OLRC writes a two-line caption |
+| `\|^ *Revised*\n*Section* \| *Source*` | a row of `<xhtml:th>` cells in `<xhtml:thead>` |
+| `\| 30503(a) \| 15:2043(a)(1).` | a row of `<xhtml:td>` cells in `<xhtml:tbody>` |
+
+Cells are split at ` | `. A line ending ` |` ends with an empty cell. Inside a
+cell `\|` is a bar and `\n` is a line break (`<br/>`); `\\n` is a backslash and
+an `n`. The parser writes an `<xhtml:colgroup>` with one `<xhtml:col>` per column,
+the first `role="stub"` and the others `role="reading"`. A row with a different
+number of cells from the rows above it gets a warning. A paragraph of a note that
+begins with a bar is written `\| …`.
+
+```
+### Historical and Revision Notes
+|= Historical and Revision Notes
+|^ *Revised*\n*Section* | *Source (U.S. Code)* | *Source (Statutes at Large)*
+| 30503(a) | 15:2043(a)(1). | Oct. 25, 1992, Pub. L. 102–519, § 203, 106 Stat. 3391.
+| 30503(b) | 15:2043(a)(2). |
+In subsection (a), the words “for use in operating” are substituted.
+```
+
+A table round-trips by its content: caption, rows, cells, their text, italics,
+line breaks and footnotes. OLRC's column widths, borders and the cell
+attributes `stubHierarchy`, `leaders` and `leaderAlign`, and the `inline`
+wrappers in its cells and captions, are not in the typed text and are left out
+of the comparison (`canonical` in `src/core/xml.ts`). Tables outside notes,
+`colspan`, `rowspan`, a `p` inside a cell and a `role="subtitle"` caption line
+are not in the syntax yet.
+
 The `@topic` follows from the heading: `Editorial Notes` → `editorialNote`,
 `Statutory Notes and Related Subsidiaries` → `statutoryNotes`, `Executive
 Documents` → `execDoc`; `Amendments` → `amendments`, `References in Text`,
@@ -123,9 +158,10 @@ no heading. A heading that begins with `{word} ` is written `\{word} …`.
 | continuation marker | `^ `, `^^ ` (the carets and one space) |
 | italics | the two `*` around italic text, and around an italic designator |
 | footnote | the `[^` and `]` around a footnote or a footnote reference |
-| escape | the `\` before `*`, `[`, `]`, `{`, `}` or `\` |
+| escape | the `\` before `*`, `[`, `]`, `{`, `}`, `\|` or `\` |
 | quoted content | the `{` and `}` around `“…”` |
 | note | `## ` or `### ` at the start of a note line, and `{topic} ` after it |
+| table | `\|= `, `\|^ ` or `\| ` at the start of a table line, each ` \| ` between cells, a ` \|` that ends a line, and `\n` in a cell |
 
 Consequences: a line cannot begin with a space or tab that is part of the text,
 and a text node cannot contain a line break.
@@ -133,6 +169,6 @@ and a text node cannot contain a line break.
 ## Not yet in the syntax
 
 `ref` other than a footnote reference, `sup` outside a footnote, `b`, `list`,
-`quotedContent` that holds provisions or an `inline`, tables (in notes as well),
+`quotedContent` that holds provisions or an `inline`, tables outside notes,
 a heading inside a content, and a `content` holding a single `p`. The printer flattens these to their text and names them; such
 sections do not round-trip (`docs/verification/`).

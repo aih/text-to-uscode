@@ -37,7 +37,8 @@ export type TokenKind =
   | "footnote" // the [^ and ] around a footnote or footnote reference
   | "escape" // the backslash before an escaped * [ ] { } or \
   | "quote" // the { and } around quoted content
-  | "note"; // the ## or ### that opens a note, and the {topic} after it
+  | "note" // the ## or ### that opens a note, and the {topic} after it
+  | "table"; // a table line's |, |^ or |= and the space after it, the " | " between cells, and \n in a cell
 
 export interface Token {
   kind: TokenKind;
@@ -54,6 +55,7 @@ export interface Diagnostic {
 }
 
 export const USLM_NS = "http://schemas.gpo.gov/xml/uslm";
+export const XHTML_NS = "http://www.w3.org/1999/xhtml";
 
 export function el(name: string, attrs: Record<string, string>, children: XNode[] = []): XElement {
   return { kind: "element", name, attrs, children };

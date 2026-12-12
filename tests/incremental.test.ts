@@ -65,5 +65,6 @@ describe("incremental parsing", () => {
     const edited = text.slice(0, at) + " added" + text.slice(at);
     expect(view(inc.parse(edited, { title: "49" }))).toEqual(view(parse(edited, { title: "49" })));
     expect(inc.last.parsed).toBe(1);
-  });
+    // Two whole parses of 400 sections: past vitest's 5 s default when the suite runs in parallel.
+  }, 60_000);
 });

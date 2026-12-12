@@ -15,6 +15,13 @@
  *   ### Amendments                   a note; `### {topic} Heading` names its topic
  *                                    (see `notes.ts`). Every later line up to the
  *                                    next note or section is a paragraph of the note
+ *   |= Caption                       in a note, a table's caption; it starts a table.
+ *                                    Further |= lines before the first row make the
+ *                                    caption one `p role="title"` per line
+ *   |^ Cell | Cell                   in a note, a table row of header cells
+ *   | Cell | Cell                    in a note, a table row; cells are split at " | ",
+ *                                    a line ending " |" ends with an empty cell,
+ *                                    `\|` is a bar inside a cell and `\n` a line break
  *   anything else                    a further body line of the innermost provision
  *
  * Body lines before a provision's first child are its chapeau, otherwise its
@@ -28,7 +35,10 @@ import { type Level, isLevel } from "./designators.js";
 import { type Rule, type StackEntry, placeForced, resolve } from "./resolver.js";
 import { type FootnoteTable, leadingFootnotes, linkFootnotes, newFootnoteTable, parseInline } from "./inline.js";
 import { NOTE_LINE_RE, topicFor } from "./notes.js";
-import { type Diagnostic, type Span, type Token, type XElement, type XNode, el, txt } from "./tree.js";
+
+/** A table line in a note: `|= `, `|^ ` or `| `. */
+export const TABLE_LINE_RE = /^\|([=^]?) /;
+import { type Diagnostic, type Span, type Token, type XElement, type XNode, el, txt, XHTML_NS } from "./tree.js";
 
 /** One typed line of body text, as text nodes and inline elements. */
 type Line = XNode[];
@@ -108,6 +118,8 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   /** The section's `notes` element once a note line has opened it, and the open note. */
   let notes: XElement | null = null;
   let note: XElement | null = null;
+  /** The table the last lines of a note built, while table lines follow one another. */
+  let table: { element: XElement; cols: XElement; head: XElement | null; body: XElement | null } | null = null;
   const inline = (text: string, at: number): Line => parseInline(text, at, tokens, footnotes);
 
   const block = (name: string, lines: Line[]): XElement =>
@@ -148,6 +160,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     finishCredit();
     notes = null;
     note = null;
+    table = null;
     if (stack.length) {
       // Footnote ids are xs:ID: unique in a document, so they name the section.
       const num = stack[0].element.children[0];
@@ -264,12 +277,77 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       const heading = text.slice(headingAt);
       const topic = nm[3] ?? topicFor(heading, cross);
       note = el("note", cross ? { topic, role: "crossHeading" } : { topic });
+      table = null;
       if (heading.length) note.children.push(el("heading", {}, inline(heading, pos + headingAt)));
       notes.children.push(note);
       continue;
     }
     if (note) {
-      note.children.push(el("p", {}, inline(text, pos)));
+      const tm = TABLE_LINE_RE.exec(text);
+      if (!tm) {
+        table = null;
+        note.children.push(el("p", {}, inline(text, pos)));
+        continue;
+      }
+      const kind = tm[1];
+      tokens.push({ kind: "table", span: [pos, pos + tm[0].length] });
+      const at = pos + tm[0].length;
+      const rest = text.slice(tm[0].length);
+      // A second caption line before any row: the caption is one titled paragraph per line.
+      const caption = table?.element.children.find((c): c is XElement => c.kind === "element" && c.name === "xhtml:caption");
+      if (kind === "=" && table && caption && !table.head && !table.body) {
+        if (!caption.children.every((c) => c.kind === "element" && c.name === "p")) {
+          caption.children = [el("p", { role: "title" }, caption.children)];
+          delete caption.attrs.role;
+        }
+        caption.children.push(el("p", { role: "title" }, inline(rest, at)));
+        continue;
+      }
+      if (kind === "=" || !table) {
+        const cols = el("xhtml:colgroup", {});
+        table = { element: el("xhtml:table", { "xmlns:xhtml": XHTML_NS }), cols, head: null, body: null };
+        note.children.push(table.element);
+        if (kind === "=") {
+          table.element.children.push(el("xhtml:caption", { role: "title" }, inline(rest, at)));
+          table.element.children.push(cols);
+          continue;
+        }
+        table.element.children.push(cols);
+      }
+      // Cells: split at an unescaped " | ".
+      const cells: [number, number][] = [];
+      let start = 0;
+      for (let k = 0; k < rest.length; k++) {
+        if (rest[k] === "\\") k++;
+        else if (rest.startsWith(" | ", k) || (k === rest.length - 2 && rest.endsWith(" |"))) {
+          cells.push([start, k]);
+          tokens.push({ kind: "table", span: [at + k, at + Math.min(k + 3, rest.length)] });
+          start = k + 3;
+          k += 2;
+        }
+      }
+      cells.push([start, rest.length]);
+      const head = kind === "^";
+      const row = el("xhtml:tr", {}, cells.map(([a, b]) => el(head ? "xhtml:th" : "xhtml:td", {}, parseInline(rest.slice(a, b), at + a, tokens, footnotes, { footnotes: true, italic: true, quotes: true, cell: true }))));
+      const width = table.cols.children.length;
+      if (width && cells.length !== width) {
+        diagnostics.push({ severity: "warning", code: "table-columns", message: `This row has ${cells.length} ${cells.length === 1 ? "cell" : "cells"}; the table has ${width} columns`, span });
+      }
+      if (head && table.body) {
+        diagnostics.push({ severity: "info", code: "table-head-late", message: "A header row after the table's first data row stays in the table's body", span });
+      }
+      while (table.cols.children.length < cells.length) table.cols.children.push(el("xhtml:col", { role: table.cols.children.length ? "reading" : "stub" }));
+      if (head && !table.body) {
+        table.head ??= el("xhtml:thead", {});
+        if (!table.element.children.includes(table.head)) table.element.children.push(table.head);
+        table.head.children.push(row);
+      } else {
+        if (!table.body) {
+          table.body = el("xhtml:tbody", {});
+          table.element.children.push(table.body);
+        }
+        table.body.children.push(row);
+      }
       continue;
     }
 
