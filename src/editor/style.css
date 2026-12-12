@@ -13,7 +13,7 @@
 body {
   margin: 0;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto auto;
   height: 100vh;
 }
 
@@ -332,4 +332,16 @@ footer {
 #toolbar button:focus-visible {
   outline: 2px solid #1a4f9c;
   outline-offset: 1px;
+}
+
+.colophon {
+  margin: 0;
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.colophon a {
+  font-family: ui-monospace, monospace;
 }

@@ -307,6 +307,14 @@ picker.onchange = () => {
 };
 $<HTMLInputElement>("title").oninput = render;
 
+// The build's commit, in the footer.
+if (__COMMIT__) {
+  const a = $<HTMLAnchorElement>("build-commit");
+  a.textContent = __COMMIT__.slice(0, 7);
+  a.href = `https://github.com/aih/text-to-uscode/commit/${__COMMIT__}`;
+  a.title = __COMMIT__;
+}
+
 // The structure toolbar.
 $("source").addEventListener("focusin", () => (lastView = "cm"));
 $("wysiwyg").addEventListener("focusin", () => (lastView = "pm"));

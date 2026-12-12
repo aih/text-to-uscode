@@ -160,6 +160,10 @@ if (await page.locator("#open-form").isVisible()) {
   ok(false, "the section picker is shown (run npm run sections before building)");
 }
 
+const build = page.locator("#build-commit");
+ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.test(await build.getAttribute("href")), "the footer names the build's commit and links to it");
+ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
+
 ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
 await browser.close();
 process.exit(failures ? 1 : 0);

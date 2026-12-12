@@ -38,6 +38,9 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   Outdent apply to a provision without subdivisions. A command that cannot apply
   says why in a message.
 - **USLM XML** is the parser's output.
+- The last line carries the copyright and the commit the page was built from,
+  linked to that commit on GitHub (`GITHUB_SHA` in the Pages workflow, else
+  `git rev-parse HEAD`, injected by `vite.config.ts`).
 - The **text check** badge reports the check below. The **schema check** badge
   reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
