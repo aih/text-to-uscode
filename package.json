@@ -29,7 +29,8 @@
     "validate:native": "bash scripts/validate-native.sh",
     "sections": "vite-node scripts/build-sections.ts --",
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json",
-    "prepare": "npm run build:lib"
+    "prepare": "npm run build:lib",
+    "a11y": "node e2e/a11y.mjs http://localhost:4173/"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",
@@ -49,6 +50,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
     "fast-check": "^4.11.0",
     "playwright": "^1.63.0",
     "typescript": "^7.0.2",

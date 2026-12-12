@@ -22,29 +22,29 @@ export function markup(o: MarkupOptions): string {
   ${o.menus ? "" : "<!--"}<nav data-el="menubar" class="menubar" aria-label="Menus">
     <details class="menu">
       <summary>File</summary>
-      <div class="menu-panel" role="menu">
-        <button type="button" role="menuitem" data-action="new">New blank section</button>
-        <button type="button" role="menuitem" data-action="open">Open a section or example…</button>
-        ${o.save ? '<button type="button" role="menuitem" data-action="save">Save</button>' : ""}
-        <button type="button" role="menuitem" data-action="save-text">Download typed text</button>
-        <button type="button" role="menuitem" data-action="save-xml">Download USLM XML</button>
+      <div class="menu-panel">
+        <button type="button" data-action="new">New blank section</button>
+        <button type="button" data-action="open">Open a section or example…</button>
+        ${o.save ? '<button type="button" data-action="save">Save</button>' : ""}
+        <button type="button" data-action="save-text">Download typed text</button>
+        <button type="button" data-action="save-xml">Download USLM XML</button>
       </div>
     </details>
     <details class="menu">
       <summary>Edit</summary>
-      <div class="menu-panel" role="menu">
-        <button type="button" role="menuitem" data-action="undo">Undo</button>
-        <button type="button" role="menuitem" data-action="redo">Redo</button>
-        <button type="button" role="menuitem" data-action="find">Find and replace</button>
+      <div class="menu-panel">
+        <button type="button" data-action="undo">Undo</button>
+        <button type="button" data-action="redo">Redo</button>
+        <button type="button" data-action="find">Find and replace</button>
       </div>
     </details>
     <details class="menu">
       <summary>Insert</summary>
-      <div class="menu-panel" role="menu" data-el="insert-menu"></div>
+      <div class="menu-panel" data-el="insert-menu"></div>
     </details>
     <details class="menu">
       <summary>View</summary>
-      <div class="menu-panel" role="menu">
+      <div class="menu-panel">
         <label class="menu-check"><input type="checkbox" data-view="source"${on("source")} /> Typed text</label>
         <label class="menu-check"><input type="checkbox" data-view="wysiwyg"${on("wysiwyg")} /> As printed</label>
         <label class="menu-check"><input type="checkbox" data-view="xml"${on("xml")} /> USLM XML</label>
@@ -54,9 +54,9 @@ export function markup(o: MarkupOptions): string {
     </details>
     <details class="menu">
       <summary>Help</summary>
-      <div class="menu-panel" role="menu">
-        <a role="menuitem" href="https://github.com/aih/text-to-uscode/blob/main/docs/surface-syntax.md" target="_blank" rel="noopener">Typed text syntax</a>
-        <a role="menuitem" href="https://github.com/aih/text-to-uscode#the-page" target="_blank" rel="noopener">Using the page</a>
+      <div class="menu-panel">
+        <a href="https://github.com/aih/text-to-uscode/blob/main/docs/surface-syntax.md" target="_blank" rel="noopener">Typed text syntax</a>
+        <a href="https://github.com/aih/text-to-uscode#the-page" target="_blank" rel="noopener">Using the page</a>
       </div>
     </details>
   </nav>${o.menus ? "" : "-->"}
@@ -79,7 +79,7 @@ export function markup(o: MarkupOptions): string {
   </section>
   <section class="pane" data-pane="xml">
     <h2>USLM XML</h2>
-    <pre data-el="xml"></pre>
+    <pre data-el="xml" tabindex="0" aria-label="USLM XML"></pre>
   </section>
 </main>
 <footer data-pane="problems">

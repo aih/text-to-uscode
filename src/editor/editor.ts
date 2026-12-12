@@ -163,6 +163,7 @@ const cm = new CMView({
     editable.of([CMView.editable.of(!readOnly), CMState.readOnly.of(readOnly)]),
     lintGutter(),
     CMView.lineWrapping,
+    CMView.contentAttributes.of({ "aria-label": "Typed text", "aria-multiline": "true", tabindex: "0" }),
     CMView.updateListener.of((u) => {
       if (u.docChanged) emit("change", { text: u.state.doc.toString() });
       if (u.docChanged) scheduleRender(fromView || u.transactions.some((t) => t.isUserEvent("input.structure")));
@@ -216,6 +217,7 @@ const pmKeys = keymap({
 const pm = new PMView($("wysiwyg"), {
   state: EditorState.create({ doc: toDoc([], []), plugins: [pmKeys] }),
   editable: () => !readOnly,
+  attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "As printed", tabindex: "0" },
   dispatchTransaction(tr) {
     if (!tr.docChanged) {
       if (virtualCursor && tr.selectionSet && tr.selection.from !== virtualCursor.pos) virtualCursor = null;
@@ -526,7 +528,6 @@ const keyLabel = (k: string) => k.replace("Mod", isMac ? "⌘" : "Ctrl").replace
 for (const c of COMMANDS) {
   const item = document.createElement("button");
   item.type = "button";
-  item.setAttribute("role", "menuitem");
   item.dataset.command = c.name;
   item.title = c.title;
   item.innerHTML = `<span></span><kbd></kbd>`;

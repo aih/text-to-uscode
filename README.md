@@ -91,6 +91,16 @@ and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
 [docs/integration.md](docs/integration.md); a working host page:
 `examples/embed.html`.
 
+## Accessibility
+
+`npm run a11y` (in CI) runs axe-core against WCAG 2.2 A and AA over ten states
+of the editor (the default panes, every pane and the toolbar, each menu open,
+problems listed, read-only, and the embedded example) at 1280 and 375 pixels
+wide, and fails on any violation. The last run is
+`docs/verification/a11y.json`: 20 scans, 0 violations. A scan cannot judge
+keyboard use of the As printed view, screen reader announcements or reading
+order; that review is the next part of the WCAG 2.2 AA stage of the plan.
+
 ## Timings
 
 `node e2e/timings.mjs URL OUT FILE…` types one character in the middle of each

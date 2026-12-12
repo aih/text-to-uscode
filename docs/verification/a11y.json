@@ -1,0 +1,135 @@
+{
+  "generated": "2026-12-12T22:37:57.846Z",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "axe": "4.14.1",
+  "scans": 20,
+  "violations": 0,
+  "results": [
+    {
+      "state": "editor",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, all panes and toolbar",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, File menu open",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Edit menu open",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Insert menu open",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, View menu open",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Help menu open",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, problems listed",
+      "viewport": "1280x800",
+      "passes": 30,
+      "violations": []
+    },
+    {
+      "state": "editor, read only",
+      "viewport": "1280x800",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "embedded",
+      "viewport": "1280x800",
+      "passes": 27,
+      "violations": []
+    },
+    {
+      "state": "editor",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, all panes and toolbar",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, File menu open",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Edit menu open",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Insert menu open",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, View menu open",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, Help menu open",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "editor, problems listed",
+      "viewport": "375x740",
+      "passes": 30,
+      "violations": []
+    },
+    {
+      "state": "editor, read only",
+      "viewport": "375x740",
+      "passes": 29,
+      "violations": []
+    },
+    {
+      "state": "embedded",
+      "viewport": "375x740",
+      "passes": 27,
+      "violations": []
+    }
+  ]
+}

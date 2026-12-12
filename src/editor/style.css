@@ -329,6 +329,9 @@
   all: unset;
   cursor: pointer;
   color: inherit;
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
 }
 
 .uslm-editor .problem-go:hover,
@@ -343,6 +346,7 @@
 }
 
 .uslm-editor .problem-fix {
+  min-height: 24px;
   font: inherit;
   font-size: 0.8rem;
   padding: 0 0.4rem;
