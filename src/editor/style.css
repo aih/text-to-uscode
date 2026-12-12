@@ -32,6 +32,29 @@ header h1 {
   margin: 0;
 }
 
+.editing {
+  order: 10;
+  flex: 1 1 100%;
+  margin: 0;
+  min-width: 0;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editing-title {
+  color: var(--muted);
+}
+
+.editing-title:not(:empty)::after {
+  content: " › ";
+}
+
+.editing-section {
+  font-weight: 600;
+}
+
 header select {
   max-width: 28rem;
 }

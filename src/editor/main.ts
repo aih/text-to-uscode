@@ -32,6 +32,7 @@ import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./b
 import { fromSource, toDoc, toSource } from "./pm.js";
 import { Library, readCitation } from "./library.js";
 import { restore, watchForUpdates } from "./update.js";
+import { type XElement, textNodes } from "../core/tree.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import "./style.css";
 
@@ -94,6 +95,7 @@ const cm = new CMView({
     CMView.lineWrapping,
     CMView.updateListener.of((u) => {
       if (u.docChanged) scheduleRender(fromView || u.transactions.some((t) => t.isUserEvent("input.structure")));
+      else if (u.selectionSet && current) showEditing();
     }),
   ],
 });
@@ -145,6 +147,7 @@ const pm = new PMView($("wysiwyg"), {
     if (!tr.docChanged) {
       if (virtualCursor && tr.selectionSet && tr.selection.from !== virtualCursor.pos) virtualCursor = null;
       pm.updateState(pm.state.apply(tr));
+      if (tr.selectionSet) showEditing();
       return;
     }
     const edit = editFromTransaction(pm.state.doc, tr, srcOf);
@@ -152,6 +155,37 @@ const pm = new PMView($("wysiwyg"), {
     else flash("That change cannot be expressed as an edit to the text; make it in the source pane.");
   },
 });
+
+/** Text of a parsed element, without its markup. */
+const plain = (e: XElement | undefined): string => (e ? textNodes(e.children).map((t) => t.text).join("") : "");
+
+/**
+ * The title and the section the cursor is in, at the top of the page:
+ * "Title 42 · § 1983. Civil action for deprivation of rights".
+ */
+function showEditing() {
+  const title = $<HTMLInputElement>("title").value.trim();
+  const named = library.titles.find((t) => t.num === title.toLowerCase());
+  const box = $("editing");
+  box.querySelector<HTMLElement>(".editing-title")!.textContent = title ? `Title ${title}${named?.name ? ` — ${named.name}` : ""}` : "";
+  const sections = current.parse.sections;
+  const at =
+    lastView === "pm" && document.activeElement?.closest("#wysiwyg")
+      ? (srcOf(pm.state.doc, pm.state.selection.head) ?? cm.state.selection.main.head)
+      : cm.state.selection.main.head;
+  let section = sections[0];
+  for (const s of sections) {
+    const first = textNodes([s])[0];
+    if (first && first.span[0] <= at) section = s;
+  }
+  const kid = (name: string) => section?.children.find((c): c is XElement => c.kind === "element" && c.name === name);
+  const num = plain(kid("num")).trim();
+  const heading = plain(kid("heading")).trim();
+  const label = section ? [num || "Unnumbered section", heading].filter(Boolean).join(" ") : "";
+  const more = sections.length > 1 ? ` (${sections.indexOf(section) + 1} of ${sections.length})` : "";
+  box.querySelector<HTMLElement>(".editing-section")!.textContent = label ? label + more : "No section";
+  box.title = box.textContent ?? "";
+}
 
 /** The view the drafter last worked in: commands act at its cursor and return focus to it. */
 let lastView: "cm" | "pm" = "cm";
@@ -247,6 +281,7 @@ function render() {
   pm.updateState(EditorState.create({ doc, plugins: [pmKeys], selection }));
   const t2 = performance.now();
 
+  showEditing();
   requestChecks(text, title);
   const t3 = performance.now();
   scheduleValidation(title);
@@ -546,6 +581,7 @@ watchForUpdates(__COMMIT__, $("update"), () => ({ text: cm.state.doc.toString(),
 library.load().then(async (ok) => {
   hasLibrary = ok;
   suggested = "";
+  showEditing();
   if (held) return;
   const m = /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash);
   if (m) await openSectionOf(m[1].toLowerCase(), decodeURIComponent(m[2]), false);
