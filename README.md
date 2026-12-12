@@ -94,12 +94,12 @@ and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
 ## Accessibility
 
 `npm run a11y` (in CI) runs axe-core against WCAG 2.2 A and AA over ten states
-of the editor (the default panes, every pane and the toolbar, each menu open,
-problems listed, read-only, and the embedded example) at 1280 and 375 pixels
-wide, and fails on any violation. The last run is
-`docs/verification/a11y.json`: 20 scans, 0 violations. A scan cannot judge
-keyboard use of the As printed view, screen reader announcements or reading
-order; that review is the next part of the WCAG 2.2 AA stage of the plan.
+of the editor at 1280 and 375 pixels wide (20 scans, 0 violations), then
+scripted checks for reflow at 320 px and 200% zoom, text spacing, the skip
+button, focus outlines, the toolbar's arrow keys, Escape on a problem's hover
+card and the status message for the checks. The last run is
+`docs/verification/a11y.json`. The keyboard map, the WCAG 2.2 criteria and the
+limitations are in [docs/accessibility.md](docs/accessibility.md).
 
 ## Timings
 

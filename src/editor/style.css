@@ -11,6 +11,7 @@
 }
 
 .uslm-editor {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -197,6 +198,7 @@
 
 .uslm-editor [data-el="open-form"] {
   flex: 1 1 18rem;
+  min-width: 0;
   display: flex;
   gap: 0.4rem;
   max-width: 34rem;
@@ -204,6 +206,7 @@
 
 .uslm-editor [data-el="open-section"] {
   flex: 1;
+  width: 8rem;
   min-width: 0;
   font: inherit;
   padding: 0.25rem 0.5rem;
@@ -532,3 +535,71 @@
   margin-left: 0.5rem;
 }
 
+
+/* Keyboard focus: the two editors, the XML and the skip button. */
+.uslm-editor [data-el="source"] .cm-editor.cm-focused {
+  outline: 2px solid #1a4f9c;
+  outline-offset: -2px;
+}
+
+.uslm-editor .uslm .ProseMirror:focus {
+  box-shadow: inset 0 0 0 2px #1a4f9c;
+}
+
+.uslm-editor [data-el="xml"]:focus-visible {
+  outline: 2px solid #1a4f9c;
+  outline-offset: -2px;
+}
+
+.uslm-editor .skip {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  z-index: 30;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  background: #fff;
+  border: 2px solid #1a4f9c;
+  border-radius: 4px;
+}
+
+.uslm-editor .skip:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Narrow screens: the location line wraps; menus open under the menu bar. */
+@media (max-width: 40rem) {
+  .uslm-editor .editing {
+    white-space: normal;
+  }
+
+  .uslm-editor .menubar {
+    position: relative;
+  }
+
+  .uslm-editor .menu {
+    position: static;
+  }
+
+  .uslm-editor .menu-panel {
+    min-width: 0;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+  }
+
+  .uslm-editor .menu-panel > button > span {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 30rem) {
+  .uslm-editor .menu-panel {
+    width: calc(100vw - 2rem);
+  }
+}

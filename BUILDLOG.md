@@ -42,6 +42,7 @@ checked. The thread's message times are the record for the Asked column.
 | Title number in the location line (PR 12) | 22:31:02 | committed 22:35:31 | 1 min of the interval | | — |
 | WCAG 2.2 AA: axe-core scan in CI, fixes, plan stage (PR 12) | 22:31:02, started 22:35:31 | committed 22:38:17 | 2.8 min | | 45–90 min for the stage; the manual pass is still to do |
 | PDF printing and download added to the plan (Claude Doc) | 22:37:12 | doc done 22:37:50 | 0.6 min | — | — |
+| WCAG 2.2 AA keyboard and reflow pass: skip button, focus outlines, toolbar arrow keys, Escape on hover cards, reflow at 320 px and 200%, status messages, scripted checks, conformance statement (PR 12) | started 22:38:36 | committed 22:46 | 7.5 min | | 45–90 min for the stage, now 10.3 min; no screen reader run |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
@@ -56,3 +57,4 @@ usage page has the measured numbers.
 | --- | --- | --- |
 | PR 1 | 10–15M | 60–80k |
 | PR 4 | 15–20M | 100–130k |
+| PR 12 with the WCAG pass | 45–60M | 300–400k |

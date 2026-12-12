@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-12T22:37:57.846Z",
+  "generated": "2026-12-12T22:44:30.226Z",
   "tags": [
     "wcag2a",
     "wcag2aa",
@@ -130,6 +130,108 @@
       "viewport": "375x740",
       "passes": 27,
       "violations": []
+    }
+  ],
+  "checks": [
+    {
+      "name": "reflow at 320 px: no horizontal scrolling",
+      "ok": true,
+      "detail": "0 px over"
+    },
+    {
+      "name": "reflow at 320 px: File menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 320 px: Edit menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 320 px: Insert menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 320 px: View menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 320 px: Help menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "text spacing at 320 px: nothing clipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 1280 px at 200%: no horizontal scrolling",
+      "ok": true,
+      "detail": "0 px over"
+    },
+    {
+      "name": "reflow at 1280 px at 200%: File menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 1280 px at 200%: Edit menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 1280 px at 200%: Insert menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 1280 px at 200%: View menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reflow at 1280 px at 200%: Help menu inside the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "text spacing at 1280 px at 200%: nothing clipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "skip button is the first tab stop and moves focus to the typed text",
+      "ok": true,
+      "detail": "Skip to the typed text"
+    },
+    {
+      "name": "typed text shows a focus outline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "As printed shows a focus outline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "toolbar is one tab stop and the arrow keys and End move along it",
+      "ok": true,
+      "detail": "Footnote"
+    },
+    {
+      "name": "the checks' outcome is a status message",
+      "ok": true,
+      "detail": "Text check passed. 0 errors, 1 warning, 2 notes."
+    },
+    {
+      "name": "a problem's hover card stays under the pointer and Escape closes it",
+      "ok": true,
+      "detail": ""
     }
   ]
 }

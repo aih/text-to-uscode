@@ -16,6 +16,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export function markup(o: MarkupOptions): string {
   const on = (pane: keyof MarkupOptions["panes"]) => (o.panes[pane] ? " checked" : "");
   return `
+<button type="button" data-el="skip" class="skip">Skip to the typed text</button>
 <header>
   ${o.heading ? `<h1>${esc(o.heading)}</h1>` : ""}
   <p data-el="editing" class="editing"><label class="editing-title" title="The title number in the XML identifiers, as in /us/usc/t42/s1983. Opening a section sets it.">Title <input data-el="title" value="1" size="3" inputmode="text" autocomplete="off" spellcheck="false" /></label><span class="editing-name"></span><span class="editing-section" aria-live="polite"></span></p>
@@ -87,6 +88,7 @@ export function markup(o: MarkupOptions): string {
   <span data-el="schema" class="badge"></span>
   <span data-el="timings" class="timings"></span>
   <div data-el="flash" hidden></div>
+  <p data-el="announce" class="visually-hidden" role="status"></p>
   <h2 class="problems-title">Problems: <span data-el="problem-count"></span></h2>
   <ul data-el="diagnostics"></ul>
 </footer>`;
