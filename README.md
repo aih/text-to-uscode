@@ -11,9 +11,9 @@ the stage 1 prototype of the plan in
 
 Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.yml` on every push to `main`. Locally: `npm install && npm run dev`, then open the address Vite prints.
 
-- **Typed text** (CodeMirror) is the document of record. The syntax is in
+- **Typed text** ([CodeMirror](https://codemirror.net/)) is the document of record. The syntax is in
   [docs/surface-syntax.md](docs/surface-syntax.md).
-- **As printed** (ProseMirror) shows the parsed USLM laid out as the Code prints
+- **As printed** ([ProseMirror](https://prosemirror.net/)) shows the parsed USLM laid out as the Code prints
   it, and is editable. Typing, deleting and pasting inside a line become the same
   edit to the typed text. Enter inserts a line break in the typed text, and
   Backspace or Delete at the edge of a line removes the character beside it in
@@ -88,6 +88,18 @@ USLM2_SAMPLES=DIR npm test  also runs the usc16.xml and usc49.xml round trips
   does not.
 - `e2e/editor.e2e.mjs`: typing, Enter, Backspace and undo in the WYSIWYG view,
   an edit in the source pane, loading an example.
+
+## ProseMirror
+
+The printed view is built on [ProseMirror](https://prosemirror.net/), the
+open-source rich-text editing toolkit by Marijn Haverbeke, who also wrote
+CodeMirror. Its ongoing development is sponsored by Posit, The New York Times,
+Tiptap, Scripto, Asana, BlockNote, Box, Desmos, The Guardian, Yarn, Fellow and
+Sunsama (listed on [prosemirror.net](https://prosemirror.net/) in December
+2026). The New York Times uses a collaborative ProseMirror editor in article
+production
+([forum post by its developers](https://discuss.prosemirror.net/t/how-we-went-about-prosemirror-collab-at-the-new-york-times/2119)).
+Tiptap and BlockNote are editor frameworks built on it.
 
 ## Schema files
 
