@@ -51,10 +51,15 @@ export function topicFor(heading: string, cross: boolean): string {
 /** `## `, `### `, an optional `{topic}`, then the heading. */
 export const NOTE_LINE_RE = /^(#{2,3})( |$)(?:\{([A-Za-z]+)\}( |$))?/;
 
-/** Every `@topic` OLRC's USLM 2 samples give a note (Titles 1, 16 and 49). */
+/**
+ * Every `@topic` OLRC gives a note, in USLM 1 and USLM 2. USLM 1 files write a
+ * cross heading's topic as `editorialNotes` as well as `editorialNote`.
+ * `npm run topics -- FILE…` lists the topics of OLRC's files and fails on one
+ * missing here; CI runs it over every title of the current release point.
+ */
 export const TOPICS = new Set([
   "amendments", "changeOfName", "codification", "crossReferences", "definitions", "delegationOfFunctions",
-  "dispositionOfSections", "editorialNote", "effectiveDate", "effectiveDateOfAmendment", "enacting", "execDoc",
+  "dispositionOfSections", "editorialNote", "editorialNotes", "effectiveDate", "effectiveDateOfAmendment", "enacting", "execDoc",
   "executiveMemo", "executiveOrder", "historicalAndRevision", "miscellaneous", "priorProvisions",
   "prospectiveAmendment", "referencesInText", "removalDescription", "reorganizationPlan", "repeals", "savings",
   "separability", "shortTitle", "shortTitleOfAmendment", "similarProvisions", "statutoryNotes", "terminationDate",
