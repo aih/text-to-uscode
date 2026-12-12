@@ -193,6 +193,24 @@ const build = page.locator("#build-commit");
 ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.test(await build.getAttribute("href")), "the footer names the build's commit and links to it");
 ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
 
+{
+  // A newer build: version.json names another commit.
+  ok((await page.title()) === "USLM Editor" && (await page.textContent("h1")) === "USLM Editor", "the page is titled USLM Editor");
+  ok(await page.locator("#update").isHidden(), "no update notice while the deployed build is this one");
+  const fresh = await browser.newPage();
+  await fresh.route(/version\.json/, (r) => r.fulfill({ contentType: "application/json", body: '{"commit":"0123456789abcdef0123456789abcdef01234567"}' }));
+  await fresh.goto(url.replace(/#.*$/, ""));
+  await fresh.locator("#update").waitFor({ state: "visible", timeout: 5000 });
+  ok((await fresh.textContent("#update [data-commit]")) === "0123456", "a newer build shows the update notice with its commit");
+  await fresh.evaluate(() => window.__editor.cm.dispatch({ changes: { from: 0, insert: "§ 99. Kept across reload\n" } }));
+  await fresh.unroute(/version\.json/);
+  await Promise.all([fresh.waitForEvent("load"), fresh.click("#update button")]);
+  await fresh.waitForFunction(() => document.getElementById("open-status").textContent === "Reloaded with your text");
+  const kept = await fresh.evaluate(() => window.__editor.cm.state.doc.toString());
+  ok(kept.startsWith("§ 99. Kept across reload\n"), "Reload keeps the typed text");
+  await fresh.close();
+}
+
 await settle();
 const t = await page.evaluate(() => window.__editor.timings);
 ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent("#timings")).startsWith("Render"), "the footer reports render and check timings");

@@ -11,10 +11,21 @@ function commit(): string {
   }
 }
 
+/** `version.json` beside index.html: the commit, which a running page compares with its own. */
+const versionFile = (sha: string) => ({
+  name: "version-file",
+  generateBundle(this: { emitFile(f: object): void }) {
+    this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ commit: sha }) + "\n" });
+  },
+});
+
+const COMMIT = commit();
+
 export default defineConfig({
   // Relative asset paths, so the build works at any path (GitHub Pages serves it under /text-to-uscode/).
   base: "./",
-  define: { __COMMIT__: JSON.stringify(commit()) },
+  define: { __COMMIT__: JSON.stringify(COMMIT) },
+  plugins: [versionFile(COMMIT)],
   build: { target: "es2022" },
   worker: { format: "es" },
   test: { include: ["tests/**/*.test.ts"] },
