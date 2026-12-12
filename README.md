@@ -1,4 +1,4 @@
-# text-to-uscode
+# USLM Editor
 
 A browser editor that turns typed statutory text into USLM 2 XML, with a check
 on every keystroke that the XML holds exactly the text that was typed. This is
@@ -50,6 +50,12 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
 - The last line carries the copyright and the commit the page was built from,
   linked to that commit on GitHub (`GITHUB_SHA` in the Pages workflow, else
   `git rev-parse HEAD`, injected by `vite.config.ts`).
+- **New builds.** Asset file names carry a content hash, and each build writes
+  `version.json` with its commit. The page reads `version.json` without the
+  HTTP cache when it opens, every five minutes and when its tab comes back into
+  view. When the commit there is not the page's own, a notice at the top offers
+  **Reload**; the typed text and title number are kept across the reload
+  (`src/editor/update.ts`).
 - The **text check** badge reports the check below. The **schema check** badge
   reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few

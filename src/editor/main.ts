@@ -31,6 +31,7 @@ import { codeSections, parseXml } from "../core/xml.js";
 import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
 import { fromSource, toDoc, toSource } from "./pm.js";
 import { Library, readCitation } from "./library.js";
+import { restore, watchForUpdates } from "./update.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import "./style.css";
 
@@ -538,9 +539,14 @@ $<HTMLFormElement>("open-form").onsubmit = (ev) => {
   openSectionOf(title ?? openTitleNum, number);
 };
 
+const held = restore();
+if (held) load(held.text, "Reloaded with your text", held.title);
+watchForUpdates(__COMMIT__, $("update"), () => ({ text: cm.state.doc.toString(), title: $<HTMLInputElement>("title").value }));
+
 library.load().then(async (ok) => {
   hasLibrary = ok;
   suggested = "";
+  if (held) return;
   const m = /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash);
   if (m) await openSectionOf(m[1].toLowerCase(), decodeURIComponent(m[2]), false);
 });
