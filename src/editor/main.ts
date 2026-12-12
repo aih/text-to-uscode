@@ -482,7 +482,11 @@ async function suggest() {
   if (suggested === key) list.replaceChildren(...options);
 }
 
+/** Counts loads: an open that resolves after a later load has started is dropped. */
+let loads = 0;
+
 function load(text: string, status: string, title?: string) {
+  loads++;
   if (title) {
     openTitleNum = title;
     $<HTMLInputElement>("title").value = title;
@@ -493,6 +497,7 @@ function load(text: string, status: string, title?: string) {
 
 async function openSectionOf(num: string, number: string, updateHash = true) {
   openStatus.textContent = "Opening…";
+  const ticket = ++loads;
   try {
     if (!hasLibrary) {
       const b = num === "1" ? bundled.get(number) : undefined;
@@ -500,6 +505,7 @@ async function openSectionOf(num: string, number: string, updateHash = true) {
       load(b.text, `1 U.S.C. ${number} (bundled USLM 2 sample).`, "1");
     } else {
       const o = await library.open(num, number);
+      if (ticket !== loads) return;
       const from = o.title.release ? `, release point ${o.title.release}` : "";
       const partial = o.unsupported.length ? ` Printed in part: ${o.unsupported.join(", ")} kept as plain text.` : "";
       load(o.text, `${o.title.num} U.S.C. ${o.number} (${o.title.schema}${from}).${partial}`, o.title.num);
@@ -508,7 +514,7 @@ async function openSectionOf(num: string, number: string, updateHash = true) {
     openSection.value = `${num}/${number}`;
     if (updateHash) history.replaceState(null, "", `#t${num}/s${number}`);
   } catch (e) {
-    openStatus.textContent = (e as Error).message;
+    if (ticket === loads) openStatus.textContent = (e as Error).message;
   }
 }
 

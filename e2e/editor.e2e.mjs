@@ -99,7 +99,7 @@ ok(s.ok, "text check still passes after the fixes");
 // Load an example from usc01.xml.
 await page.fill("#open-section", "1/3");
 await page.click("#open-form button");
-await page.waitForSelector(".uslm-section");
+await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 3 "));
 s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
