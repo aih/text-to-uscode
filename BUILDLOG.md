@@ -31,9 +31,10 @@ checked. The thread's message times are the record for the Asked column.
 | Drafting checks, problems panel, quick fixes ([PR 4](https://github.com/aih/text-to-uscode/pull/4)) | 20:52:31 | 20:58:50 | 6.3 min | 21:05:15 | revised 0.5–1 h |
 | Corpus coverage: inline syntax, footnotes, section ranges ([PR 5](https://github.com/aih/text-to-uscode/pull/5)) | 20:58:58 | 21:13:59 | 15.0 min | 21:16:44 | revised 1.5–3 h |
 | Section picker across the US Code ([PR 6](https://github.com/aih/text-to-uscode/pull/6)) | 21:07:23, started 21:13:59 | 21:20:47 | 6.8 min | 21:25:10 | — |
-| Structure toolbar and commands; OLRC download page address; 42/1983 hint; footer with copyright and build commit ([PR 7](https://github.com/aih/text-to-uscode/pull/7)) | started 21:25:10; 42/1983 asked 21:30:26; footer asked 21:32:59, done 21:35 | 21:30:31 | 5.4 min | | | part of the revised 6–14 h remaining |
+| Structure toolbar and commands; OLRC download page address; 42/1983 hint; footer with copyright and build commit ([PR 7](https://github.com/aih/text-to-uscode/pull/7)) | started 21:25:10; 42/1983 asked 21:30:26; footer asked 21:32:59, done 21:35 | 21:30:31 | 5.4 min | 21:36:12 | part of the revised 6–14 h remaining |
+| One open box, menus, XML pane hidden; worker checks and per-section parsing (PR 8) | 21:36:12; UI asked 21:49:55 | in progress | | | revised 0.5–1 h (performance) |
 
-Total agent time to the end of PR 6: 60 minutes, against an original estimate of
+Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
 
 ## Tokens

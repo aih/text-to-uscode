@@ -11,8 +11,8 @@ export interface Compiled {
   check: CheckResult;
 }
 
-export function compile(input: string, options: ParseOptions = {}): Compiled {
-  const result = parse(input, options);
+export function compile(input: string, options: ParseOptions = {}, parser?: { parse: typeof parse }): Compiled {
+  const result = (parser ?? { parse }).parse(input, options);
   const xml = serializeSections(result.sections);
   const spans = textNodes(result.sections).map(piecesOf);
   return { parse: result, xml, check: check(input, xml, { spans, tokens: result.tokens }) };

@@ -86,7 +86,8 @@ for (const file of args) {
   });
   writeFileSync(join(dir, "index.json"), JSON.stringify(index));
   titles.splice(0, titles.length, ...titles.filter((t) => t.num !== num));
-  titles.push({ num, name, sections: sections.length, schema, release });
+  // A title with no sections the printer reads (5a and 11a at 119-154) is left out of the list.
+  if (sections.length) titles.push({ num, name, sections: sections.length, schema, release });
   console.log(`title ${num}: ${sections.length} sections (${schema})`);
 }
 

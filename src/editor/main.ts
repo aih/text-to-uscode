@@ -8,6 +8,7 @@
  */
 
 import { isolateHistory, redo, undo } from "@codemirror/commands";
+import { openSearchPanel } from "@codemirror/search";
 import { type Diagnostic as CMDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Prec } from "@codemirror/state";
 import { keymap as cmKeymap } from "@codemirror/view";
@@ -18,7 +19,11 @@ import { EditorView as PMView } from "prosemirror-view";
 import { validateXML } from "xmllint-wasm";
 import { COMMANDS, type CommandName, runCommand } from "../core/commands.js";
 import { type DraftingDiagnostic, draftingChecks } from "../core/drafting.js";
-import { type Compiled, compile } from "../core/index.js";
+import { IncrementalParser } from "../core/incremental.js";
+import { compile } from "../core/index.js";
+import type { ParseResult } from "../core/parse.js";
+import type { CheckedVersion } from "./checked.js";
+import { problemsOf } from "../core/problems.js";
 import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
 import { serializeDocument } from "../core/serialize.js";
@@ -52,16 +57,20 @@ const SAMPLE = [
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // Examples: every code section of usc01.xml, printed to typed text.
+/** Examples by the label the open box lists them under. */
 const examples = new Map<string, string>([["Sample: a definitions section", SAMPLE]]);
+/** Title 1's sections from the bundled fixtures/usc01.xml, by number: the library when no other is deployed. */
+const bundled = new Map<string, { heading: string; text: string; unsupported: string[] }>();
 for (const s of codeSections(parseXml(usc01))) {
   const p = printSection(s);
   const id = s.getAttribute("identifier") ?? "";
-  examples.set(`1 U.S.C. ${id.split("/s").pop()}${p.unsupported.length ? " (partial: " + p.unsupported.join(", ") + ")" : ""}`, p.text);
+  const heading = Array.from(s.childNodes).find((c) => (c as Element).localName === "heading")?.textContent ?? "";
+  bundled.set(id.split("/s").pop() ?? "", { heading: heading.replace(/\s+/g, " ").trim(), text: p.text, unsupported: p.unsupported });
 }
-const picker = $<HTMLSelectElement>("example");
-for (const k of examples.keys()) picker.add(new Option(k, k));
 
-let current: Compiled;
+/** The parse of the text in the source pane; the XML and the text check arrive from the checks worker. */
+let current: { parse: ParseResult };
+let checked: CheckedVersion | null = null;
 let pendingCursor: number | null = null;
 /**
  * A source offset with no text of its own (an empty line just made with Enter) is
@@ -83,7 +92,7 @@ const cm = new CMView({
     lintGutter(),
     CMView.lineWrapping,
     CMView.updateListener.of((u) => {
-      if (u.docChanged) render();
+      if (u.docChanged) scheduleRender(fromView || u.transactions.some((t) => t.isUserEvent("input.structure")));
     }),
   ],
 });
@@ -91,12 +100,14 @@ const cm = new CMView({
 /** Apply an edit made in the WYSIWYG view to the source. Structural edits are their own undo step. */
 function applySourceEdit(e: SourceEdit, structural = false) {
   pendingCursor = e.from + e.insert.length;
+  fromView = true;
   cm.dispatch({
     changes: { from: e.from, to: e.to, insert: e.insert },
     selection: { anchor: pendingCursor },
     userEvent: structural ? "input.structure" : "input.type",
     annotations: structural ? isolateHistory.of("full") : [],
   });
+  fromView = false;
 }
 
 const pmKeys = keymap({
@@ -162,6 +173,7 @@ function editorCommand(name: CommandName, view: "cm" | "pm" = lastView): boolean
   } else {
     ({ from, to } = cm.state.selection.main);
   }
+  flushRender();
   const r = runCommand(name, current.parse, from, to);
   if ("error" in r) {
     flash(r.error);
@@ -178,10 +190,46 @@ function editorCommand(name: CommandName, view: "cm" | "pm" = lastView): boolean
   return true;
 }
 
+/** Milliseconds spent in each step of the last render, and in the last run of the checks. */
+let timings = { parse: 0, view: 0, total: 0, checks: 0, sections: 0, parsed: 0 };
+
+/** True while an edit made in the WYSIWYG view is being applied to the source. */
+let fromView = false;
+let renderFrame = 0;
+const parser = new IncrementalParser();
+
+/**
+ * Edits typed in the source are rendered once per animation frame, so a burst of
+ * keys costs one render. Edits from the WYSIWYG view and from commands render at
+ * once: the view's next edit is mapped through the document this render builds.
+ */
+function scheduleRender(now: boolean) {
+  if (now) {
+    flushRender();
+    render();
+    return;
+  }
+  if (!renderFrame) renderFrame = requestAnimationFrame(() => {
+    renderFrame = 0;
+    render();
+  });
+}
+
+/** Renders a scheduled render now, if there is one. */
+function flushRender() {
+  if (!renderFrame) return;
+  cancelAnimationFrame(renderFrame);
+  renderFrame = 0;
+  render();
+}
+
 function render() {
+  const t0 = performance.now();
   const text = cm.state.doc.toString();
   const title = $<HTMLInputElement>("title").value.trim() || "0";
-  current = compile(text, { title });
+  current = { parse: parser.parse(text, { title }) };
+  version++;
+  const t1 = performance.now();
 
   const doc = toDoc(current.parse.sections, current.parse.provisions);
   const cursor = pendingCursor ?? cm.state.selection.main.head;
@@ -196,28 +244,87 @@ function render() {
     selection = undefined;
   }
   pm.updateState(EditorState.create({ doc, plugins: [pmKeys], selection }));
+  const t2 = performance.now();
 
-  $("xml").textContent = current.xml;
-
-  const c = current.check;
-  const badge = $("check");
-  badge.className = "badge " + (c.ok ? "ok" : "bad");
-  badge.textContent = c.ok
-    ? `Text check passed: ${c.textNodes} text nodes, ${current.parse.tokens.length} markup tokens`
-    : `Text check failed: ${c.failure?.reason}`;
-
-  showProblems(text);
+  requestChecks(text, title);
+  const t3 = performance.now();
   scheduleValidation(title);
+  timings = { ...timings, parse: t1 - t0, view: t2 - t1, total: t3 - t0, sections: parser.last.pieces, parsed: parser.last.parsed };
+  showTimings();
+}
+
+/** The XML pane, the text check badge and the problems panel, for one checked version. */
+function showChecked(c: CheckedVersion) {
+  checked = c;
+  $("xml").textContent = c.xml;
+  const badge = $("check");
+  badge.className = "badge " + (c.check.ok ? "ok" : "bad");
+  badge.textContent = c.check.ok
+    ? `Text check passed: ${c.check.textNodes} text nodes, ${c.tokens} markup tokens`
+    : `Text check failed: ${c.check.failure?.reason}`;
+  timings.checks = c.ms;
+  showProblems(cm.state.doc.toString(), c.problems, c.version);
+  showTimings();
+}
+
+/** The version of the text the last render parsed; the checks shown are for `problemsVersion`. */
+let version = 0;
+let problemsVersion = -1;
+let checksBusy = false;
+let checksQueued: { version: number; text: string; title: string } | null = null;
+const checks = typeof Worker === "undefined" ? null : new Worker(new URL("./checks.worker.ts", import.meta.url), { type: "module" });
+
+/** Sends the text to the checks worker; while it is busy, only the newest text waits. */
+function requestChecks(text: string, title: string) {
+  const job = { version, text, title };
+  if (!checks) {
+    const t = performance.now();
+    const c = compile(text, { title });
+    showChecked({ version, xml: c.xml, check: c.check, tokens: c.parse.tokens.length, problems: problemsOf(c.parse, draftingChecks), ms: performance.now() - t });
+    return;
+  }
+  if (checksBusy) checksQueued = job;
+  else {
+    checksBusy = true;
+    checks.postMessage(job);
+  }
+}
+
+checks?.addEventListener("message", (e: MessageEvent<CheckedVersion>) => {
+  checksBusy = false;
+  if (checksQueued) {
+    const next = checksQueued;
+    checksQueued = null;
+    checksBusy = true;
+    checks.postMessage(next);
+  } else if (e.data.version === version) {
+    showChecked(e.data);
+  }
+});
+
+function showTimings() {
+  const t = timings;
+  $("timings").textContent = `Render ${t.total.toFixed(1)} ms (parse ${t.parse.toFixed(1)}, view ${t.view.toFixed(1)}; ${t.parsed} of ${t.sections} ${t.sections === 1 ? "section" : "sections"} parsed) · XML, text check and problems ${t.checks.toFixed(1)} ms in a worker`;
 }
 
 let problems: DraftingDiagnostic[] = [];
 
 /** Parser and drafting diagnostics: underlines and gutter marks in the source, and the problems panel. */
-function showProblems(text: string) {
-  problems = [
-    ...current.parse.diagnostics.filter((d) => d.code !== "ambiguous"),
-    ...draftingChecks(current.parse),
-  ].sort((a, b) => a.span[0] - b.span[0]);
+function showProblems(text: string, list_: DraftingDiagnostic[], forVersion: number) {
+  problems = list_;
+  problemsVersion = forVersion;
+  const lineStarts = [0];
+  for (const m of text.matchAll(/\r\n|\n|\r/g)) lineStarts.push((m.index ?? 0) + m[0].length);
+  const lineOf = (at: number) => {
+    let lo = 0;
+    let hi = lineStarts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (lineStarts[mid] <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
 
   const applyFix = (f: { from: number; to: number; insert: string }) => {
     cm.dispatch({ changes: f, selection: { anchor: f.from + f.insert.length }, userEvent: "input.fix" });
@@ -245,7 +352,7 @@ function showProblems(text: string) {
     const li = document.createElement("li");
     li.className = d.severity;
     li.dataset.code = d.code;
-    const line = text.slice(0, d.span[0]).split(/\r\n|\n|\r/).length;
+    const line = lineOf(d.span[0]);
     const go = document.createElement("button");
     go.type = "button";
     go.className = "problem-go";
@@ -299,13 +406,7 @@ function flash(message: string) {
   setTimeout(() => (f.hidden = true), 3000);
 }
 
-picker.onchange = () => {
-  const text = examples.get(picker.value) ?? "";
-  if (picker.value.startsWith("1 U.S.C.")) $<HTMLInputElement>("title").value = "1";
-  cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: text } });
-  openStatus.textContent = "";
-};
-$<HTMLInputElement>("title").oninput = render;
+$<HTMLInputElement>("title").oninput = () => scheduleRender(true);
 
 // The build's commit, in the footer.
 if (__COMMIT__) {
@@ -321,6 +422,20 @@ $("wysiwyg").addEventListener("focusin", () => (lastView = "pm"));
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const keyLabel = (k: string) => k.replace("Mod", isMac ? "⌘" : "Ctrl").replace("Shift", isMac ? "⇧" : "Shift").replace(/-/g, isMac ? "" : "+");
 for (const c of COMMANDS) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.setAttribute("role", "menuitem");
+  item.dataset.command = c.name;
+  item.title = c.title;
+  item.innerHTML = `<span></span><kbd></kbd>`;
+  item.querySelector("span")!.textContent = c.label;
+  item.querySelector("kbd")!.textContent = keyLabel(c.key);
+  item.onmousedown = (e) => e.preventDefault();
+  item.onclick = () => {
+    closeMenus();
+    editorCommand(c.name);
+  };
+  $("insert-menu").append(item);
   const b = document.createElement("button");
   b.type = "button";
   b.textContent = c.label;
@@ -333,66 +448,183 @@ for (const c of COMMANDS) {
   $("toolbar").append(b);
 }
 
-// The section picker, over the library the deploy prints from OLRC's release.
+// The open box: one field for examples and for any section of the US Code.
 const library = new Library(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/sections`);
-const openTitle = $<HTMLSelectElement>("open-title");
 const openSection = $<HTMLInputElement>("open-section");
 const openStatus = $("open-status");
+let hasLibrary = false;
+/** The title the last section came from: a bare section number is read in it. */
+let openTitleNum = "1";
+let suggested = "";
 
-async function fillSuggestions() {
+/** Fills the box's suggestions: examples and titles, or the sections of the title being typed. */
+async function suggest() {
+  const typed = openSection.value;
+  const m = /^\s*(\d+[a-zA-Z]?)\s*(?:\/|U\.?\s*S\.?\s*C\.?|USC)/i.exec(typed);
+  const key = m ? `t${m[1].toLowerCase()}` : "top";
+  if (key === suggested) return;
+  suggested = key;
   const list = $("open-sections");
-  list.replaceChildren();
-  const sections = await library.sectionsOf(openTitle.value);
-  list.append(...sections.map(([n, h, u]) => new Option(`${n} — ${h}${u.length ? " (partial)" : ""}`, n)));
+  const options: HTMLOptionElement[] = [];
+  if (!m) {
+    for (const k of examples.keys()) options.push(new Option(k, k));
+    if (hasLibrary) for (const t of library.titles) options.push(new Option(`Title ${t.num}${t.name ? " — " + t.name : ""}`, `${t.num}/`));
+    else for (const [n, b] of bundled) options.push(new Option(b.heading, `1/${n}`));
+  } else {
+    const num = m[1].toLowerCase();
+    try {
+      const sections = hasLibrary ? await library.sectionsOf(num) : num === "1" ? [...bundled].map(([n, b]): [string, string, string[]] => [n, b.heading, b.unsupported]) : [];
+      for (const [n, h, u] of sections) options.push(new Option(`${h}${u.length ? " (partial)" : ""}`, `${num}/${n}`));
+    } catch {
+      // A title the library does not hold: no suggestions.
+    }
+  }
+  if (suggested === key) list.replaceChildren(...options);
+}
+
+function load(text: string, status: string, title?: string) {
+  if (title) {
+    openTitleNum = title;
+    $<HTMLInputElement>("title").value = title;
+  }
+  cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: text } });
+  openStatus.textContent = status;
 }
 
 async function openSectionOf(num: string, number: string, updateHash = true) {
   openStatus.textContent = "Opening…";
   try {
-    const o = await library.open(num, number);
-    $<HTMLInputElement>("title").value = o.title.num;
-    openTitle.value = o.title.num;
-    openSection.value = o.number;
-    cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: o.text } });
-    const from = o.title.release ? `, release point ${o.title.release}` : "";
-    const partial = o.unsupported.length ? ` Printed in part: ${o.unsupported.join(", ")} kept as plain text.` : "";
-    openStatus.textContent = `${o.title.num} U.S.C. ${o.number} (${o.title.schema}${from}).${partial}`;
-    if (updateHash) history.replaceState(null, "", `#t${o.title.num}/s${o.number}`);
+    if (!hasLibrary) {
+      const b = num === "1" ? bundled.get(number) : undefined;
+      if (!b) throw new Error(num === "1" ? `Title 1 has no section ${number}.` : `Only Title 1 is available here.`);
+      load(b.text, `1 U.S.C. ${number} (bundled USLM 2 sample).`, "1");
+    } else {
+      const o = await library.open(num, number);
+      const from = o.title.release ? `, release point ${o.title.release}` : "";
+      const partial = o.unsupported.length ? ` Printed in part: ${o.unsupported.join(", ")} kept as plain text.` : "";
+      load(o.text, `${o.title.num} U.S.C. ${o.number} (${o.title.schema}${from}).${partial}`, o.title.num);
+      number = o.number;
+    }
+    openSection.value = `${num}/${number}`;
+    if (updateHash) history.replaceState(null, "", `#t${num}/s${number}`);
   } catch (e) {
     openStatus.textContent = (e as Error).message;
   }
 }
 
-openTitle.onchange = () => {
-  openSection.value = "";
-  fillSuggestions().catch((e) => (openStatus.textContent = (e as Error).message));
-};
+openSection.addEventListener("input", () => void suggest());
+openSection.addEventListener("focus", () => void suggest());
 $<HTMLFormElement>("open-form").onsubmit = (ev) => {
   ev.preventDefault();
-  const c = readCitation(openSection.value);
+  const typed = openSection.value.trim();
+  const example = examples.get(typed);
+  if (example !== undefined) {
+    load(example, typed);
+    history.replaceState(null, "", location.pathname + location.search);
+    return;
+  }
+  const c = readCitation(typed);
   if (!c) {
-    openStatus.textContent = "Type a section number (1983), a title and section (42/1983) or a citation (42 U.S.C. 1983).";
+    openStatus.textContent = "Type a title and section (42/1983), a citation (42 U.S.C. 1983) or a section number, or pick an example.";
     return;
   }
   const [title, number] = c;
-  if (title && title !== openTitle.value) {
-    openTitle.value = title;
-    fillSuggestions().catch(() => {});
-  }
-  openSectionOf(title ?? openTitle.value, number);
+  openSectionOf(title ?? openTitleNum, number);
 };
 
 library.load().then(async (ok) => {
-  if (!ok) return;
-  for (const t of library.titles) openTitle.add(new Option(`${t.num}${t.name ? " — " + t.name : ""}`, t.num));
-  $("open-form").hidden = false;
+  hasLibrary = ok;
+  suggested = "";
   const m = /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash);
-  openTitle.value = m && library.titles.some((t) => t.num === m[1].toLowerCase()) ? m[1].toLowerCase() : library.titles[0].num;
-  await fillSuggestions().catch(() => {});
-  if (m) await openSectionOf(m[1], decodeURIComponent(m[2]), false);
+  if (m) await openSectionOf(m[1].toLowerCase(), decodeURIComponent(m[2]), false);
 });
+
+// Menus: closed until opened, one open at a time; Escape or a click elsewhere closes them.
+const menus = Array.from(document.querySelectorAll<HTMLDetailsElement>("#menubar details"));
+function closeMenus(except?: HTMLDetailsElement) {
+  for (const d of menus) if (d !== except) d.open = false;
+}
+for (const d of menus) d.addEventListener("toggle", () => d.open && closeMenus(d));
+document.addEventListener("click", (e) => {
+  if (!(e.target as Element).closest("#menubar")) closeMenus();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && menus.some((d) => d.open)) {
+    const open = menus.find((d) => d.open)!;
+    closeMenus();
+    open.querySelector("summary")?.focus();
+  }
+});
+
+function download(name: string, text: string, type: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const actions: Record<string, () => void> = {
+  new: () => load("§ 1. Heading\n(a) ", "New section.", undefined),
+  open: () => openSection.focus(),
+  "save-text": () => download("section.txt", cm.state.doc.toString(), "text/plain"),
+  "save-xml": () => {
+    flushRender();
+    download("section.xml", serializeDocument(current.parse.sections, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
+  },
+  undo: () => undo(cm),
+  redo: () => redo(cm),
+  find: () => openSearchPanel(cm),
+};
+for (const b of document.querySelectorAll<HTMLElement>("#menubar [data-action]")) {
+  b.addEventListener("click", () => {
+    closeMenus();
+    actions[b.dataset.action!]?.();
+    if (b.dataset.action !== "open") cm.focus();
+  });
+}
+
+// View: which panes and bars are shown. The XML pane and the toolbar start hidden.
+const viewTargets: Record<string, HTMLElement[]> = {
+  source: [document.querySelector('[data-pane="source"]')!],
+  wysiwyg: [document.querySelector('[data-pane="wysiwyg"]')!],
+  xml: [document.querySelector('[data-pane="xml"]')!],
+  toolbar: [$("toolbar")],
+  problems: [document.querySelector('[data-pane="problems"]')!],
+};
+function applyView() {
+  for (const box of document.querySelectorAll<HTMLInputElement>("[data-view]")) {
+    for (const el of viewTargets[box.dataset.view!]) el.hidden = !box.checked;
+  }
+  const shown = document.querySelectorAll("main > .pane:not([hidden])").length;
+  document.querySelector("main")!.dataset.panes = String(shown);
+}
+for (const box of document.querySelectorAll<HTMLInputElement>("[data-view]")) box.addEventListener("change", applyView);
+applyView();
 
 render();
 
 // For the browser tests.
-Object.assign(window, { __editor: { cm, pm, library, get current() { return current; }, get problems() { return problems; } } });
+Object.assign(window, {
+  __editor: {
+    cm,
+    pm,
+    library,
+    /** The parse of the current text, and the XML and text check last returned by the worker. */
+    get current() {
+      flushRender();
+      return { parse: current.parse, xml: checked?.xml ?? "", check: checked?.check ?? { ok: false } };
+    },
+    get problems() {
+      return problems;
+    },
+    get timings() {
+      return timings;
+    },
+    /** True when the problems shown are for the text in the source pane. */
+    get settled() {
+      flushRender();
+      return problemsVersion === version;
+    },
+  },
+});
