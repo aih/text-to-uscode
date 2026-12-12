@@ -1,0 +1,43 @@
+# Keystroke timings on Title 42, the largest title, from OLRC's current release
+# point. Runs when the timings scripts or this file change, and on request.
+name: Timings
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - e2e/timings.mjs
+      - scripts/title-texts.ts
+      - .github/workflows/timings.yml
+jobs:
+  title42:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - id: release
+        run: echo "label=$(bash scripts/fetch-release.sh --label-only)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data/release
+          key: olrc-${{ steps.release.outputs.label }}
+      - run: bash scripts/fetch-release.sh data/release
+      - run: npm run build
+      - name: Typed text of Title 42
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: npx vite-node scripts/title-texts.ts "$(find data/release/xml -iname 'usc42.xml' | head -1)" texts 1000
+      - name: Keystroke timings
+        run: |
+          npm run preview &
+          npx wait-on http://localhost:4173/
+          node e2e/timings.mjs http://localhost:4173/ timings-42.json texts/*.txt
+      - if: always()
+        run: |
+          echo "release ${{ steps.release.outputs.label }}"
+          cat timings-42.json || true
