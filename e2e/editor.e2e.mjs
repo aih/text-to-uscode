@@ -321,6 +321,19 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
   await pp.close();
 }
 
+{
+  const lp = await browser.newPage();
+  await lp.goto(url);
+  await lp.waitForSelector(".uslm-section");
+  const before = await lp.evaluate(() => window.__uslmEditor.getText());
+  await lp.evaluate(() => window.__uslmEditor.setText("§ 1. Long\n" + "Text.\n".repeat(1_700_000)));
+  const after = await lp.evaluate(() => window.__uslmEditor.getText());
+  ok(after === before && /more than the editor holds \(10,000,000\)/.test(await lp.textContent('[data-el="open-status"]')), "a text longer than 10,000,000 characters is refused with a message");
+  await lp.evaluate(() => window.__editor.cm.dispatch({ changes: { from: 0, insert: "x".repeat(10_000_001) } }));
+  ok((await lp.evaluate(() => window.__uslmEditor.getText())) === before, "an edit that would pass 10,000,000 characters is refused");
+  await lp.close();
+}
+
 await settle();
 const t = await page.evaluate(() => window.__editor.timings);
 ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent('[data-el="timings"]')).startsWith("Render"), "the footer reports render and check timings");

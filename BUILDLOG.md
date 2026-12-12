@@ -48,7 +48,8 @@ checked. The thread's message times are the record for the Asked column.
 | PR 13 CI: the release scan found 7 more topics (appropriations, constitutionality, courtRules, derivation, executiveProclamation, historical, retroactiveDate); Help menu 20 px past the window at 200% zoom on Linux | 22:57:26 | committed 23:01 | 4 min | | — |
 | PR 13 merged | — | — | — | 23:01:15 | — |
 | Tables in notes: `|=`, `|^`, `|` lines, parser, printer, content comparison, As printed view, PDF; Title 49 printable 523 → 1,071 (PR 14) | started 23:02 after PR 13 | committed 23:12 | 10 min | 23:15:55 | 30–60 min |
-| Title 42 keystroke timings: `scripts/title-texts.ts`, `Timings` workflow on OLRC's release 119-154, one page per file in `e2e/timings.mjs`; whole title crashes the renderer (PR 15) | started 23:16 after PR 14 | 23:17:26 (draft), ready 23:30 | 14 min | | 1–2 h |
+| Title 42 keystroke timings: `scripts/title-texts.ts`, `Timings` workflow on OLRC's release 119-154, one page per file in `e2e/timings.mjs`; whole title crashes the renderer (PR 15) | started 23:16 after PR 14 | 23:17:26 (draft), ready 23:30 | 14 min | 23:38:39 | 1–2 h |
+| Document size limit: `large-document` warning above 2,000,000 characters, open, paste and typing refused above 10,000,000 (PR 16) | 23:39:56 | 23:42:44 | 2.8 min | | 15–30 min |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
@@ -67,3 +68,4 @@ usage page has the measured numbers.
 | PR 13 | 50–70M | 350–450k |
 | PR 14 | 60–80M | 400–500k |
 | PR 15 | 65–85M | 420–520k |
+| PR 16 | 70–90M | 430–540k |

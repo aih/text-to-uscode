@@ -76,8 +76,23 @@ function trimmedEnd(t: XText): { text: string; end: number; last: number } {
   return { text, end: textOffset(t, text.length), last: textOffset(t, Math.max(text.length - 1, 0)) };
 }
 
+/** Above this many characters a document gets a `large-document` warning. */
+export const DOC_WARN = 2_000_000;
+/** The editor refuses a load or an edit that would make the document longer than this. */
+export const DOC_MAX = 10_000_000;
+
 export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
   const out: DraftingDiagnostic[] = [];
+  const n = result.input.length;
+  if (n > DOC_WARN) {
+    const eol = result.input.indexOf("\n");
+    out.push({
+      severity: "warning",
+      code: "large-document",
+      message: `This document is ${n.toLocaleString("en-US")} characters. Typing slows above ${DOC_WARN.toLocaleString("en-US")}; open a chapter or a section instead`,
+      span: [0, eol < 0 ? n : eol],
+    });
+  }
   for (const section of result.sections) {
     structure(section, out);
     references(section, out);
