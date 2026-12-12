@@ -266,7 +266,7 @@ function render() {
   version++;
   const t1 = performance.now();
 
-  const doc = toDoc(current.parse.sections, current.parse.provisions);
+  const doc = toDoc(current.parse.sections, current.parse.provisions, parser.origins);
   const cursor = pendingCursor ?? cm.state.selection.main.head;
   pendingCursor = null;
   const found = fromSource(doc, cursor);

@@ -85,14 +85,17 @@ file nine times and records the medians in `docs/verification/timings.json`:
 
 | Document | Characters | Edit to updated view | Parse | View | Worker | Edit to checks shown |
 | --- | --- | --- | --- | --- | --- | --- |
-| Title 1, 39 sections | 34,654 | 8.6 ms | 0.4 ms | 6.7 ms | 7.4 ms | 19.1 ms |
-| 49 U.S.C. 13902 | 20,473 | 7.5 ms | 1.3 ms | 4.9 ms | 7.8 ms | 19.2 ms |
-| 49 U.S.C. 5309, the largest sample section | 57,505 | 26.9 ms | 4.2 ms | 20.2 ms | 19.0 ms | 47.2 ms |
-| Title 49, 200 sections | 808,236 | 197.8 ms | 7.2 ms | 189.2 ms | 138.2 ms | 380.9 ms |
+| Title 1, 39 sections | 34,654 | 2.6 ms | 0.4 ms | 0.6 ms | 6.7 ms | 12.0 ms |
+| 49 U.S.C. 13902 | 20,473 | 3.7 ms | 1.2 ms | 1.5 ms | 6.6 ms | 13.6 ms |
+| 49 U.S.C. 5309, the largest sample section | 57,505 | 8.4 ms | 3.6 ms | 3.5 ms | 19.4 ms | 30.8 ms |
+| Title 49, 200 sections | 808,236 | 12.7 ms | 7.0 ms | 2.2 ms | 167.7 ms | 207.7 ms |
 
-Headless Chromium in a cloud container. The 16 ms budget is met up to about
-35,000 characters in one document and missed on the largest section, where the
-time is in rebuilding the As printed view rather than in parsing.
+Headless Chromium in a cloud container. The 16 ms budget is met on every
+document. The As printed view keeps the ProseMirror nodes of every section and
+provision an edit did not change (`toDoc` in `src/editor/pm.ts`): a textblock's
+source ranges are stored relative to its first one, so a node that only moved
+in the source is the same node, and its DOM is not redrawn. Before that (PR 8)
+the view took 20.2 ms on 49 U.S.C. 5309 and 189.2 ms on 200 sections.
 
 ## The text check
 
