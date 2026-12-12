@@ -64,7 +64,9 @@ for (const file of files) {
       }),
     );
   }
-  if (toStdout) process.stdout.write(lines.join("\n") + "\n");
-  else writeFileSync(join(dir, `${file_}.jsonl`), lines.join("\n") + "\n");
+  // One line at a time, waiting when the pipe is full: a whole title in one write fails with ENOBUFS.
+  if (toStdout) {
+    for (const l of lines) if (!process.stdout.write(l + "\n")) await new Promise((ok) => process.stdout.once("drain", ok));
+  } else writeFileSync(join(dir, `${file_}.jsonl`), lines.join("\n") + "\n");
   console.error(`${name}: ${lines.length} certificates in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }
