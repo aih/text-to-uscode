@@ -11,13 +11,14 @@
       <label>Example <select id="example"></select></label>
       <form id="open-form" hidden>
         <label>Title <select id="open-title"></select></label>
-        <label>Section <input id="open-section" list="open-sections" placeholder="45f or 16 U.S.C. 45f" size="22" autocomplete="off" /></label>
+        <label>Section <input id="open-section" list="open-sections" placeholder="1983, 42/1983 or 42 U.S.C. 1983" size="28" title="A section number, title/section (42/1983) or a citation (42 U.S.C. 1983)" autocomplete="off" /></label>
         <datalist id="open-sections"></datalist>
         <button type="submit">Open</button>
         <span id="open-status" role="status"></span>
       </form>
       <label>Title number <input id="title" value="1" size="4" /></label>
     </header>
+    <div id="toolbar" role="toolbar" aria-label="Structure and inline commands"></div>
     <main>
       <section class="pane">
         <h2>Typed text</h2>
@@ -39,6 +40,7 @@
       <h2 class="problems-title">Problems: <span id="problem-count"></span></h2>
       <ul id="diagnostics"></ul>
     </footer>
+    <p class="colophon">© 2026 Ari Hershowitz · Build <a id="build-commit" href="https://github.com/aih/text-to-uscode">unknown</a></p>
     <script type="module" src="/src/editor/main.ts"></script>
   </body>
 </html>

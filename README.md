@@ -20,7 +20,27 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
+- The **toolbar** above the panes runs these commands at the cursor of the pane
+  last used. Each is one edit to the typed text and one undo step.
+
+  | Command | Keys | Edit |
+  | --- | --- | --- |
+  | New provision | Ctrl+Enter (⌘Enter) | The next designator at the cursor's level, after the provision's subdivisions and before the source credit |
+  | New subdivision | Shift+Ctrl+Enter | The first designator one level down, or the next after the subdivisions already there |
+  | Indent | Ctrl+] | Relabels the provision as the next subdivision of the provision before it |
+  | Outdent | Ctrl+[ | Relabels the last subdivision of a provision as the next provision at its parent's level |
+  | Heading | Shift+Ctrl+H | Inserts `Heading.—` after the designator, with `Heading` selected |
+  | Italic | Ctrl+I | Wraps the selection in `*…*` |
+  | Footnote | Shift+Ctrl+F | Inserts `[^N Footnote text.]`, numbered after the section's last footnote |
+
+  Where the plain designator would be read at another level, the command writes
+  a level override before it (`{subsection}(i)` after a subparagraph). Indent and
+  Outdent apply to a provision without subdivisions. A command that cannot apply
+  says why in a message.
 - **USLM XML** is the parser's output.
+- The last line carries the copyright and the commit the page was built from,
+  linked to that commit on GitHub (`GITHUB_SHA` in the Pages workflow, else
+  `git rev-parse HEAD`, injected by `vite.config.ts`).
 - The **text check** badge reports the check below. The **schema check** badge
   reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
@@ -28,8 +48,8 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
 - The **Example** menu loads the sample section or any of the 39 sections of
   Title 1 (`fixtures/usc01.xml`, OLRC's USLM 2.0.12 sample), printed to typed text.
 - The **Title** and **Section** fields open any section of the US Code. The
-  section field takes a number (`45f`), a citation (`16 U.S.C. 45f`,
-  `42 USC § 1983`, `16/45f`) or a choice from its suggestions, which list each
+  section field takes a number (`1983`), a title and section (`42/1983`),
+  a citation (`42 U.S.C. 1983`, `42 USC § 1983`) or a choice from its suggestions, which list each
   section's number and heading. A hyphen matches OLRC's en dash (`45a-1`). The
   address keeps the open section (`#t16/s45f`), so a section can be linked. The
   sections come from a library that the deploy prints from OLRC's current release

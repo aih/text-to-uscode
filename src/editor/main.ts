@@ -9,11 +9,14 @@
 
 import { isolateHistory, redo, undo } from "@codemirror/commands";
 import { type Diagnostic as CMDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
+import { Prec } from "@codemirror/state";
+import { keymap as cmKeymap } from "@codemirror/view";
 import { EditorView as CMView, basicSetup } from "codemirror";
 import { keymap } from "prosemirror-keymap";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView as PMView } from "prosemirror-view";
 import { validateXML } from "xmllint-wasm";
+import { COMMANDS, type CommandName, runCommand } from "../core/commands.js";
 import { type DraftingDiagnostic, draftingChecks } from "../core/drafting.js";
 import { type Compiled, compile } from "../core/index.js";
 import { printSection } from "../core/print.js";
@@ -75,6 +78,7 @@ const cm = new CMView({
   doc: SAMPLE,
   parent: $("source"),
   extensions: [
+    Prec.high(cmKeymap.of(COMMANDS.map((c) => ({ key: c.key, run: () => editorCommand(c.name, "cm") })))),
     basicSetup,
     lintGutter(),
     CMView.lineWrapping,
@@ -117,6 +121,7 @@ const pmKeys = keymap({
     }
     return false;
   },
+  ...Object.fromEntries(COMMANDS.map((c) => [c.key, () => editorCommand(c.name, "pm")])),
   "Mod-z": () => undo(cm),
   "Mod-y": () => redo(cm),
   "Shift-Mod-z": () => redo(cm),
@@ -135,6 +140,43 @@ const pm = new PMView($("wysiwyg"), {
     else flash("That change cannot be expressed as an edit to the text; make it in the source pane.");
   },
 });
+
+/** The view the drafter last worked in: commands act at its cursor and return focus to it. */
+let lastView: "cm" | "pm" = "cm";
+
+/**
+ * Runs a structural command at the cursor of `view` (the last one used when
+ * omitted) as one edit to the typed text and one undo step.
+ */
+function editorCommand(name: CommandName, view: "cm" | "pm" = lastView): boolean {
+  let from: number;
+  let to: number;
+  if (view === "pm") {
+    const a = srcOf(pm.state.doc, pm.state.selection.from);
+    const b = srcOf(pm.state.doc, pm.state.selection.to);
+    if (a === null || b === null) {
+      flash("Put the cursor in the text first.");
+      return true;
+    }
+    [from, to] = [a, b];
+  } else {
+    ({ from, to } = cm.state.selection.main);
+  }
+  const r = runCommand(name, current.parse, from, to);
+  if ("error" in r) {
+    flash(r.error);
+    return true;
+  }
+  pendingCursor = r.select[0];
+  cm.dispatch({
+    changes: { from: r.from, to: r.to, insert: r.insert },
+    selection: { anchor: r.select[0], head: r.select[1] },
+    userEvent: "input.structure",
+    annotations: isolateHistory.of("full"),
+  });
+  (view === "pm" ? pm : cm).focus();
+  return true;
+}
 
 function render() {
   const text = cm.state.doc.toString();
@@ -265,6 +307,32 @@ picker.onchange = () => {
 };
 $<HTMLInputElement>("title").oninput = render;
 
+// The build's commit, in the footer.
+if (__COMMIT__) {
+  const a = $<HTMLAnchorElement>("build-commit");
+  a.textContent = __COMMIT__.slice(0, 7);
+  a.href = `https://github.com/aih/text-to-uscode/commit/${__COMMIT__}`;
+  a.title = __COMMIT__;
+}
+
+// The structure toolbar.
+$("source").addEventListener("focusin", () => (lastView = "cm"));
+$("wysiwyg").addEventListener("focusin", () => (lastView = "pm"));
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const keyLabel = (k: string) => k.replace("Mod", isMac ? "⌘" : "Ctrl").replace("Shift", isMac ? "⇧" : "Shift").replace(/-/g, isMac ? "" : "+");
+for (const c of COMMANDS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = c.label;
+  b.dataset.command = c.name;
+  b.title = `${c.title} (${keyLabel(c.key)})`;
+  b.setAttribute("aria-keyshortcuts", c.key.replace("Mod", isMac ? "Meta" : "Control"));
+  // Keep the editor's selection: the button does not take focus on press.
+  b.onmousedown = (e) => e.preventDefault();
+  b.onclick = () => editorCommand(c.name);
+  $("toolbar").append(b);
+}
+
 // The section picker, over the library the deploy prints from OLRC's release.
 const library = new Library(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/sections`);
 const openTitle = $<HTMLSelectElement>("open-title");
@@ -303,7 +371,7 @@ $<HTMLFormElement>("open-form").onsubmit = (ev) => {
   ev.preventDefault();
   const c = readCitation(openSection.value);
   if (!c) {
-    openStatus.textContent = "Type a section number, such as 45f, or a citation, such as 16 U.S.C. 45f.";
+    openStatus.textContent = "Type a section number (1983), a title and section (42/1983) or a citation (42 U.S.C. 1983).";
     return;
   }
   const [title, number] = c;

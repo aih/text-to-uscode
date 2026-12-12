@@ -94,6 +94,44 @@ s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
+// The structure toolbar and its keys, from the source and from the WYSIWYG view.
+await page.selectOption("#example", { index: 0 });
+await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("§ 7. Definitions"));
+await page.evaluate(() => {
+  const cm = window.__editor.cm;
+  const at = cm.state.doc.toString().indexOf("(b) Exception");
+  cm.dispatch({ selection: { anchor: at + 4 } });
+  cm.focus();
+});
+await page.click('#toolbar button[data-command="sibling"]');
+s = await state();
+ok(/\(3\) the governments of the territories\.\n\(c\) \n\(Pub\. L\./.test(s.source), "New provision adds (c) after (b)'s paragraphs");
+await page.keyboard.type("Effective date.—This section takes effect on enactment.");
+s = await state();
+ok(s.source.includes("(c) Effective date.—This section takes effect on enactment.") && s.ok, "typing continues in the new provision");
+ok(/<num value="c">\(c\) <\/num><heading[^>]*>Effective date</.test(s.xml), "and the new subsection is in the XML with its heading");
+await page.keyboard.press("Control+Shift+Enter");
+await page.keyboard.type("the first case.");
+s = await state();
+ok(s.source.includes("enactment.\n(1) the first case."), "Shift+Ctrl+Enter adds a first paragraph under it");
+await page.keyboard.press("Control+Enter");
+await page.keyboard.press("Control+]");
+s = await state();
+ok(s.source.includes("(1) the first case.\n(A) "), "Ctrl+] indents the next paragraph to (A)");
+await page.keyboard.press("Control+[");
+s = await state();
+ok(s.source.includes("(1) the first case.\n(2) "), "Ctrl+[ outdents it back to (2)");
+await page.click('#toolbar button[data-command="indent"]');
+await page.click('#toolbar button[data-command="indent"]');
+ok(await page.locator("#flash").isVisible(), "a command that cannot apply says why");
+await page.locator(".uslm-content", { hasText: "the Congress;" }).click();
+await page.click('#toolbar button[data-command="footnote"]');
+s = await state();
+ok(/\[\^1 Footnote text\.\]/.test(s.source) && s.xml.includes("<footnote") && s.ok, "Footnote from the WYSIWYG view adds a numbered note");
+await page.keyboard.press("Control+z");
+s = await state();
+ok(!s.source.includes("Footnote text."), "a command is one undo step");
+
 // Open a section from the library printed into public/sections (npm run sections).
 if (await page.locator("#open-form").isVisible()) {
   await page.fill("#open-section", "1 U.S.C. 106a");
@@ -103,6 +141,10 @@ if (await page.locator("#open-form").isVisible()) {
   ok(/^§\s*106a\./.test(s.source), "a citation typed in the picker opens that section");
   ok(s.ok, "and it passes the text check");
   ok(page.url().endsWith("#t1/s106a"), "the address names the open section");
+  await page.fill("#open-section", "1/7");
+  await page.click("#open-form button");
+  await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 7 "));
+  ok(page.url().endsWith("#t1/s7"), "title/section (1/7) opens that section");
   await page.fill("#open-section", "999");
   await page.click("#open-form button");
   await page.waitForFunction(() => document.getElementById("open-status").textContent.includes("no section 999"));
@@ -117,6 +159,10 @@ if (await page.locator("#open-form").isVisible()) {
 } else {
   ok(false, "the section picker is shown (run npm run sections before building)");
 }
+
+const build = page.locator("#build-commit");
+ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.test(await build.getAttribute("href")), "the footer names the build's commit and links to it");
+ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
 
 ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
 await browser.close();
