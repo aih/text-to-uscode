@@ -102,6 +102,24 @@ await page.click("#open-form button");
 await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 3 "));
 s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
+ok(/^Title 1\b.*§\s*3\./.test(await page.textContent("#editing")), "the top of the page names the title and section being edited");
+{
+  // Two sections: the label follows the cursor.
+  await page.evaluate(() => {
+    const cm = window.__editor.cm;
+    cm.dispatch({ changes: { from: cm.state.doc.length, insert: "\n§ 99. Second section\nText." } });
+  });
+  await page.evaluate(() => window.__editor.current);
+  await page.evaluate(() => {
+    const cm = window.__editor.cm;
+    cm.focus();
+    cm.dispatch({ selection: { anchor: cm.state.doc.length } });
+  });
+  const second = await page.textContent("#editing .editing-section");
+  await page.evaluate(() => window.__editor.cm.dispatch({ selection: { anchor: 0 } }));
+  const first = await page.textContent("#editing .editing-section");
+  ok(/§\s*99\. Second section \(2 of 2\)$/.test(second) && /§\s*3\..*\(1 of 2\)$/.test(first), "the section label follows the cursor between sections");
+}
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.

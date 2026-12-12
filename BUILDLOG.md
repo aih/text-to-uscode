@@ -33,7 +33,8 @@ checked. The thread's message times are the record for the Asked column.
 | Section picker across the US Code ([PR 6](https://github.com/aih/text-to-uscode/pull/6)) | 21:07:23, started 21:13:59 | 21:20:47 | 6.8 min | 21:25:10 | — |
 | Structure toolbar and commands; OLRC download page address; 42/1983 hint; footer with copyright and build commit ([PR 7](https://github.com/aih/text-to-uscode/pull/7)) | started 21:25:10; 42/1983 asked 21:30:26; footer asked 21:32:59, done 21:35 | 21:30:31 | 5.4 min | 21:36:12 | part of the revised 6–14 h remaining |
 | One open box, menus, XML pane hidden; worker checks and per-section parsing ([PR 8](https://github.com/aih/text-to-uscode/pull/8)) | 21:36:12; UI asked 21:49:55 | 21:54:05 | 17.9 min | 21:59:59 | revised 0.5–1 h (performance) |
-| Title USLM Editor; notice and reload when a newer build is deployed ([PR 9](https://github.com/aih/text-to-uscode/pull/9)) | 22:03:44 | 22:05:19 | 1.6 min | | — |
+| Title USLM Editor; notice and reload when a newer build is deployed ([PR 9](https://github.com/aih/text-to-uscode/pull/9)) | 22:03:44 | 22:05:19 | 1.6 min | 22:06:37 | — |
+| Title and section being edited, at the top ([PR 10](https://github.com/aih/text-to-uscode/pull/10)) | 22:08:29 | 22:10:36 | 2.1 min | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
