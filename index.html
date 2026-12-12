@@ -9,7 +9,14 @@
     <header>
       <h1>Text to USLM 2</h1>
       <label>Example <select id="example"></select></label>
-      <label>Title <input id="title" value="1" size="4" /></label>
+      <form id="open-form" hidden>
+        <label>Title <select id="open-title"></select></label>
+        <label>Section <input id="open-section" list="open-sections" placeholder="45f or 16 U.S.C. 45f" size="22" autocomplete="off" /></label>
+        <datalist id="open-sections"></datalist>
+        <button type="submit">Open</button>
+        <span id="open-status" role="status"></span>
+      </form>
+      <label>Title number <input id="title" value="1" size="4" /></label>
     </header>
     <main>
       <section class="pane">

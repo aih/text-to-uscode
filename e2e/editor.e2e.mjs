@@ -94,6 +94,30 @@ s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
+// Open a section from the library printed into public/sections (npm run sections).
+if (await page.locator("#open-form").isVisible()) {
+  await page.fill("#open-section", "1 U.S.C. 106a");
+  await page.click("#open-form button");
+  await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 106a"));
+  s = await state();
+  ok(/^§\s*106a\./.test(s.source), "a citation typed in the picker opens that section");
+  ok(s.ok, "and it passes the text check");
+  ok(page.url().endsWith("#t1/s106a"), "the address names the open section");
+  await page.fill("#open-section", "999");
+  await page.click("#open-form button");
+  await page.waitForFunction(() => document.getElementById("open-status").textContent.includes("no section 999"));
+  ok(true, "a section the title lacks is reported");
+  const linked = await browser.newPage();
+  await linked.goto(url.replace(/#.*$/, "") + "#t1/s7");
+  await linked.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 7"));
+  const text = await linked.evaluate(() => window.__editor.cm.state.doc.toString());
+  ok(/^§\s*7\. Marriage/.test(text), "an address with #t1/s7 opens that section on load");
+  if (shots) await linked.screenshot({ path: `${shots}/03-section-picker.png` });
+  await linked.close();
+} else {
+  ok(false, "the section picker is shown (run npm run sections before building)");
+}
+
 ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
 await browser.close();
 process.exit(failures ? 1 : 0);

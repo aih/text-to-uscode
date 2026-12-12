@@ -22,6 +22,7 @@ import { serializeDocument } from "../core/serialize.js";
 import { codeSections, parseXml } from "../core/xml.js";
 import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
 import { fromSource, toDoc, toSource } from "./pm.js";
+import { Library, readCitation } from "./library.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import "./style.css";
 
@@ -260,10 +261,70 @@ picker.onchange = () => {
   const text = examples.get(picker.value) ?? "";
   if (picker.value.startsWith("1 U.S.C.")) $<HTMLInputElement>("title").value = "1";
   cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: text } });
+  openStatus.textContent = "";
 };
 $<HTMLInputElement>("title").oninput = render;
+
+// The section picker, over the library the deploy prints from OLRC's release.
+const library = new Library(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/sections`);
+const openTitle = $<HTMLSelectElement>("open-title");
+const openSection = $<HTMLInputElement>("open-section");
+const openStatus = $("open-status");
+
+async function fillSuggestions() {
+  const list = $("open-sections");
+  list.replaceChildren();
+  const sections = await library.sectionsOf(openTitle.value);
+  list.append(...sections.map(([n, h, u]) => new Option(`${n} — ${h}${u.length ? " (partial)" : ""}`, n)));
+}
+
+async function openSectionOf(num: string, number: string, updateHash = true) {
+  openStatus.textContent = "Opening…";
+  try {
+    const o = await library.open(num, number);
+    $<HTMLInputElement>("title").value = o.title.num;
+    openTitle.value = o.title.num;
+    openSection.value = o.number;
+    cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: o.text } });
+    const from = o.title.release ? `, release point ${o.title.release}` : "";
+    const partial = o.unsupported.length ? ` Printed in part: ${o.unsupported.join(", ")} kept as plain text.` : "";
+    openStatus.textContent = `${o.title.num} U.S.C. ${o.number} (${o.title.schema}${from}).${partial}`;
+    if (updateHash) history.replaceState(null, "", `#t${o.title.num}/s${o.number}`);
+  } catch (e) {
+    openStatus.textContent = (e as Error).message;
+  }
+}
+
+openTitle.onchange = () => {
+  openSection.value = "";
+  fillSuggestions().catch((e) => (openStatus.textContent = (e as Error).message));
+};
+$<HTMLFormElement>("open-form").onsubmit = (ev) => {
+  ev.preventDefault();
+  const c = readCitation(openSection.value);
+  if (!c) {
+    openStatus.textContent = "Type a section number, such as 45f, or a citation, such as 16 U.S.C. 45f.";
+    return;
+  }
+  const [title, number] = c;
+  if (title && title !== openTitle.value) {
+    openTitle.value = title;
+    fillSuggestions().catch(() => {});
+  }
+  openSectionOf(title ?? openTitle.value, number);
+};
+
+library.load().then(async (ok) => {
+  if (!ok) return;
+  for (const t of library.titles) openTitle.add(new Option(`${t.num}${t.name ? " — " + t.name : ""}`, t.num));
+  $("open-form").hidden = false;
+  const m = /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash);
+  openTitle.value = m && library.titles.some((t) => t.num === m[1].toLowerCase()) ? m[1].toLowerCase() : library.titles[0].num;
+  await fillSuggestions().catch(() => {});
+  if (m) await openSectionOf(m[1], decodeURIComponent(m[2]), false);
+});
 
 render();
 
 // For the browser tests.
-Object.assign(window, { __editor: { cm, pm, get current() { return current; }, get problems() { return problems; } } });
+Object.assign(window, { __editor: { cm, pm, library, get current() { return current; }, get problems() { return problems; } } });

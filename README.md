@@ -27,6 +27,17 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   seconds, most of it compiling the schema.
 - The **Example** menu loads the sample section or any of the 39 sections of
   Title 1 (`fixtures/usc01.xml`, OLRC's USLM 2.0.12 sample), printed to typed text.
+- The **Title** and **Section** fields open any section of the US Code. The
+  section field takes a number (`45f`), a citation (`16 U.S.C. 45f`,
+  `42 USC § 1983`, `16/45f`) or a choice from its suggestions, which list each
+  section's number and heading. A hyphen matches OLRC's en dash (`45a-1`). The
+  address keeps the open section (`#t16/s45f`), so a section can be linked. The
+  sections come from a library that the deploy prints from OLRC's current release
+  point (`scripts/fetch-release.sh`, then `npm run sections` per title file). The
+  current release points are USLM 1; printed from USLM 1, a section's cross
+  references and dates become plain text, and the line under the fields names
+  what was kept as plain text. If OLRC cannot be reached, the library holds
+  Title 1 from `fixtures/usc01.xml`.
 
 ## The text check
 
@@ -102,8 +113,10 @@ pull request opened and the estimate it was planned against.
 npm run dev                 the page on Vite's dev server
 npm test                    vitest: resolver, parser, check, properties, corpus, schema
 npm run typecheck
-npm run build && npm run preview &   npm run e2e    browser checks with Playwright
+npm run sections -- fixtures/usc01.xml && npm run build && npm run preview &   npm run e2e    browser checks with Playwright
 npm run corpus -- FILE [--title N] [--out FILE]     round-trip report for a USLM 2 file
+npm run sections -- [--append] [--release LABEL] FILE…   print title files to public/sections for the picker
+bash scripts/fetch-release.sh [--label-only] [DIR]     OLRC's current all-titles XML zip into DIR (default data/release)
 npm run validate:native     the rebuilt usc01.xml sections against the full schema with system xmllint
 USLM2_SAMPLES=DIR npm test  also runs the usc16.xml and usc49.xml round trips
 ```

@@ -11,7 +11,8 @@
     "corpus": "vite-node scripts/corpus-report.ts --",
     "preview": "vite preview --port 4173 --strictPort",
     "e2e": "node e2e/editor.e2e.mjs",
-    "validate:native": "bash scripts/validate-native.sh"
+    "validate:native": "bash scripts/validate-native.sh",
+    "sections": "vite-node scripts/build-sections.ts --"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",
