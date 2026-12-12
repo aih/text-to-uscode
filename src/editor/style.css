@@ -1,0 +1,209 @@
+:root {
+  --ink: #1b1b1b;
+  --muted: #5c5c5c;
+  --rule: #d6d6d6;
+  --ok: #036639;
+  --bad: #90302e;
+  --warn: #8a5300;
+  --accent: #31509d;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+}
+
+header {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+header h1 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+header select {
+  max-width: 28rem;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--rule);
+}
+
+.pane h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+#source,
+#wysiwyg,
+#xml {
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+}
+
+#source .cm-editor {
+  height: 100%;
+}
+
+#xml {
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding: 0.4rem 1rem;
+  max-height: 10rem;
+  overflow: auto;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  border: 1px solid var(--rule);
+}
+
+.badge.ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badge.bad {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+.badge.pending {
+  color: var(--muted);
+}
+
+#flash {
+  display: inline-block;
+  color: var(--warn);
+  font-size: 0.85rem;
+}
+
+#diagnostics {
+  margin: 0.3rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+#diagnostics li {
+  cursor: pointer;
+}
+
+#diagnostics li.error {
+  color: var(--bad);
+}
+
+#diagnostics li.warning {
+  color: var(--warn);
+}
+
+#diagnostics li.info {
+  color: var(--muted);
+}
+
+/* The WYSIWYG view: the statute as printed. */
+
+.uslm .ProseMirror {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: 0.75rem 1rem;
+  outline: none;
+  min-height: 100%;
+  white-space: pre-wrap;
+}
+
+.uslm-box {
+  margin: 0.15rem 0;
+}
+
+.uslm-box .uslm-box {
+  padding-left: 1.5em;
+}
+
+.uslm-section {
+  margin-bottom: 1rem;
+}
+
+.uslm-section > .uslm-num,
+.uslm-section > .uslm-heading {
+  display: inline;
+  font-weight: 700;
+}
+
+.uslm-section > .uslm-content,
+.uslm-section > .uslm-chapeau {
+  margin-top: 0.3rem;
+}
+
+.uslm-box:not(.uslm-section) > .uslm-num,
+.uslm-box:not(.uslm-section) > .uslm-heading,
+.uslm-box:not(.uslm-section) > .uslm-num + .uslm-content,
+.uslm-box:not(.uslm-section) > .uslm-num + .uslm-chapeau,
+.uslm-box:not(.uslm-section) > .uslm-heading + .uslm-content,
+.uslm-box:not(.uslm-section) > .uslm-heading + .uslm-chapeau {
+  display: inline;
+}
+
+.uslm-box:not(.uslm-section) > .uslm-num {
+  font-weight: 700;
+}
+
+.uslm-box:not(.uslm-section) > .uslm-heading {
+  font-variant: small-caps;
+}
+
+.uslm-heading .noSmallCaps {
+  font-variant: normal;
+}
+
+.uslm-sourceCredit {
+  margin-top: 0.4rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.is-ambiguous > .uslm-num {
+  text-decoration: underline dotted var(--warn);
+  text-underline-offset: 3px;
+}
+
+.is-repealed > .uslm-heading,
+.is-omitted > .uslm-heading,
+.is-transferred > .uslm-heading {
+  color: var(--bad);
+}

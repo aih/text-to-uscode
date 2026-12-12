@@ -1,0 +1,40 @@
+{
+  "name": "text-to-uscode",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "corpus": "vite-node scripts/corpus-report.ts --",
+    "preview": "vite preview --port 4173 --strictPort",
+    "e2e": "node e2e/editor.e2e.mjs",
+    "validate:native": "bash scripts/validate-native.sh"
+  },
+  "dependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@xmldom/xmldom": "^0.9.12",
+    "codemirror": "^6.0.2",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.12.8",
+    "prosemirror-view": "^1.44.3",
+    "xmllint-wasm": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fast-check": "^4.11.0",
+    "playwright": "^1.63.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  }
+}

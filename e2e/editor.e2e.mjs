@@ -1,0 +1,81 @@
+// Browser checks for the prototype page. Run against a served build:
+//   npm run build && npx vite preview --port 4173 &  node e2e/editor.e2e.mjs [URL]
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const url = process.argv[2] ?? "http://localhost:4173/";
+const shots = process.env.SHOTS;
+let failures = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? "ok  " : "FAIL"} ${msg}`);
+  if (!cond) failures++;
+};
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(url);
+await page.waitForSelector(".uslm-section");
+
+const state = () =>
+  page.evaluate(() => {
+    const e = window.__editor;
+    return { source: e.cm.state.doc.toString(), xml: e.current.xml, ok: e.current.check.ok };
+  });
+
+let s = await state();
+ok(s.ok, "sample passes the text check on load");
+ok((await page.locator(".uslm-paragraph").count()) >= 5, "sample renders its paragraphs");
+await page.waitForFunction(() => document.getElementById("schema").textContent.includes("passed"), null, { timeout: 30000 });
+ok(true, "sample passes the schema check");
+if (shots) await page.screenshot({ path: `${shots}/01-sample.png` });
+
+// Type into a content block in the WYSIWYG view.
+const target = page.locator(".uslm-content", { hasText: "the Congress;" });
+await target.click();
+await page.keyboard.press("End");
+await page.keyboard.type(" and the Senate");
+s = await state();
+ok(s.source.includes("(1) the Congress; and the Senate"), "typing in the WYSIWYG view edits the source");
+ok(s.xml.includes("<content>the Congress; and the Senate</content>"), "and the XML");
+ok(s.ok, "text check still passes");
+
+// Enter splits the line in the source; typing a designator makes a new provision.
+await page.keyboard.press("Enter");
+await page.keyboard.type("(4) the Library of Congress.");
+s = await state();
+ok(/the Senate\n\(4\) the Library of Congress\./.test(s.source), "Enter writes a line break; a typed designator starts a provision");
+ok(s.xml.includes('<paragraph identifier="/us/usc/t1/s7/b/4">'), "the new paragraph is in the XML at (b)(4)");
+
+// Backspace at the start of a block joins it to the line before in the source.
+await page.locator(".uslm-num", { hasText: "(4)" }).click({ position: { x: 1, y: 5 } });
+await page.keyboard.press("Home");
+await page.keyboard.press("Backspace");
+s = await state();
+ok(s.source.includes("the Senate(4) the Library"), "Backspace at a line start removes the line break");
+await page.keyboard.press("Control+z");
+s = await state();
+ok(/the Senate\n\(4\)/.test(s.source), "undo restores it");
+
+// An edit in the source pane updates the WYSIWYG view.
+await page.evaluate(() => {
+  const cm = window.__editor.cm;
+  const at = cm.state.doc.toString().indexOf("(b) Exception");
+  cm.dispatch({ changes: { from: at, insert: "(2A) “State” includes a territory.\n" } });
+});
+ok((await page.locator(".uslm-paragraph", { hasText: "“State” includes a territory." }).count()) === 1, "a source edit appears in the WYSIWYG view");
+s = await state();
+ok(s.xml.includes('identifier="/us/usc/t1/s7/a/2A"'), "(2A) is read as an inserted paragraph");
+
+// Load an example from usc01.xml.
+await page.selectOption("#example", { index: 3 });
+await page.waitForSelector(".uslm-section");
+s = await state();
+ok(s.ok, "a usc01.xml example passes the text check");
+if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
+
+ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
+await browser.close();
+process.exit(failures ? 1 : 0);
