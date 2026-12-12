@@ -72,3 +72,10 @@ describe("check", () => {
     expect(check(input, out.xml.replace("</section>", ""), { spans, tokens }).ok).toBe(false);
   });
 });
+
+describe("line ends outside XML 1.0's", () => {
+  it.each(["\u0085", " "])("carries U+%s through the check", (ch) => {
+    const out = compile(`§ 1. A${ch}B`, { title: "1" });
+    expect(out.check.ok).toBe(true);
+  });
+});

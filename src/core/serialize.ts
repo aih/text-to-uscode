@@ -2,12 +2,18 @@
 
 import { USLM_NS, type XElement, type XNode } from "./tree.js";
 
+/**
+ * U+0085 and U+2028 are line ends to an XML 1.1 reader, and xmldom reads them as
+ * line feeds in XML 1.0 too; written as character references they survive any reader.
+ */
+const lineEnds = (s: string) => s.replace(/\u0085/g, "&#x85;").replace(/\u2028/g, "&#x2028;");
+
 export function escapeText(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return lineEnds(s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
 }
 
 export function escapeAttr(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  return lineEnds(s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"));
 }
 
 export function serializeNode(n: XNode, rootAttrs: Record<string, string> = {}): string {
