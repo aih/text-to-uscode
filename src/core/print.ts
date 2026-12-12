@@ -11,6 +11,7 @@
  */
 
 import { type Level, isLevel } from "./designators.js";
+import { escapeInline, leadingFootnotes } from "./inline.js";
 import { HEADING_MAX, STATUS_RE } from "./parse.js";
 import { type StackEntry, placeForced, resolve } from "./resolver.js";
 
@@ -22,8 +23,8 @@ export interface PrintResult {
   excluded: string[];
 }
 
-const SECTION_LINE = /^§(?!§)/;
-const DESIGNATOR_LINE = /^\([A-Za-z0-9]+\)/;
+const SECTION_LINE = /^\[?§/;
+const DESIGNATOR_LINE = /^\((\*?)[A-Za-z0-9]+\1\)/;
 const CREDIT_RE = /^\(.*\)$/;
 const CREDIT_HINT_RE = /Stat\.|Pub\. L\.|R\.S\.|ch\. \d/;
 
@@ -55,6 +56,61 @@ export function printSection(section: Element): PrintResult {
     return s;
   };
 
+  /**
+   * Text of an element in the inline syntax: `*italics*`, `[^1]` footnote
+   * references, `[^1 text]` footnotes, escapes. Inside a heading `inline`
+   * elements are written as their content. Other elements are flattened and recorded.
+   */
+  const inl = (e: Element, ctx: { footnote?: boolean; italic?: boolean; heading?: boolean } = {}): string => {
+    let s = "";
+    for (let c = e.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3 || c.nodeType === 4) {
+        s += escapeInline((c as Text).data, ctx.footnote);
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+      const k = c as Element;
+      const name = local(k);
+      if (name === "i" && !ctx.italic) {
+        const raw = k.textContent ?? "";
+        if (raw.length === 0 || /^\s/.test(raw) || /\s$/.test(raw)) unsupported.add("i-form");
+        s += "*" + inl(k, { ...ctx, italic: true }) + "*";
+      } else if (name === "ref" && k.getAttribute("class") === "footnoteRef") {
+        const label = k.textContent ?? "";
+        if (!/^[A-Za-z0-9]+$/.test(label) || elementChildren(k).length) unsupported.add("footnote-form");
+        s += `[^${label}]`;
+      } else if (name === "footnote" && !ctx.footnote) {
+        const kids = elementChildren(k);
+        const num = kids[0];
+        const sup = num && local(num) === "num" ? elementChildren(num) : [];
+        const label = sup.length === 1 && local(sup[0]) === "sup" ? (sup[0].textContent ?? "") : "";
+        let body = "";
+        let started = false;
+        for (let n = k.firstChild; n; n = n.nextSibling) {
+          if (n === num) {
+            started = true;
+            continue;
+          }
+          if (!started) {
+            if (n.nodeType === 3 && !(n as Text).data.length) continue;
+            unsupported.add("footnote-form");
+          }
+        }
+        const rest = k.ownerDocument!.createElement("x");
+        for (let n = num?.nextSibling ?? null; n; n = n.nextSibling) rest.appendChild(n.cloneNode(true));
+        body = inl(rest as unknown as Element, { ...ctx, footnote: true });
+        if (!/^[A-Za-z0-9]+$/.test(label) || num.firstChild !== sup[0] || !/^\s/.test(body)) unsupported.add("footnote-form");
+        s += `[^${label}${body}]`;
+      } else if (name === "inline" && ctx.heading) {
+        s += inl(k, ctx);
+      } else {
+        unsupported.add(name);
+        s += escapeInline(flat(k, () => true), ctx.footnote);
+      }
+    }
+    return s;
+  };
+
   const checkLine = (line: string, startsLine: boolean) => {
     if (line.length === 0) unsupported.add("empty-line");
     if (/[\r\n]/.test(line)) unsupported.add("newline-in-text");
@@ -74,9 +130,9 @@ export function printSection(section: Element): PrintResult {
     for (let c = b.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && (c as Text).data.length) hasText = true;
     if (kids.length > 0 && !hasText && kids.every((k) => local(k) === "p")) {
       if (kids.length === 1) unsupported.add("single-p");
-      return kids.map((p) => flat(p));
+      return kids.map((p) => inl(p));
     }
-    return [flat(b)];
+    return [inl(b)];
   };
 
   const stack: StackEntry[] = [];
@@ -87,8 +143,27 @@ export function printSection(section: Element): PrintResult {
     if (p.hasAttribute("status")) unsupported.add("status-form");
     const num = numOf(p);
     const d = num?.getAttribute("value") ?? "";
-    const numText = num ? flat(num) : "";
-    if (!num || numText !== `(${d}) ` && numText !== `(${d})`) unsupported.add("num-form");
+    // The designator, then any footnotes OLRC writes inside the num.
+    let first = num?.firstChild ?? null;
+    let numText = first && first.nodeType === 3 ? (first as Text).data : "";
+    // (<i>l</i>) : an italic designator.
+    const it = first?.nextSibling;
+    if (numText === "(" && it && it.nodeType === 1 && local(it) === "i" && it.textContent === d && it.nextSibling?.nodeType === 3) {
+      const close = (it.nextSibling as Text).data;
+      if (/^\)[ \u00a0\u2009\u202f]?$/.test(close)) {
+        numText = `(*${d}*${close}`;
+        first = it.nextSibling;
+      }
+    }
+    const plainNum = numText.replace(/^\(\*(\w+)\*\)/, "($1)");
+    let numTail = "";
+    if (num) {
+      const rest = num.ownerDocument!.createElement("x");
+      for (let n = first?.nextSibling ?? null; n; n = n.nextSibling) rest.appendChild(n.cloneNode(true));
+      numTail = inl(rest as unknown as Element);
+      if (leadingFootnotes(numTail) !== numTail.length) unsupported.add("num-form");
+    }
+    if (!num || !new RegExp(`^\\(${d}\\)[ \\u00a0\\u2009\\u202f]?$`).test(plainNum)) unsupported.add("num-form");
 
     let override = "";
     const r = resolve(stack, d);
@@ -100,7 +175,14 @@ export function printSection(section: Element): PrintResult {
     stack.push({ level, designator: d });
     const myIndex = stack.length - 1;
 
-    let line: string | null = override + numText;
+    let line: string | null = override + numText + numTail;
+    /** A heading or body text that begins with a footnote would be read into the num. */
+    const afterNum = (t: string) => {
+      if (line !== override + numText + numTail) return;
+      if (leadingFootnotes(t) > 0) unsupported.add("footnote-position");
+      // `(5)` then ` Heading`: the parser would read the space into the num.
+      if (!numTail && !/[ \u00a0\u2009\u202f]$/.test(numText) && /^[ \u00a0\u2009\u202f]/.test(t)) unsupported.add("num-form");
+    };
     let headed = false;
     const emit = () => {
       if (line !== null) {
@@ -113,30 +195,19 @@ export function printSection(section: Element): PrintResult {
       const name = local(c);
       if (name === "num") continue;
       if (name === "heading" && line !== null) {
-        const kids = elementChildren(c);
-        const last = kids[kids.length - 1];
-        const okForm = kids.length === 1 && c.lastChild === last && flat(last) === ".—" && local(last) === "inline";
-        if (!okForm) {
-          unsupported.add("heading-form");
-          line += flat(c);
-        } else {
-          let headingText = "";
-          for (let n = c.firstChild; n && n !== last; n = n.nextSibling) {
-            if (n.nodeType === 3) headingText += (n as Text).data;
-            else unsupported.add(local(n));
-          }
-          if (headingText.length === 0 || headingText.length > HEADING_MAX || headingText.includes(".—")) {
-            unsupported.add("heading-form");
-          }
-          line += headingText + ".—";
-        }
+        const text = inl(c, { heading: true });
+        const h = text.indexOf(".—");
+        if (!text.endsWith(".—") || h !== text.length - 2 || h === 0 || h > HEADING_MAX) unsupported.add("heading-form");
+        afterNum(text);
+        line += text;
         headed = true;
         continue;
       }
       if ((name === "content" || name === "chapeau") && line !== null) {
         const [first, ...rest] = blockLines(c);
         if (!headed && first.slice(0, HEADING_MAX + 1).indexOf(".—") > 0) unsupported.add("false-heading");
-        if (!headed && !numText.endsWith(" ")) unsupported.add("num-form");
+        if (!headed && !/[ \u00a0\u2009\u202f]$/.test(numText) && !numTail) unsupported.add("num-form");
+        afterNum(first);
         line += first;
         emit();
         for (const l of rest) {
@@ -167,9 +238,17 @@ export function printSection(section: Element): PrintResult {
 
   // The section itself.
   const num = numOf(section);
-  const value = num?.getAttribute("value") ?? "";
   const numText = num ? flat(num) : "";
-  if (!num || !/^§(?!§)\s*\S+?\.( )?$/.test(numText)) unsupported.add("section-num-form");
+  let value = num?.getAttribute("value") ?? "";
+  if (num && num.hasAttribute("startValue")) {
+    const m = /^\[?§§\s*(\d[^\s,]*?)((?:,? (?:and |to |through )?\d[^\s,]*?)*)\.( )?$/.exec(numText);
+    const words = m ? m[2].split(/[\s,]+/).filter((w) => w && !["and", "to", "through"].includes(w)) : [];
+    const end = words.length ? words[words.length - 1] : m?.[1];
+    if (!m || m[1] !== num.getAttribute("startValue") || end !== num.getAttribute("endValue") || num.hasAttribute("value")) {
+      unsupported.add("section-num-form");
+    }
+    value = `${num.getAttribute("startValue")}...${num.getAttribute("endValue")}`;
+  } else if (!num || !/^\[?§(?!§)\s*\S+?\.( )?$/.test(numText)) unsupported.add("section-num-form");
   stack.push({ level: "section", designator: value });
   const headingEl = elementChildren(section).find((c) => local(c) === "heading");
   const derived = headingEl ? STATUS_RE.exec(flat(headingEl))?.[1].toLowerCase() : undefined;
@@ -179,7 +258,7 @@ export function printSection(section: Element): PrintResult {
     const name = local(c);
     if (name === "num") continue;
     if (name === "heading") {
-      first += flat(c);
+      first += inl(c);
       continue;
     }
     if (first !== null) {
@@ -196,7 +275,7 @@ export function printSection(section: Element): PrintResult {
     } else if (name === "continuation") {
       printContinuation(c, 0);
     } else if (name === "sourceCredit") {
-      const t = flat(c);
+      const t = inl(c);
       if (!(CREDIT_RE.test(t) && CREDIT_HINT_RE.test(t))) unsupported.add("credit-form");
       lines.push(t);
     } else if (name === "notes") {

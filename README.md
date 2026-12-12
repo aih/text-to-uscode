@@ -65,8 +65,8 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 
 A reference followed by `of section`, `of title`, `of such` and similar words is
 to another provision and is not checked. On enacted law, which is the baseline,
-the checks report on 114 of the 3,622 printable sections of Title 16 and 30 of
-the 854 of Title 49; 73 of those 144 have a designator with two readings
+the checks report on 332 of the 4,937 printable sections of Title 16 and 176 of
+the 1,338 of Title 49; 265 of those 508 have a designator with two readings
 (`docs/verification/drafting.json`, written by
 `npx vite-node scripts/drafting-report.ts FILE:TITLE… --out PATH`).
 
@@ -74,17 +74,27 @@ the 854 of Title 49; 73 of those 144 have a designator with two readings
 
 | Set | Sections | Printable | Round-trip | Check failures |
 | --- | --- | --- | --- | --- |
-| `usc01.xml` | 39 | 29 | 29 | 0 |
-| `usc16.xml` | 5,028 | 3,622 | 3,623 | 0 |
-| `usc49.xml` | 1,350 | 854 | 854 | 0 |
+| `usc01.xml` | 39 | 38 | 38 | 0 |
+| `usc16.xml` | 5,028 | 4,937 | 4,939 | 0 |
+| `usc49.xml` | 1,350 | 1,338 | 1,341 | 0 |
+| All three | 6,417 | 6,313 | 6,318 (98.5%) | 0 |
 
 A section is printable when the printer can write it without flattening an
 element the syntax does not cover yet. Round-trip means the section, printed and
-parsed again, equals OLRC's XML after removing `notes`, `id`, `style` and `class`
-and whitespace between the section's children. Every printable section
-round-trips. One `usc16.xml` section round-trips that the printer flags.
+parsed again, equals OLRC's XML after removing `notes`, `id`, `idref`, `style`
+and `class`, replacing `inline` elements inside a heading by their content, and
+removing whitespace between the section's children. Every printable section
+round-trips; five that the printer flags round-trip as well. The sections that
+do not print use lists (22), tables (5), headings inside content (17) and a few
+rarer forms (`docs/verification/usc16-summary.json`).
 Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
 they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
+
+## Build log
+
+`BUILDLOG.md` records, for each piece of work, when it was asked for, when its
+pull request opened and the estimate it was planned against.
+`bash scripts/build-times.sh` prints GitHub's timestamps for every pull request.
 
 ## Commands
 
@@ -146,9 +156,9 @@ system xmllint (libxml2 2.9).
 
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
-- The syntax covers sections, the subsection-to-subsubitem ladder, headings,
-  chapeaux, content, continuations and source credits. Inline elements, notes,
-  quoted content, lists and tables are not in it yet.
+- The syntax covers sections and ranges of sections, the subsection-to-subsubitem
+  ladder, headings, chapeaux, content, continuations, source credits, italics and
+  footnotes. Notes, quoted content, lists and tables are not in it yet.
 - A WYSIWYG command that changes structure without a text edit (dragging,
   ProseMirror's own join and lift commands) is refused with a message.
 - Undo is the source pane's history, shared by both views.

@@ -22,7 +22,11 @@
 
 import { type Level, isLevel } from "./designators.js";
 import { type Rule, type StackEntry, placeForced, resolve } from "./resolver.js";
-import { type Diagnostic, type Span, type Token, type XElement, type XText, el, txt } from "./tree.js";
+import { type FootnoteTable, leadingFootnotes, linkFootnotes, newFootnoteTable, parseInline } from "./inline.js";
+import { type Diagnostic, type Span, type Token, type XElement, type XNode, el, txt } from "./tree.js";
+
+/** One typed line of body text, as text nodes and inline elements. */
+type Line = XNode[];
 
 export interface ProvisionInfo {
   element: XElement;
@@ -50,8 +54,11 @@ export interface ParseResult {
 /** Longest heading recognised before `.—`, in code units. */
 export const HEADING_MAX = 300;
 
-const SECTION_RE = /^(§(?!§)\s*([^\s]+?)\.)( |$)/;
-const DESIGNATOR_RE = /^\(([A-Za-z0-9]+)\)( ?)/;
+const SECTION_RE = /^(\[?§(?!§)\s*([^\s]+?)\.)( |$)/;
+/** `§§ 10, 10a.`, `§§ 19 to 19c.`: a range of sections, usually repealed or omitted together. */
+const SECTIONS_RE = /^(\[?§§\s*(\d[^\s,]*?)((?:,? (?:and |to |through )?\d[^\s,]*?)*)\.)( |$)/;
+/** `(a) `; `(*l*) ` for an italic designator, as OLRC sets (l) and (o) apart from (1) and (0). */
+const DESIGNATOR_RE = /^\((\*?)([A-Za-z0-9]+)\1\)([ \u00a0\u2009\u202f]?)/;
 const OVERRIDE_RE = /^\{([a-z]+)\}/;
 const CONTINUATION_RE = /^(\^+) /;
 const CREDIT_RE = /^\(.*\)$/;
@@ -66,10 +73,10 @@ const INVALID_XML_RE =
 interface Frame {
   entry: StackEntry;
   element: XElement;
-  body: XText[];
+  body: Line[];
   hasChildren: boolean;
   continuation: XElement | null;
-  continuationLines: XText[];
+  continuationLines: Line[];
 }
 
 export function parse(input: string, options: ParseOptions = {}): ParseResult {
@@ -89,10 +96,12 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   }
 
   let stack: Frame[] = [];
-  let credit: { element: XElement; lines: XText[] } | null = null;
+  let credit: { element: XElement; lines: Line[] } | null = null;
+  let footnotes: FootnoteTable = newFootnoteTable();
+  const inline = (text: string, at: number): Line => parseInline(text, at, tokens, footnotes);
 
-  const block = (name: string, lines: XText[]): XElement =>
-    lines.length === 1 ? el(name, {}, [lines[0]]) : el(name, {}, lines.map((l) => el("p", {}, [l])));
+  const block = (name: string, lines: Line[]): XElement =>
+    lines.length === 1 ? el(name, {}, lines[0]) : el(name, {}, lines.map((l) => el("p", {}, l)));
 
   const closeContinuation = (f: Frame) => {
     if (f.continuation) {
@@ -127,6 +136,13 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     popTo(0);
     if (stack.length) close(stack[0]);
     finishCredit();
+    if (stack.length) {
+      // Footnote ids are xs:ID: unique in a document, so they name the section.
+      const num = stack[0].element.children[0];
+      const v = num && num.kind === "element" ? (num.attrs.value ?? `${num.attrs.startValue}-${num.attrs.endValue}`) : "";
+      linkFootnotes(footnotes, `fn-s${v.replace(/[^A-Za-z0-9]/g, "_")}-${sections.length}-`);
+    }
+    footnotes = newFootnoteTable();
     stack = [];
   };
 
@@ -181,16 +197,29 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
 
     // Section line.
     const sm = SECTION_RE.exec(text);
-    if (sm) {
+    const rm = sm ? null : SECTIONS_RE.exec(text);
+    if (sm || rm) {
       closeSection();
-      const value = sm[2];
-      const numText = sm[1] + (sm[3] === " " ? " " : "");
+      let value: string;
+      let numText: string;
+      let numAttrs: Record<string, string>;
+      if (sm) {
+        value = sm[2];
+        numText = sm[1] + (sm[3] === " " ? " " : "");
+        numAttrs = { value };
+      } else {
+        const words = rm![3].split(/[\s,]+/).filter((w) => w && !["and", "to", "through"].includes(w));
+        const end = words.length ? words[words.length - 1] : rm![2];
+        value = `${rm![2]}...${end}`;
+        numText = rm![1] + (rm![4] === " " ? " " : "");
+        numAttrs = { startValue: rm![2], endValue: end };
+      }
       const attrs: Record<string, string> = options.title ? { identifier: `/us/usc/t${options.title}/s${value}` } : {};
-      const section = el("section", attrs, [el("num", { value }, [txt(numText, [pos, pos + numText.length])])]);
+      const section = el("section", attrs, [el("num", numAttrs, [txt(numText, [pos, pos + numText.length])])]);
       const rest = text.slice(numText.length);
       if (rest.length > 0) {
         const hs = pos + numText.length;
-        section.children.push(el("heading", {}, [txt(rest, [hs, lineEnd])]));
+        section.children.push(el("heading", {}, inline(rest, hs)));
         const st = STATUS_RE.exec(rest);
         if (st) section.attrs.status = st[1].toLowerCase();
       }
@@ -203,13 +232,13 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       ensureSection(span);
       if (credit) {
         diagnostics.push({ severity: "warning", code: "second-credit", message: "A second source credit line in one section", span });
-        credit.lines.push(txt(text, [pos, lineEnd]));
+        credit.lines.push(inline(text, pos));
         continue;
       }
       popTo(0);
       close(stack[0]);
       stack[0].hasChildren = true;
-      credit = { element: el("sourceCredit", {}), lines: [txt(text, [pos, lineEnd])] };
+      credit = { element: el("sourceCredit", {}), lines: [inline(text, pos)] };
       stack[0].element.children.push(credit.element);
       continue;
     }
@@ -221,7 +250,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
         message: "Text after the source credit is kept in the source credit",
         span,
       });
-      credit.lines.push(txt(text, [pos, lineEnd]));
+      credit.lines.push(inline(text, pos));
       continue;
     }
 
@@ -253,12 +282,12 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
           message: "A continuation follows provisions; with none above, the text is kept as body text",
           span,
         });
-        if (body.length) appendBody(stack, txt(body, [pos + cm[0].length, lineEnd]));
+        if (body.length) appendBody(stack, inline(body, pos + cm[0].length));
         continue;
       }
       f.continuation = el("continuation", {});
       f.element.children.push(f.continuation);
-      f.continuationLines = body.length ? [txt(body, [pos + cm[0].length, lineEnd])] : [];
+      f.continuationLines = body.length ? [inline(body, pos + cm[0].length)] : [];
       continue;
     }
 
@@ -279,7 +308,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     }
     const dm = forced || !om ? DESIGNATOR_RE.exec(rest) : null;
     if (dm) {
-      const d = dm[1];
+      const d = dm[2];
       const entries = stack.map((f) => f.entry);
       let level: Level;
       let parentIndex: number;
@@ -316,7 +345,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
             message: `(${d}) fits no open level; kept as text`,
             span,
           });
-          appendBody(stack, txt(text, [pos, lineEnd]));
+          appendBody(stack, inline(text, pos));
           continue;
         }
       }
@@ -331,8 +360,23 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       parent.hasChildren = true;
 
       const numText = dm[0];
+      // Footnotes written straight after the designator are part of the num, as OLRC writes them.
+      const lead = leadingFootnotes(rest.slice(numText.length));
+      const numNodes: XNode[] = dm[1]
+        ? (() => {
+            tokens.push({ kind: "italic", span: [at + 1, at + 2] }, { kind: "italic", span: [at + 2 + d.length, at + 3 + d.length] });
+            return [
+              txt("(", [at, at + 1]),
+              el("i", {}, [txt(d, [at + 2, at + 2 + d.length])]),
+              txt(numText.slice(3 + d.length), [at + 3 + d.length, at + numText.length]),
+            ];
+          })()
+        : [txt(numText, [at, at + numText.length])];
       const element = el(level, identifierFor(parent.element, d), [
-        el("num", { value: d }, [txt(numText, [at, at + numText.length])]),
+        el("num", { value: d }, [
+          ...numNodes,
+          ...(lead ? inline(rest.slice(numText.length, numText.length + lead), at + numText.length) : []),
+        ]),
       ]);
       parent.element.children.push(element);
       const frame: Frame = {
@@ -346,33 +390,33 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       stack.push(frame);
       provisions.push({ element, level, designator: d, rule, alternatives, line: [lineStart, lineEnd] });
 
-      const after = rest.slice(numText.length);
-      const afterAt = at + numText.length;
+      const after = rest.slice(numText.length + lead);
+      const afterAt = at + numText.length + lead;
       const h = after.indexOf(".—");
       if (h > 0 && h <= HEADING_MAX) {
         element.children.push(
           el("heading", { class: "smallCaps" }, [
-            txt(after.slice(0, h), [afterAt, afterAt + h]),
+            ...inline(after.slice(0, h), afterAt),
             el("inline", { class: "noSmallCaps" }, [txt(".—", [afterAt + h, afterAt + h + 2])]),
           ]),
         );
         const body = after.slice(h + 2);
-        if (body.length) frame.body.push(txt(body, [afterAt + h + 2, lineEnd]));
+        if (body.length) frame.body.push(inline(body, afterAt + h + 2));
       } else if (after.length) {
-        frame.body.push(txt(after, [afterAt, lineEnd]));
+        frame.body.push(inline(after, afterAt));
       }
       continue;
     }
 
     // Plain body line.
-    appendBody(stack, txt(text, [pos, lineEnd]));
+    appendBody(stack, inline(text, pos));
   }
 
   closeSection();
   return { input, sections, tokens, diagnostics, provisions };
 }
 
-function appendBody(stack: Frame[], line: XText) {
+function appendBody(stack: Frame[], line: Line) {
   const top = stack[stack.length - 1];
   if (top.continuation) top.continuationLines.push(line);
   else top.body.push(line);

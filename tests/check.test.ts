@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { check } from "../src/core/check.js";
 import { compile } from "../src/core/index.js";
-import { textNodes } from "../src/core/tree.js";
+import { type Span, piecesOf, textNodes } from "../src/core/tree.js";
 
 const input = "§ 5. Heading\n(a) In general.—The text.\n(b) Other.\n(Pub. L. 1–2, 1 Stat. 3.)";
 
 function certificate() {
   const out = compile(input, { title: "1" });
-  return { out, spans: textNodes(out.parse.sections).map((t) => t.span), tokens: out.parse.tokens };
+  return { out, spans: textNodes(out.parse.sections).map(piecesOf) as Span[][], tokens: out.parse.tokens };
 }
 
 describe("check", () => {
@@ -54,6 +54,17 @@ describe("check", () => {
     const { out, spans, tokens } = certificate();
     const result = check(input, out.xml, { spans, tokens: [...tokens, { kind: "indent", span: [0, 1] }] });
     expect(result.ok).toBe(false);
+  });
+
+  it("accepts a text node made of two ranges around an escape, and rejects a wrong split", () => {
+    const text = "§ 1. H\nA \\* B.";
+    const out = compile(text);
+    expect(out.check.ok).toBe(true);
+    expect(out.xml).toContain("<content>A * B.</content>");
+    const spans = textNodes(out.parse.sections).map(piecesOf) as Span[][];
+    expect(spans.at(-1)).toEqual([[7, 9], [10, 14]]);
+    const merged = spans.slice(0, -1).concat([[[7, 14]]]);
+    expect(check(text, out.xml, { spans: merged, tokens: out.parse.tokens }).ok).toBe(false);
   });
 
   it("rejects XML that is not well formed", () => {

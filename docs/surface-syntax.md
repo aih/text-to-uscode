@@ -13,6 +13,9 @@ characters listed under [Markup tokens](#markup-tokens).
 | `(1) The text.` | `<paragraph identifier="…/1"><num value="1">(1) </num><content>The text.</content>` |
 | `{clause}(i) The text.` | a `clause`, whatever the designator would otherwise be read as |
 | `^ after the list.` | `<continuation>after the list.</continuation>` in the provision one level above the innermost open one; `^^` goes two levels up |
+| `§§ 19 to 19c. Repealed.` | `<section identifier="…/s19...19c" status="repealed"><num startValue="19" endValue="19c">§§ 19 to 19c. </num>…`; `§§ 10, 10a.` names 10 and 10a |
+| `[§ 111. Repealed. …]` | a section whose number and heading OLRC prints in brackets |
+| `(*l*) The text.` | `<num value="l">(<i>l</i>) </num>`: an italic designator, as OLRC sets (l) and (o) apart from (1) and (0) |
 | `(Pub. L. 118–1, § 2, 137 Stat. 1.)` | `<sourceCredit>…</sourceCredit>`; a line in parentheses that contains `Stat.`, `Pub. L.`, `R.S.` or `ch.` followed by a number |
 | any other line | a further body line of the innermost open provision |
 
@@ -59,6 +62,22 @@ designator no reading accepts is kept as body text with an error.
 way down: `/us/usc/t1/s7/a/1/A`. The title number comes from the page's Title
 field.
 
+## Inline syntax
+
+Inside any line of text (headings, body lines, continuations, source credits):
+
+| Typed | XML |
+| --- | --- |
+| `*Federal Register*` | `<i>Federal Register</i>`; a `*` followed by a non-space opens, the next `*` preceded by a non-space closes. `A * B`, `* * *` and a `*` with no partner are text |
+| `[^1]` | `<ref class="footnoteRef" idref="…">1</ref>` |
+| `[^1 So in original.]` | `<footnote id="…"><num><sup>1</sup></num> So in original.</footnote>`; the white space after the label is the first character of the note's text. Brackets inside the note pair up |
+| `\*`, `\[`, `\]`, `\\` | the character after the backslash |
+
+A footnote reference takes the `id` of the footnote with the same label before
+it in the section, or else the first one after it. Footnotes typed straight after
+a designator (`(a) [^1][^1 Designation supplied.] Text`) are inside the `num`, as
+OLRC writes them.
+
 ## Markup tokens
 
 | Token | Example |
@@ -67,13 +86,16 @@ field.
 | indentation | spaces or tabs at the start of a line |
 | level override | `{clause}` before a designator |
 | continuation marker | `^ `, `^^ ` (the carets and one space) |
+| italics | the two `*` around italic text, and around an italic designator |
+| footnote | the `[^` and `]` around a footnote or a footnote reference |
+| escape | the `\` before `*`, `[`, `]` or `\` |
 
 Consequences: a line cannot begin with a space or tab that is part of the text,
 and a text node cannot contain a line break.
 
 ## Not yet in the syntax
 
-`i`, `ref`, `footnote`, `sup`, `list`, `quotedContent`, `notes`, tables, a
-heading whose dash is not `.—` inside an `inline`, and a `content` holding a
-single `p`. The printer flattens these to their text and names them; such
+`ref` other than a footnote reference, `sup` outside a footnote, `b`, `list`,
+`quotedContent`, `notes`, tables, a heading inside a content, and a `content`
+holding a single `p`. The printer flattens these to their text and names them; such
 sections do not round-trip (`docs/verification/`).
