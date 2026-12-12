@@ -276,6 +276,51 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
   await host.close();
 }
 
+// Print and PDF.
+{
+  const pp = await browser.newPage({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  pp.on("pageerror", (e) => errors.push(e.message));
+  // Record what the print frame would print instead of opening a dialog.
+  await pp.addInitScript(() => {
+    new MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) {
+        if (n.tagName !== "IFRAME") continue;
+        n.contentWindow.print = () => {
+          const d = n.contentDocument;
+          window.__printed = { title: d.title, text: d.body.textContent, page: [...d.querySelectorAll("style")].map((x) => x.textContent).join("\n").match(/@page[\s\S]*?\n}/)?.[0] ?? "" };
+          n.contentWindow.dispatchEvent(new Event("afterprint"));
+        };
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await pp.goto(url);
+  await pp.waitForSelector(".uslm-section");
+  await pp.click('[data-el="menubar"] summary:text("File")');
+  await pp.click('[data-action="print"]');
+  await pp.waitForFunction(() => window.__printed, null, { timeout: 10000 });
+  const printed = await pp.evaluate(() => window.__printed);
+  ok(printed.text.includes("“agency” means—") && printed.page.includes('@top-right { content: "§ 7. Definitions"') && printed.page.includes('counter(page) " of " counter(pages)'), "File › Print prints the As printed view with the section in the running head and page numbers");
+  ok(printed.title === "usc-t1-s7" && (await pp.locator("iframe").count()) === 0, "printing names the document and removes its frame");
+  const [dl] = await Promise.all([pp.waitForEvent("download"), (async () => {
+    await pp.click('[data-el="menubar"] summary:text("File")');
+    await pp.click('[data-action="save-pdf"]');
+  })()]);
+  const { readFileSync } = await import("node:fs");
+  const bytes = readFileSync(await dl.path());
+  const head = bytes.subarray(0, 5).toString();
+  ok(dl.suggestedFilename() === "usc-t1-s7.pdf" && head === "%PDF-", `File › Download PDF saves ${dl.suggestedFilename()}`);
+  const { PDFDocument, PDFDict, PDFName } = require("pdf-lib");
+  const pdf = await PDFDocument.load(bytes);
+  const dicts = pdf.context.enumerateIndirectObjects().map(([, o]) => o).filter((o) => o instanceof PDFDict);
+  const embedded = dicts.filter((d) => d.get(PDFName.of("FontFile2")) && /Tinos/.test(String(d.get(PDFName.of("FontName"))))).length;
+  const mapped = dicts.filter((d) => String(d.get(PDFName.of("Subtype"))) === "/Type0" && d.get(PDFName.of("ToUnicode"))).length;
+  ok(embedded >= 2 && mapped === embedded, `the PDF embeds ${embedded} Tinos faces, each with a text map, so its text can be selected and copied`);
+  if (shots) (await import("node:fs")).writeFileSync(`${shots}/06-section.pdf`, bytes);
+  const n = await pp.evaluate(async () => (await window.__uslmEditor.toPdf()).length);
+  ok(n > 5000, "the API's toPdf() returns the PDF's bytes");
+  await pp.close();
+}
+
 await settle();
 const t = await page.evaluate(() => window.__editor.timings);
 ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent('[data-el="timings"]')).startsWith("Render"), "the footer reports render and check timings");

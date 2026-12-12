@@ -18,7 +18,8 @@ export default defineConfig({
       formats: ["es"],
     },
     rollupOptions: {
-      external: (id) => Object.keys(pkg.dependencies).some((d) => id === d || id.startsWith(d + "/")),
+      // Font files imported with ?url are copied into dist-lib/assets.
+      external: (id) => !id.endsWith("?url") && Object.keys(pkg.dependencies).some((d) => id === d || id.startsWith(d + "/")),
       output: { assetFileNames: (a) => (a.names?.[0]?.endsWith(".css") ? "style.css" : "assets/[name]-[hash][extname]") },
     },
     sourcemap: true,

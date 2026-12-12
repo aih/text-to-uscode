@@ -37,6 +37,7 @@ import { type XElement, textNodes } from "../core/tree.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import { markup } from "./markup.js";
 import { fromUslm } from "../core/api.js";
+import { makePdf, printView } from "./print.js";
 import type { CheckedResult, EditorEvents, EditorOptions, PaneName, UslmEditor } from "./types.js";
 import "./style.css";
 
@@ -718,9 +719,47 @@ listen(document, "keydown", (e) => {
   }
 });
 
-function download(name: string, text: string, type: string) {
+/** The running head's two halves and a base for file names, from the title and the sections. */
+function pageLabels() {
+  flushRender();
+  const title = titleNow();
+  const named = library.titles.find((t) => t.num === title.toLowerCase());
+  const head = `Title ${title}${named?.name ? `—${named.name}` : ""}`;
+  const labels = current.parse.sections.map((s) => {
+    const kid = (name: string) => s.children.find((c): c is XElement => c.kind === "element" && c.name === name);
+    return { num: plain(kid("num")).trim(), heading: plain(kid("heading")).trim() };
+  });
+  const one = (l: { num: string; heading: string }) => [l.num || "Unnumbered section", l.heading].filter(Boolean).join(" ");
+  const section = labels.length === 1 ? one(labels[0]) : labels.length ? `${labels[0].num} to ${labels[labels.length - 1].num}` : "";
+  const value = (l?: { num: string }) => l?.num.replace(/^§+\s*/, "").replace(/\.$/, "").trim() ?? "";
+  const file = `usc-t${title}` + (labels.length ? `-s${value(labels[0])}` + (labels.length > 1 ? `-${value(labels[labels.length - 1])}` : "") : "");
+  return { head, section, file: file.replace(/[^\w.-]+/g, "_"), title: `${title} U.S.C. ${labels.map(value).join(", ")}`.trim() };
+}
+
+async function printNow() {
+  const l = pageLabels();
+  await printView(pm.dom, { head: l.head, section: l.section, title: l.file });
+}
+
+async function pdfNow(): Promise<Uint8Array> {
+  const l = pageLabels();
+  return makePdf(serializeSections(current.parse.sections), { head: l.head, title: l.title });
+}
+
+async function downloadPdf() {
+  say("Making the PDF.");
+  try {
+    const bytes = await pdfNow();
+    download(`${pageLabels().file}.pdf`, bytes, "application/pdf");
+    say("PDF downloaded.");
+  } catch (e) {
+    flash(`The PDF could not be made: ${(e as Error).message}`);
+  }
+}
+
+function download(name: string, text: string | Uint8Array, type: string) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(new Blob([text as BlobPart], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -738,6 +777,8 @@ const actions: Record<string, () => void> = {
   redo: () => redo(cm),
   find: () => openSearchPanel(cm),
   save: () => void emitSave(),
+  print: () => void printNow().catch((e) => flash(`Printing failed: ${(e as Error).message}`)),
+  "save-pdf": () => void downloadPdf(),
 };
 for (const b of root.querySelectorAll<HTMLElement>('[data-el="menubar"] [data-action]')) {
   b.addEventListener("click", () => {
@@ -787,6 +828,8 @@ const api: UslmEditor = {
     return current.parse.sections.length ? serializeSections(current.parse.sections) : "";
   },
   getDocument: documentXml,
+  toPdf: pdfNow,
+  print: printNow,
   getTitle: titleNow,
   setTitle(title) {
     $<HTMLInputElement>("title").value = title;

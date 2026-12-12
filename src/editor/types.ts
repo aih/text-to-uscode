@@ -82,6 +82,10 @@ export interface UslmEditor {
   /** A whole USLM 2 document (`<uscDoc>`) holding the sections. */
   getDocument(): string;
   getTitle(): string;
+  /** The sections as a PDF in the printed Code's layout, with embedded fonts and selectable text. */
+  toPdf(): Promise<Uint8Array>;
+  /** Opens the browser's print dialog for the As printed view, with a running head and page numbers. */
+  print(): Promise<void>;
   setTitle(title: string): void;
   /** Parses the current text now and returns the XML, the text check and the problems. */
   check(): CheckedResult;

@@ -21,8 +21,7 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   designator with more than one reading is underlined; its tooltip lists the
   readings.
 - The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
-  blank section, downloads the typed text or the XML, and sets the title number
-  used in identifiers. Edit has Undo, Redo and Find and replace. View shows or
+  blank section, downloads the typed text, the XML or a PDF, and prints. Edit has Undo, Redo and Find and replace. View shows or
   hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
   start hidden. Below 700 px wide the panes stack.
 - **Insert** (and the toolbar, from View) runs these commands at the cursor of
@@ -90,6 +89,27 @@ and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
 `npm run build:lib` writes the package to `dist-lib/`. Integration steps:
 [docs/integration.md](docs/integration.md); a working host page:
 `examples/embed.html`.
+
+## Print and PDF
+
+- **File › Print…** prints the As printed view on US Letter pages. The running
+  head has the title at the left and the section at the right (the first and
+  last section numbers for more than one); the foot has "Page 1 of 3". The
+  print happens in a hidden frame, so a host page's own print styles do not
+  apply. The running head and page numbers need Chrome or Edge 131 or later;
+  other browsers print the text without them.
+- **File › Download PDF** saves `usc-t1-s7.pdf` (the title and the first and
+  last section numbers). `src/core/pdf.ts` lays the USLM out with
+  [pdf-lib](https://pdf-lib.js.org/): bold designators, subdivision headings in
+  small caps, one 1.5 em step of indent per level, a bare designator run into
+  its first subdivision (`(d)(1)`), the source credit, then the notes with
+  centred headings. The Tinos faces (SIL Open Font License 1.1) are embedded with a text map,
+  so the text can be selected, searched and copied. A character outside the
+  faces' Latin set prints as `?`. pdf-lib and the fonts load the first time a
+  PDF is made.
+- `editor.toPdf()` and `editor.print()` do the same from a host page, and
+  `toPdf(xml, options)` from `uslm-editor/core` runs in Node
+  ([docs/integration.md](docs/integration.md)).
 
 ## Accessibility
 

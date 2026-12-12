@@ -29,6 +29,8 @@ export function markup(o: MarkupOptions): string {
         ${o.save ? '<button type="button" data-action="save">Save</button>' : ""}
         <button type="button" data-action="save-text">Download typed text</button>
         <button type="button" data-action="save-xml">Download USLM XML</button>
+        <button type="button" data-action="save-pdf">Download PDF</button>
+        <button type="button" data-action="print">Print…</button>
       </div>
     </details>
     <details class="menu">

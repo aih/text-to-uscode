@@ -74,6 +74,8 @@ the element needs one (`height: 70vh`, a grid row, a flex child with
 | `editor.loadXml(xml, { title?, status? })` | Replaces the text with the XML printed as typed text; returns `{ unsupported }`, the elements the typed text cannot express yet (they are kept as plain text) |
 | `editor.getXml()` | The sections as USLM 2 XML |
 | `editor.getDocument()` | A whole USLM 2 document (`<uscDoc>`) holding the sections |
+| `editor.toPdf()` | `Promise<Uint8Array>`: the sections as a PDF in the printed Code's layout, with the Tinos faces embedded |
+| `editor.print()` | Opens the browser's print dialog for the As printed view, with a running head and page numbers; resolves when the dialog closes |
 | `editor.check()` | `{ text, xml, ok, failure?, problems }`, computed now |
 | `editor.validate()` | `Promise<{ valid, errors }>`: the document against the USLM 2.1.0 schema |
 | `editor.getTitle()`, `editor.setTitle(n)` | The title number in `@identifier`s |
@@ -120,6 +122,23 @@ await db.save(id, { text: body.text, uslm: r.document });
 sections }`. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
 Both run in Node 18 or later; schema validation (`editor.validate`) runs in the
 browser only.
+
+`toPdf(xml, { head?, title?, fonts? })` returns the bytes of a PDF. `head` is
+the left of the running head (`Title 42—The Public Health and Welfare`);
+`title` goes in the PDF's properties. `fonts` takes four TrueType, OpenType or
+WOFF faces; without them the PDF uses the standard Times faces, which are not
+embedded. The faces the editor embeds are in `@fontsource/tinos`:
+
+```ts
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { toPdf } from "uslm-editor/core";
+
+const require = createRequire(import.meta.url);
+const face = (f: string) => readFile(require.resolve(`@fontsource/tinos/files/tinos-latin-${f}.woff`));
+const [regular, bold, italic, boldItalic] = await Promise.all(["400-normal", "700-normal", "400-italic", "700-italic"].map(face));
+const pdf = await toPdf(r.xml, { head: "Title 42", fonts: { regular, bold, italic, boldItalic } });
+```
 
 ## Styling
 
