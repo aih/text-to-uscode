@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DraftingDiagnostic, curly, draftingChecks } from "../src/core/drafting.js";
+import { DOC_WARN, type DraftingDiagnostic, curly, draftingChecks } from "../src/core/drafting.js";
 import { parse } from "../src/core/parse.js";
 
 const run = (lines: string[]) => {
@@ -11,6 +11,16 @@ const apply = (input: string, f: { from: number; to: number; insert: string }) =
   input.slice(0, f.from) + f.insert + input.slice(f.to);
 
 describe("drafting checks", () => {
+  it("warns on a document longer than DOC_WARN", () => {
+    const body = "Text of the section.\n".repeat(Math.ceil(DOC_WARN / 21));
+    const input = "§ 1. Long\n" + body;
+    const ds = draftingChecks(parse(input, { title: "1" })).filter((d) => d.code === "large-document");
+    expect(ds).toHaveLength(1);
+    expect(ds[0].severity).toBe("warning");
+    expect(ds[0].span).toEqual([0, 9]);
+    expect(run(["§ 1. Short", "Text."]).ds.map((d) => d.code)).not.toContain("large-document");
+  });
+
   it("reports nothing on a well-formed section", () => {
     const { ds } = run([
       "§ 7. Definitions",

@@ -159,6 +159,9 @@ The whole of Title 42 in one document crashes the Chromium renderer with an
 there is about 1.5 times its time here. Parse time per keystroke grows with the
 size of the document even when one section is parsed again (`sectionCuts`,
 piece keys and the shift of later pieces in `src/core/incremental.ts`).
+The editor refuses to open, paste or type a text longer than 10,000,000
+characters (`DOC_MAX` in `src/core/drafting.ts`) and says so in the open box's
+status line. The editor is meant for one section or one chapter at a time.
 
 ## The text check
 
@@ -197,6 +200,7 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A note `{topic}` OLRC does not use | Note | — |
 | A note with a heading and no text (a heading over notes of its own topic aside) | Note | — |
 | A source credit typed after the notes, with none before them | Warning | — |
+| A document longer than 2,000,000 characters (`DOC_WARN`) | Warning | — |
 
 A reference followed by `of section`, `of title`, `of such` and similar words is
 to another provision and is not checked; references and quotation marks in the

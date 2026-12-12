@@ -20,7 +20,7 @@ import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView as PMView } from "prosemirror-view";
 import { validateXML } from "xmllint-wasm";
 import { COMMANDS, type CommandName, runCommand } from "../core/commands.js";
-import { type DraftingDiagnostic, draftingChecks } from "../core/drafting.js";
+import { DOC_MAX, type DraftingDiagnostic, draftingChecks } from "../core/drafting.js";
 import { IncrementalParser } from "../core/incremental.js";
 import { compile } from "../core/index.js";
 import type { ParseResult } from "../core/parse.js";
@@ -161,6 +161,14 @@ const cm = new CMView({
       { key: "Mod-s", run: () => (saveHandlers() ? (void emitSave(), true) : false) },
     ])),
     basicSetup,
+    CMState.transactionFilter.of((tr) => {
+      if (!tr.docChanged || tr.newDoc.length <= DOC_MAX || tr.newDoc.length <= tr.startState.doc.length) return tr;
+      queueMicrotask(() => {
+        openStatus.textContent = tooLong(tr.newDoc.length);
+        say(openStatus.textContent);
+      });
+      return [];
+    }),
     editable.of([CMView.editable.of(!readOnly), CMState.readOnly.of(readOnly)]),
     lintGutter(),
     CMView.lineWrapping,
@@ -615,8 +623,16 @@ async function suggest() {
 /** Counts loads: an open that resolves after a later load has started is dropped. */
 let loads = 0;
 
+const tooLong = (n: number) =>
+  `${n.toLocaleString("en-US")} characters is more than the editor holds (${DOC_MAX.toLocaleString("en-US")}). Open a chapter or a section instead.`;
+
 function load(text: string, status: string, title?: string) {
   loads++;
+  if (text.length > DOC_MAX) {
+    openStatus.textContent = tooLong(text.length);
+    say(openStatus.textContent);
+    return;
+  }
   if (title) {
     openTitleNum = title;
     $<HTMLInputElement>("title").value = title;
