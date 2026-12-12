@@ -35,7 +35,9 @@ export type TokenKind =
   | "continuation" // one or more ^ and the space after them
   | "italic" // the * that open and close italics
   | "footnote" // the [^ and ] around a footnote or footnote reference
-  | "escape"; // the backslash before an escaped * [ ] or \
+  | "escape" // the backslash before an escaped * [ ] { } or \
+  | "quote" // the { and } around quoted content
+  | "note"; // the ## or ### that opens a note, and the {topic} after it
 
 export interface Token {
   kind: TokenKind;

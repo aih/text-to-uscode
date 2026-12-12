@@ -212,6 +212,20 @@ ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.
 ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
 
 {
+  // Notes after the source credit.
+  await page.fill("#open-section", "Sample: a definitions section");
+  await page.click("#open-form button");
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("§ 7. Definitions"));
+  await page.evaluate(() => {
+    const cm = window.__editor.cm;
+    cm.dispatch({ changes: { from: cm.state.doc.length, insert: "\n## Editorial Notes\n### Amendments\n2019—Pub. L. 116–9 substituted {“parish”} for {“county”}." } });
+  });
+  const n = await state();
+  ok(n.ok && /<notes type="uscNote"><note topic="editorialNote" role="crossHeading">/.test(n.xml) && n.xml.includes("<quotedContent>“parish”</quotedContent>"), "note lines become notes with topics and quoted content");
+  ok((await page.textContent(".uslm-note.is-crossHeading .uslm-heading")) === "Editorial Notes" && (await page.locator(".uslm-note .uslm-p").count()) === 1, "the notes show in the As printed view");
+}
+
+{
   // A newer build: version.json names another commit.
   ok((await page.title()) === "USLM Editor" && (await page.textContent("h1")) === "USLM Editor", "the page is titled USLM Editor");
   ok(await page.locator("#update").isHidden(), "no update notice while the deployed build is this one");

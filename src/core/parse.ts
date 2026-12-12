@@ -11,6 +11,10 @@
  *   ^ Text                           a continuation of the provision one level above
  *                                    the innermost open one (`^^` two levels, …)
  *   (Pub. L. 1–2, 1 Stat. 3.)        the section's source credit
+ *   ## Editorial Notes               a cross heading among the section's notes
+ *   ### Amendments                   a note; `### {topic} Heading` names its topic
+ *                                    (see `notes.ts`). Every later line up to the
+ *                                    next note or section is a paragraph of the note
  *   anything else                    a further body line of the innermost provision
  *
  * Body lines before a provision's first child are its chapeau, otherwise its
@@ -23,6 +27,7 @@
 import { type Level, isLevel } from "./designators.js";
 import { type Rule, type StackEntry, placeForced, resolve } from "./resolver.js";
 import { type FootnoteTable, leadingFootnotes, linkFootnotes, newFootnoteTable, parseInline } from "./inline.js";
+import { NOTE_LINE_RE, topicFor } from "./notes.js";
 import { type Diagnostic, type Span, type Token, type XElement, type XNode, el, txt } from "./tree.js";
 
 /** One typed line of body text, as text nodes and inline elements. */
@@ -100,6 +105,9 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   let stack: Frame[] = [];
   let credit: { element: XElement; lines: Line[] } | null = null;
   let footnotes: FootnoteTable = newFootnoteTable();
+  /** The section's `notes` element once a note line has opened it, and the open note. */
+  let notes: XElement | null = null;
+  let note: XElement | null = null;
   const inline = (text: string, at: number): Line => parseInline(text, at, tokens, footnotes);
 
   const block = (name: string, lines: Line[]): XElement =>
@@ -138,6 +146,8 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     popTo(0);
     if (stack.length) close(stack[0]);
     finishCredit();
+    notes = null;
+    note = null;
     if (stack.length) {
       // Footnote ids are xs:ID: unique in a document, so they name the section.
       const num = stack[0].element.children[0];
@@ -226,6 +236,40 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
         if (st) section.attrs.status = st[1].toLowerCase();
       }
       openSection(section, value);
+      continue;
+    }
+
+    // Note line.
+    const nm = NOTE_LINE_RE.exec(text);
+    if (nm) {
+      ensureSection(span);
+      if (!notes) {
+        if (!credit) {
+          popTo(0);
+          close(stack[0]);
+          stack[0].hasChildren = true;
+        }
+        finishCredit();
+        notes = el("notes", { type: "uscNote" });
+        stack[0].element.children.push(notes);
+      }
+      const cross = nm[1] === "##";
+      const markEnd = nm[1].length + nm[2].length;
+      tokens.push({ kind: "note", span: [pos, pos + markEnd] });
+      let headingAt = markEnd;
+      if (nm[3] !== undefined) {
+        tokens.push({ kind: "note", span: [pos + markEnd, pos + nm[0].length] });
+        headingAt = nm[0].length;
+      }
+      const heading = text.slice(headingAt);
+      const topic = nm[3] ?? topicFor(heading, cross);
+      note = el("note", cross ? { topic, role: "crossHeading" } : { topic });
+      if (heading.length) note.children.push(el("heading", {}, inline(heading, pos + headingAt)));
+      notes.children.push(note);
+      continue;
+    }
+    if (note) {
+      note.children.push(el("p", {}, inline(text, pos)));
       continue;
     }
 

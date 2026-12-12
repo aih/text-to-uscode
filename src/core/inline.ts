@@ -6,9 +6,12 @@
  *   [^1]              a footnote reference: <ref class="footnoteRef" idref="…">1</ref>
  *   [^1 Note text.]   a footnote: <footnote id="…"><num><sup>1</sup></num> Note text.</footnote>;
  *                     the white space after the label (OLRC writes U+202F) is part of the note's text
- *   \*  \[  \]  \\    the character itself; the backslash is a token
+ *   {“quoted”}        <quotedContent>“quoted”</quotedContent>: a `{` before an opening
+ *                     double quotation mark opens, the next `}` after a closing one closes
+ *   \*  \[  \]  \{  \}  \\
+ *                     the character itself; the backslash is a token
  *
- * The `*`, `[^` and `]` of these forms and the backslash of an escape are markup
+ * The `*`, `[^`, `]`, `{` and `}` of these forms and the backslash of an escape are markup
  * tokens. Everything else is text. A footnote reference takes the `id` of the
  * footnote with the same label that comes before it in the section, or else the
  * first one after it (`linkFootnotes`).
@@ -23,12 +26,13 @@ export interface FootnoteTable {
 
 export const newFootnoteTable = (): FootnoteTable => ({ refs: [], notes: [] });
 
-const ESCAPABLE = "*[]\\";
+const ESCAPABLE = "*[]{}\\";
 const LABEL_RE = /^\[\^([A-Za-z0-9]+)(\]|\s)/;
 
 interface Options {
   footnotes: boolean;
   italic: boolean;
+  quotes?: boolean;
 }
 
 /**
@@ -40,7 +44,7 @@ export function parseInline(
   base: number,
   tokens: Token[],
   table: FootnoteTable,
-  options: Options = { footnotes: true, italic: true },
+  options: Options = { footnotes: true, italic: true, quotes: true },
 ): XNode[] {
   const nodes: XNode[] = [];
   // Text between markup, as input ranges; an escape adds a range to the same text node.
@@ -91,7 +95,7 @@ export function parseInline(
           flush();
           token("footnote", i, i + 2);
           const bodyStart = labelAt + label.length;
-          const body = parseInline(text.slice(bodyStart, close), base + bodyStart, tokens, table, { footnotes: false, italic: options.italic });
+          const body = parseInline(text.slice(bodyStart, close), base + bodyStart, tokens, table, { ...options, footnotes: false });
           const note = el("footnote", {}, [
             el("num", {}, [el("sup", {}, [txt(label, [base + labelAt, base + labelAt + label.length])])]),
             ...body,
@@ -104,12 +108,24 @@ export function parseInline(
         }
       }
     }
+    if (c === "{" && options.quotes !== false && text[i + 1] === "\u201c") {
+      const close = closingQuote(text, i + 2);
+      if (close >= 0) {
+        flush();
+        token("quote", i, i + 1);
+        const inner = parseInline(text.slice(i + 1, close), base + i + 1, tokens, table, { ...options, quotes: false });
+        nodes.push(el("quotedContent", {}, inner));
+        token("quote", close, close + 1);
+        i = close + 1;
+        continue;
+      }
+    }
     if (c === "*" && options.italic && i + 1 < text.length && !/\s/.test(text[i + 1])) {
       const close = closingStar(text, i + 1);
       if (close > i + 1) {
         flush();
         token("italic", i, i + 1);
-        const inner = parseInline(text.slice(i + 1, close), base + i + 1, tokens, table, { footnotes: options.footnotes, italic: false });
+        const inner = parseInline(text.slice(i + 1, close), base + i + 1, tokens, table, { ...options, italic: false });
         nodes.push(el("i", {}, inner));
         token("italic", close, close + 1);
         i = close + 1;
@@ -134,6 +150,16 @@ function closingBracket(text: string, from: number): number {
       if (depth === 0) return i;
       depth--;
     }
+  }
+  return -1;
+}
+
+/** Index of the `}` that closes quoted content: the first unescaped one right after a `”`; -1 if none. */
+function closingQuote(text: string, from: number): number {
+  for (let i = from; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\" && i + 1 < text.length && ESCAPABLE.includes(text[i + 1])) i++;
+    else if (c === "}" && text[i - 1] === "\u201d") return i;
   }
   return -1;
 }
@@ -184,6 +210,8 @@ export function escapeInline(s: string, inFootnote = false): string {
     else if (c === "*" && (i === 0 || i === s.length - 1 || !/\s/.test(s[i - 1]) || !/\s/.test(next))) out += "\\*";
     else if (c === "[" && (inFootnote || next === "^" || next === undefined)) out += "\\[";
     else if (c === "]" && inFootnote) out += "\\]";
+    else if (c === "{" && (next === "\u201c" || next === undefined)) out += "\\{";
+    else if (c === "}" && (i === 0 || s[i - 1] === "\u201d")) out += "\\}";
     else out += c;
   }
   return out;

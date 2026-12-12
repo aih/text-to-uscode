@@ -29,6 +29,11 @@ describe("USLM 2.1.0 schema", () => {
       "(2) “person” has the meaning given in section 1.",
       "(b) Repeal.—Section 8 is repealed.",
       "(Pub. L. 118–1, § 2, Jan. 1, 2024, 137 Stat. 1.)",
+      "## Editorial Notes",
+      "### Amendments",
+      "2024—Pub. L. 118–2 substituted {“agency”} for {“office”}.",
+      "### {codification}",
+      "Text of a note with no heading.",
     ].join("\n");
     const out = compile(input, { title: "1" });
     expect(out.check.ok).toBe(true);

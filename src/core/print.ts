@@ -12,6 +12,7 @@
 
 import { type Level, isLevel } from "./designators.js";
 import { escapeInline, leadingFootnotes } from "./inline.js";
+import { NOTE_LINE_RE, topicFor } from "./notes.js";
 import { HEADING_MAX, STATUS_RE } from "./parse.js";
 import { type StackEntry, placeForced, resolve } from "./resolver.js";
 
@@ -19,7 +20,7 @@ export interface PrintResult {
   text: string;
   /** Element names or forms printed lossily. Empty when the print is exact. */
   unsupported: string[];
-  /** Elements left out on purpose (`notes`). */
+  /** Elements left out on purpose. Empty: notes are printed since stage 5. */
   excluded: string[];
 }
 
@@ -61,7 +62,7 @@ export function printSection(section: Element): PrintResult {
    * references, `[^1 text]` footnotes, escapes. Inside a heading `inline`
    * elements are written as their content. Other elements are flattened and recorded.
    */
-  const inl = (e: Element, ctx: { footnote?: boolean; italic?: boolean; heading?: boolean } = {}): string => {
+  const inl = (e: Element, ctx: { footnote?: boolean; italic?: boolean; heading?: boolean; quote?: boolean } = {}): string => {
     let s = "";
     for (let c = e.firstChild; c; c = c.nextSibling) {
       if (c.nodeType === 3 || c.nodeType === 4) {
@@ -101,6 +102,13 @@ export function printSection(section: Element): PrintResult {
         body = inl(rest as unknown as Element, { ...ctx, footnote: true });
         if (!/^[A-Za-z0-9]+$/.test(label) || num.firstChild !== sup[0] || !/^\s/.test(body)) unsupported.add("footnote-form");
         s += `[^${label}${body}]`;
+      } else if (name === "quotedContent" && !ctx.quote && k.attributes.length === 0) {
+        const inner = inl(k, { ...ctx, quote: true });
+        const raw = k.textContent ?? "";
+        if (!raw.startsWith("\u201c") || !raw.endsWith("\u201d") || !inner.startsWith("\u201c")) unsupported.add("quote-form");
+        // The parser closes at the first `}` after a `”`; one inside would close early.
+        if (/\u201d\}/.test(inner.slice(0, -1))) unsupported.add("quote-form");
+        s += "{" + inner + "}";
       } else if (name === "inline" && ctx.heading) {
         s += inl(k, ctx);
       } else {
@@ -120,6 +128,61 @@ export function printSection(section: Element): PrintResult {
         unsupported.add("line-looks-like-markup");
       }
       if (CREDIT_RE.test(line) && CREDIT_HINT_RE.test(line)) unsupported.add("line-looks-like-credit");
+    }
+  };
+
+  /** A paragraph of a note: only a section line or a note line would be read otherwise. */
+  const checkNoteLine = (line: string) => {
+    if (line.length === 0) unsupported.add("empty-line");
+    if (/[\r\n]/.test(line)) unsupported.add("newline-in-text");
+    if (/^[ \t]/.test(line)) unsupported.add("leading-space");
+    if (SECTION_LINE.test(line) || NOTE_LINE_RE.test(line)) unsupported.add("line-looks-like-markup");
+  };
+
+  const printNotes = (notes: Element) => {
+    if (notes.getAttribute("type") !== "uscNote" || Array.from(notes.attributes).some((a) => !["type", "id", "style", "class"].includes(a.name) && !a.name.startsWith("xmlns"))) {
+      unsupported.add("notes-form");
+    }
+    for (let c = notes.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3 && /\S/.test((c as Text).data)) unsupported.add("notes-text");
+    }
+    if (elementChildren(notes).length === 0) unsupported.add("notes-empty");
+    for (const note of elementChildren(notes)) {
+      if (local(note) !== "note") {
+        unsupported.add(local(note));
+        continue;
+      }
+      const role = note.getAttribute("role");
+      const cross = role === "crossHeading";
+      if (role !== null && !cross) unsupported.add("note-role");
+      if (Array.from(note.attributes).some((a) => !["topic", "role", "id", "style", "class"].includes(a.name) && !a.name.startsWith("xmlns"))) {
+        unsupported.add("note-form");
+      }
+      const topic = note.getAttribute("topic");
+      if (!topic || !/^[A-Za-z]+$/.test(topic)) unsupported.add("note-topic");
+      for (let c = note.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3 && /\S/.test((c as Text).data)) unsupported.add("note-text");
+      }
+      const kids = elementChildren(note);
+      const headingEl = kids[0] && local(kids[0]) === "heading" ? kids[0] : null;
+      let heading = headingEl ? inl(headingEl, { heading: true }) : "";
+      if (headingEl && heading.length === 0) unsupported.add("note-heading-form");
+      if (/^\{[A-Za-z]+\}( |$)/.test(heading)) heading = "\\" + heading;
+      if (/[\r\n]/.test(heading)) unsupported.add("newline-in-text");
+      const named = topic && (!headingEl || topicFor(heading, cross) !== topic) ? `{${topic}}` : "";
+      const mark = cross ? "##" : "###";
+      lines.push([mark, named, heading].filter((x) => x).join(" ") || mark);
+      if (!named && !headingEl) unsupported.add("note-topic");
+      for (const k of kids) {
+        if (k === headingEl) continue;
+        if (local(k) !== "p" || k.attributes.length > Array.from(k.attributes).filter((a) => ["id", "style", "class"].includes(a.name)).length) {
+          unsupported.add(local(k) === "p" ? "p-form" : local(k));
+          continue;
+        }
+        const t = inl(k);
+        checkNoteLine(t);
+        lines.push(t);
+      }
     }
   };
 
@@ -254,9 +317,11 @@ export function printSection(section: Element): PrintResult {
   const derived = headingEl ? STATUS_RE.exec(flat(headingEl))?.[1].toLowerCase() : undefined;
   if ((section.getAttribute("status") || undefined) !== derived) unsupported.add("status-form");
   let first = numText;
+  let afterNotes = false;
   for (const c of elementChildren(section)) {
     const name = local(c);
     if (name === "num") continue;
+    if (afterNotes) unsupported.add(name === "notes" ? "notes-twice" : "after-notes");
     if (name === "heading") {
       first += inl(c);
       continue;
@@ -279,7 +344,8 @@ export function printSection(section: Element): PrintResult {
       if (!(CREDIT_RE.test(t) && CREDIT_HINT_RE.test(t))) unsupported.add("credit-form");
       lines.push(t);
     } else if (name === "notes") {
-      excluded.add("notes");
+      printNotes(c);
+      afterNotes = true;
     } else {
       unsupported.add(name);
     }

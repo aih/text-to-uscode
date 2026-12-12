@@ -22,11 +22,11 @@ export function codeSections(doc: Document): Element[] {
 const DROP_ATTRS = new Set(["id", "idref", "style", "class", "xmlns"]);
 
 /**
- * A section as a canonical string: `notes` removed; `id`, `idref`, `style` and
+ * A section as a canonical string: `id`, `idref`, `style` and
  * `class` removed (a footnote reference and its footnote pair up by position);
  * `inline` elements inside a heading replaced by their content, since OLRC marks
  * small-capital runs with them in more than one arrangement; attributes sorted;
- * whitespace-only text directly under the section removed. Text is otherwise
+ * whitespace-only text directly under the section, `notes` or a `note` removed. Text is otherwise
  * compared exactly.
  */
 export function canonical(section: Element): string {
@@ -39,7 +39,6 @@ export function canonical(section: Element): string {
     if (n.nodeType !== 1) return "";
     const e = n as Element;
     const name = e.localName;
-    if (name === "notes") return "";
     if (name === "inline" && inHeading) {
       let inner = "";
       for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, false, true);
@@ -51,7 +50,7 @@ export function canonical(section: Element): string {
       .sort()
       .join(" ");
     let inner = "";
-    for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, name === "section", inHeading || name === "heading");
+    for (let c = e.firstChild; c; c = c.nextSibling) inner += walk(c, name === "section" || name === "notes" || name === "note", inHeading || name === "heading");
     return `<${name}${attrs ? " " + attrs : ""}>${inner}</${name}>`;
   };
   return walk(section, false);
