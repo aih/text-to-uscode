@@ -14,6 +14,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: python3 -m unittest discover -s checker -v
+      - run: npm run certificates -- - fixtures --no-source | python3 checker/certcheck.py -
       - run: sudo apt-get update && sudo apt-get install -y libxml2-utils
       - run: npm run validate:native
       - run: npm run sections -- fixtures/usc01.xml
@@ -43,5 +45,14 @@ jobs:
           key: olrc-${{ steps.release.outputs.label }}
       - run: bash scripts/fetch-release.sh data/release
       - run: npm run topics -- --out note-topics.json data/release/xml fixtures
+      # Every section of the release printed, parsed back and its certificate
+      # checked by the second checker.
+      - if: always()
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: |
+          set -o pipefail
+          npm run --silent certificates -- - $(find data/release/xml -iname 'usc*.xml' | sort) --no-source \
+            | python3 checker/certcheck.py - --out certificates.json
       - if: always()
         run: cat note-topics.json || true

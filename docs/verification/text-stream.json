@@ -1,0 +1,35 @@
+[
+  {
+    "file": "usc01.jsonl",
+    "sections": 39,
+    "printable": 35,
+    "stream": 0,
+    "streamWords": 35,
+    "wholeWords": 19,
+    "wholeGlyphs": 35,
+    "inPartGlyphs": 3,
+    "wholeGlyphsDiffer": []
+  },
+  {
+    "file": "usc16.jsonl",
+    "sections": 5028,
+    "printable": 4656,
+    "stream": 0,
+    "streamWords": 4656,
+    "wholeWords": 1346,
+    "wholeGlyphs": 4656,
+    "inPartGlyphs": 271,
+    "wholeGlyphsDiffer": []
+  },
+  {
+    "file": "usc49.jsonl",
+    "sections": 1350,
+    "printable": 1071,
+    "stream": 9,
+    "streamWords": 1071,
+    "wholeWords": 53,
+    "wholeGlyphs": 1071,
+    "inPartGlyphs": 240,
+    "wholeGlyphsDiffer": []
+  }
+]

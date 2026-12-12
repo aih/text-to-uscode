@@ -174,6 +174,42 @@ the input over its range, that the ranges are in order without overlap, and that
 the ranges and tokens together cover the input exactly once. If it passes, the
 XML's text is the input with the tokens removed.
 
+## The second checker
+
+`checker/certcheck.py` checks the same certificate under the same rules, in
+Python with the standard library only: expat reads the XML, and offsets are
+compared as UTF-16 code units. It shares no code with the editor.
+`scripts/certificates.ts` prints each code section of a title file to typed
+text, parses it back and writes one JSON line per section with the typed text,
+the XML, the certificate and the source section:
+
+```
+npm run certificates -- OUTDIR FILE.xml|DIR …
+python3 checker/certcheck.py OUTDIR/*.jsonl --out docs/verification/certificates.json
+python3 checker/textstream.py OUTDIR/*.jsonl --out docs/verification/text-stream.json
+npm run --silent certificates -- - DIR --no-source | python3 checker/certcheck.py -
+```
+
+`checker/textstream.py` compares the source section with the editor's output.
+Its text stream is uscode-redesign's (ADR-0101): every text node outside
+`sourceCredit`, `notes`, `meta`, `toc`, `docNumber` and `docPublicationName`.
+On the samples:
+
+| File | Certificates | Pass | Printable sections | Text stream, word for word | All text, whitespace aside |
+| --- | --- | --- | --- | --- | --- |
+| usc01 (USLM 2) | 39 | 39 | 35 | 35 | 35 |
+| usc16 (USLM 2) | 5,028 | 5,028 | 4,656 | 4,656 | 4,656 |
+| usc49 (USLM 2) | 1,350 | 1,350 | 1,071 | 1,071 | 1,071 |
+| usc16 (USLM 1) | 5,095 | 5,095 | — | — | — |
+
+The editor drops the whitespace-only text nodes between block elements of the
+source, so the whole text matches with whitespace removed and the text stream
+matches with each run of whitespace read as one space. Of the sections printed
+in part, 3, 271 and 240 also keep their whole text. CI runs
+`python3 -m unittest discover -s checker` and the second checker over
+`fixtures/` on every push, and over every section of OLRC's current release in
+the `topics` job.
+
 ## Drafting checks
 
 `src/core/drafting.ts` runs on every parse. The checks change neither the tree
