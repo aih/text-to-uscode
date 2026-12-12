@@ -1,0 +1,221 @@
+/**
+ * The prototype page: typed source on the left (CodeMirror), the WYSIWYG view in
+ * the middle (ProseMirror), the XML on the right, and the two checks underneath.
+ *
+ * The CodeMirror document is the document of record. Every change, from either
+ * view, is a change to it; each change reparses the whole text and rebuilds the
+ * WYSIWYG view and the XML from the new tree.
+ */
+
+import { isolateHistory, redo, undo } from "@codemirror/commands";
+import { EditorView as CMView, basicSetup } from "codemirror";
+import { keymap } from "prosemirror-keymap";
+import { EditorState, TextSelection } from "prosemirror-state";
+import { EditorView as PMView } from "prosemirror-view";
+import { validateXML } from "xmllint-wasm";
+import { type Compiled, compile } from "../core/index.js";
+import { printSection } from "../core/print.js";
+import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
+import { serializeDocument } from "../core/serialize.js";
+import { codeSections, parseXml } from "../core/xml.js";
+import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
+import { fromSource, toDoc, toSource } from "./pm.js";
+import usc01 from "../../fixtures/usc01.xml?raw";
+import "./style.css";
+
+const schemaRaw = import.meta.glob("../../schema/uslm-2.1.0/*.xsd", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const schemaFiles: Record<string, string> = {};
+for (const f of SCHEMA_FILES) schemaFiles[f] = schemaRaw[`../../schema/uslm-2.1.0/${f}`];
+
+const SAMPLE = [
+  "§ 7. Definitions",
+  "In this section—",
+  "(a) In general.—The term—",
+  "(1) “agency” means—",
+  "(A) an Executive agency; and",
+  "(B) a military department,",
+  "^ and includes any office thereof; and",
+  "(2) “person” has the meaning given in section 1.",
+  "(b) Exception.—This section does not apply to—",
+  "(1) the Congress;",
+  "(2) the courts of the United States; or",
+  "(3) the governments of the territories.",
+  "(Pub. L. 118–1, § 2, Jan. 1, 2024, 137 Stat. 1.)",
+].join("\n");
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// Examples: every code section of usc01.xml, printed to typed text.
+const examples = new Map<string, string>([["Sample: a definitions section", SAMPLE]]);
+for (const s of codeSections(parseXml(usc01))) {
+  const p = printSection(s);
+  const id = s.getAttribute("identifier") ?? "";
+  examples.set(`1 U.S.C. ${id.split("/s").pop()}${p.unsupported.length ? " (partial: " + p.unsupported.join(", ") + ")" : ""}`, p.text);
+}
+const picker = $<HTMLSelectElement>("example");
+for (const k of examples.keys()) picker.add(new Option(k, k));
+
+let current: Compiled;
+let pendingCursor: number | null = null;
+/**
+ * A source offset with no text of its own (an empty line just made with Enter) is
+ * shown at the start of the next textblock. While the selection stays there, edits
+ * go to the remembered offset instead of that textblock's.
+ */
+let virtualCursor: { pos: number; src: number } | null = null;
+const srcOf = (doc: Parameters<typeof toSource>[0], pos: number) =>
+  virtualCursor && pos === virtualCursor.pos ? virtualCursor.src : toSource(doc, pos);
+let validationTimer: ReturnType<typeof setTimeout> | undefined;
+let validationRun = 0;
+
+const cm = new CMView({
+  doc: SAMPLE,
+  parent: $("source"),
+  extensions: [
+    basicSetup,
+    CMView.lineWrapping,
+    CMView.updateListener.of((u) => {
+      if (u.docChanged) render();
+    }),
+  ],
+});
+
+/** Apply an edit made in the WYSIWYG view to the source. Structural edits are their own undo step. */
+function applySourceEdit(e: SourceEdit, structural = false) {
+  pendingCursor = e.from + e.insert.length;
+  cm.dispatch({
+    changes: { from: e.from, to: e.to, insert: e.insert },
+    selection: { anchor: pendingCursor },
+    userEvent: structural ? "input.structure" : "input.type",
+    annotations: structural ? isolateHistory.of("full") : [],
+  });
+}
+
+const pmKeys = keymap({
+  Enter: (state) => {
+    const e = enterEdit(state, srcOf);
+    if (e) applySourceEdit(e, true);
+    return true;
+  },
+  Backspace: (state) => {
+    const e = edgeDelete(state, false, cm.state.doc.toString(), srcOf);
+    if (e) {
+      applySourceEdit(e, true);
+      return true;
+    }
+    return false;
+  },
+  Delete: (state) => {
+    const e = edgeDelete(state, true, cm.state.doc.toString(), srcOf);
+    if (e) {
+      applySourceEdit(e, true);
+      return true;
+    }
+    return false;
+  },
+  "Mod-z": () => undo(cm),
+  "Mod-y": () => redo(cm),
+  "Shift-Mod-z": () => redo(cm),
+});
+
+const pm = new PMView($("wysiwyg"), {
+  state: EditorState.create({ doc: toDoc([], []), plugins: [pmKeys] }),
+  dispatchTransaction(tr) {
+    if (!tr.docChanged) {
+      if (virtualCursor && tr.selectionSet && tr.selection.from !== virtualCursor.pos) virtualCursor = null;
+      pm.updateState(pm.state.apply(tr));
+      return;
+    }
+    const edit = editFromTransaction(pm.state.doc, tr, srcOf);
+    if (edit) applySourceEdit(edit);
+    else flash("That change cannot be expressed as an edit to the text; make it in the source pane.");
+  },
+});
+
+function render() {
+  const text = cm.state.doc.toString();
+  const title = $<HTMLInputElement>("title").value.trim() || "0";
+  current = compile(text, { title });
+
+  const doc = toDoc(current.parse.sections, current.parse.provisions);
+  const cursor = pendingCursor ?? cm.state.selection.main.head;
+  pendingCursor = null;
+  const found = fromSource(doc, cursor);
+  const pos = Math.min(found.pos, doc.content.size);
+  virtualCursor = found.exact ? null : { pos, src: cursor };
+  let selection;
+  try {
+    selection = TextSelection.create(doc, pos);
+  } catch {
+    selection = undefined;
+  }
+  pm.updateState(EditorState.create({ doc, plugins: [pmKeys], selection }));
+
+  $("xml").textContent = current.xml;
+
+  const c = current.check;
+  const badge = $("check");
+  badge.className = "badge " + (c.ok ? "ok" : "bad");
+  badge.textContent = c.ok
+    ? `Text check passed: ${c.textNodes} text nodes, ${current.parse.tokens.length} markup tokens`
+    : `Text check failed: ${c.failure?.reason}`;
+
+  const list = $("diagnostics");
+  list.replaceChildren();
+  for (const d of current.parse.diagnostics) {
+    const li = document.createElement("li");
+    li.className = d.severity;
+    const line = text.slice(0, d.span[0]).split(/\r\n|\n|\r/).length;
+    li.textContent = `Line ${line}: ${d.message}`;
+    li.onclick = () => {
+      cm.dispatch({ selection: { anchor: d.span[0] }, scrollIntoView: true });
+      cm.focus();
+    };
+    list.append(li);
+  }
+  scheduleValidation(title);
+}
+
+function scheduleValidation(title: string) {
+  const schemaBadge = $("schema");
+  schemaBadge.className = "badge pending";
+  schemaBadge.textContent = "Schema check: waiting";
+  clearTimeout(validationTimer);
+  const run = ++validationRun;
+  const sections = current.parse.sections;
+  validationTimer = setTimeout(async () => {
+    schemaBadge.textContent = "Schema check: running (USLM 2.1.0)";
+    try {
+      const r = await validateWith(validateXML as never, schemaFiles, serializeDocument(sections, title));
+      if (run !== validationRun) return;
+      schemaBadge.className = "badge " + (r.valid ? "ok" : "bad");
+      schemaBadge.textContent = r.valid
+        ? "Schema check passed: USLM 2.1.0"
+        : `Schema check failed: ${r.errors[0]?.message.replace(/^.*?error : /, "") ?? "invalid"}`;
+      schemaBadge.title = r.errors.map((e) => e.message).join("\n");
+    } catch (e) {
+      if (run !== validationRun) return;
+      schemaBadge.className = "badge bad";
+      schemaBadge.textContent = `Schema check could not run: ${(e as Error).message}`;
+    }
+  }, 900);
+}
+
+function flash(message: string) {
+  const f = $("flash");
+  f.textContent = message;
+  f.hidden = false;
+  setTimeout(() => (f.hidden = true), 3000);
+}
+
+picker.onchange = () => {
+  const text = examples.get(picker.value) ?? "";
+  if (picker.value.startsWith("1 U.S.C.")) $<HTMLInputElement>("title").value = "1";
+  cm.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: text } });
+};
+$<HTMLInputElement>("title").oninput = render;
+
+render();
+
+// For the browser tests.
+Object.assign(window, { __editor: { cm, pm, get current() { return current; } } });

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text to USLM: prototype</title>
+  </head>
+  <body>
+    <header>
+      <h1>Text to USLM 2</h1>
+      <label>Example <select id="example"></select></label>
+      <label>Title <input id="title" value="1" size="4" /></label>
+    </header>
+    <main>
+      <section class="pane">
+        <h2>Typed text</h2>
+        <div id="source"></div>
+      </section>
+      <section class="pane">
+        <h2>As printed (editable)</h2>
+        <div id="wysiwyg" class="uslm"></div>
+      </section>
+      <section class="pane">
+        <h2>USLM XML</h2>
+        <pre id="xml"></pre>
+      </section>
+    </main>
+    <footer>
+      <span id="check" class="badge"></span>
+      <span id="schema" class="badge"></span>
+      <div id="flash" hidden></div>
+      <ul id="diagnostics"></ul>
+    </footer>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

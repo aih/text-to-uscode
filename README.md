@@ -1,0 +1,111 @@
+# text-to-uscode
+
+A browser editor that turns typed statutory text into USLM 2 XML, with a check
+on every keystroke that the XML holds exactly the text that was typed. This is
+the stage 1 prototype of the plan in
+[In-browser USLM 2 parsing editor: research and plan](https://claude.ai/artifact/REtrBd2k3p3RA3q8XFw23M).
+
+![The prototype page](docs/screenshot.png)
+
+## The page
+
+`npm install && npm run dev`, then open the address Vite prints.
+
+- **Typed text** (CodeMirror) is the document of record. The syntax is in
+  [docs/surface-syntax.md](docs/surface-syntax.md).
+- **As printed** (ProseMirror) shows the parsed USLM laid out as the Code prints
+  it, and is editable. Typing, deleting and pasting inside a line become the same
+  edit to the typed text. Enter inserts a line break in the typed text, and
+  Backspace or Delete at the edge of a line removes the character beside it in
+  the typed text. The view is rebuilt from a fresh parse after each edit. A
+  designator with more than one reading is underlined; its tooltip lists the
+  readings.
+- **USLM XML** is the parser's output.
+- The **text check** badge reports the check below. The **schema check** badge
+  reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
+  (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
+  seconds, most of it compiling the schema.
+- The **Example** menu loads the sample section or any of the 39 sections of
+  Title 1 (`fixtures/usc01.xml`, OLRC's USLM 2.0.12 sample), printed to typed text.
+
+## The text check
+
+`src/core/check.ts`. The parser returns, with the XML, the input range of every
+text node and the list of markup tokens (line breaks, indentation, `{level}`
+overrides, `^` continuation markers). The check reads the XML back with
+`@xmldom/xmldom` and confirms that every text node holds only characters XML 1.0
+allows, that there are as many text nodes as ranges, that each text node equals
+the input over its range, that the ranges are in order without overlap, and that
+the ranges and tokens together cover the input exactly once. If it passes, the
+XML's text is the input with the tokens removed.
+
+## Results
+
+| Set | Sections | Printable | Round-trip | Check failures |
+| --- | --- | --- | --- | --- |
+| `usc01.xml` | 39 | 29 | 29 | 0 |
+| `usc16.xml` | 5,028 | 3,622 | 3,623 | 0 |
+| `usc49.xml` | 1,350 | 854 | 854 | 0 |
+
+A section is printable when the printer can write it without flattening an
+element the syntax does not cover yet. Round-trip means the section, printed and
+parsed again, equals OLRC's XML after removing `notes`, `id`, `style` and `class`
+and whitespace between the section's children. Every printable section
+round-trips. One `usc16.xml` section round-trips that the printer flags.
+Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
+they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
+
+## Commands
+
+```
+npm run dev                 the page on Vite's dev server
+npm test                    vitest: resolver, parser, check, properties, corpus, schema
+npm run typecheck
+npm run build && npm run preview &   npm run e2e    browser checks with Playwright
+npm run corpus -- FILE [--title N] [--out FILE]     round-trip report for a USLM 2 file
+npm run validate:native     the rebuilt usc01.xml sections against the full schema with system xmllint
+USLM2_SAMPLES=DIR npm test  also runs the usc16.xml and usc49.xml round trips
+```
+
+## Tests
+
+- `tests/resolver.test.ts`: designator forms and the level readings, including
+  `(i)` after `(h)`, after `(A)` and after `(h)(1)`.
+- `tests/parse.test.ts`: each line form, identifiers, `@status`, diagnostics,
+  CRLF and indentation.
+- `tests/check.test.ts`: the check rejects an added, dropped, changed or moved
+  character, an extra text node, uncovered input, an overlapping token and XML
+  that is not well formed.
+- `tests/properties.test.ts`: fast-check. The check passes on 3,000 generated
+  inputs built from markup fragments, Unicode and binary strings; inputs with
+  characters XML cannot carry are reported instead. On 1,500 generated
+  sections, printing and parsing again gives the same tree wherever the print is
+  exact.
+- `tests/corpus.test.ts`: the `usc01.xml` round trip; `usc16.xml` and
+  `usc49.xml` when `USLM2_SAMPLES` is set.
+- `tests/schema.test.ts`: the rebuilt `usc01.xml` sections and a typed section
+  validate against USLM 2.1.0; a section with both `content` and subsections
+  does not.
+- `e2e/editor.e2e.mjs`: typing, Enter, Backspace and undo in the WYSIWYG view,
+  an edit in the source pane, loading an example.
+
+## Schema files
+
+`schema/uslm-2.1.0/` is the USLM 2.1.0 set from
+[usgpo/uslm](https://github.com/usgpo/uslm) (`main`), with the senate.gov import
+pointed at the local `uslm-meta-senate.xsd`. libxml2 2.13, which xmllint-wasm
+builds, fails to compile MathML 3's content models, so the browser and the
+vitest run use `uslm-2.1.0-browser.xsd`, which imports `mathml3-stub.xsd` in
+place of MathML 3. `npm run validate:native` uses the unmodified set with the
+system xmllint (libxml2 2.9).
+
+## Limitations
+
+- The syntax covers sections, the subsection-to-subsubitem ladder, headings,
+  chapeaux, content, continuations and source credits. Inline elements, notes,
+  quoted content, lists and tables are not in it yet.
+- A WYSIWYG command that changes structure without a text edit (dragging,
+  ProseMirror's own join and lift commands) is refused with a message.
+- Undo is the source pane's history, shared by both views.
+- The page reparses the whole text on every edit.
+- Schema validation compiles the schema on each run.
