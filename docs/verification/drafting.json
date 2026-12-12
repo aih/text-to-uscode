@@ -1,0 +1,40 @@
+{
+  "note": "Printable sections of each file; withAny: those with at least one finding; sectionsWith: those on which each check reports",
+  "files": [
+    {
+      "file": "usc01.xml",
+      "printable": 29,
+      "withAny": 0,
+      "sectionsWith": {}
+    },
+    {
+      "file": "usc16.xml",
+      "printable": 3622,
+      "withAny": 114,
+      "sectionsWith": {
+        "ambiguous": 54,
+        "chapeau-dash": 7,
+        "dangling-reference": 9,
+        "double-space": 1,
+        "duplicate-designator": 2,
+        "heading-mismatch": 9,
+        "law-number-dash": 1,
+        "series-punctuation": 36,
+        "single-subdivision": 4
+      }
+    },
+    {
+      "file": "usc49.xml",
+      "printable": 854,
+      "withAny": 30,
+      "sectionsWith": {
+        "ambiguous": 19,
+        "chapeau-dash": 1,
+        "dangling-reference": 4,
+        "heading-mismatch": 6,
+        "series-punctuation": 4,
+        "unbalanced": 1
+      }
+    }
+  ]
+}

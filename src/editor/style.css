@@ -118,7 +118,69 @@ footer {
   font-size: 0.85rem;
 }
 
+.problems-title {
+  display: inline-block;
+  font-size: 0.85rem;
+  margin: 0 0 0 0.5rem;
+  font-weight: 600;
+}
+
+#diagnostics {
+  list-style: none;
+  padding-left: 0;
+}
+
 #diagnostics li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.1rem 0;
+}
+
+#diagnostics li::before {
+  font-weight: 700;
+  width: 4.5rem;
+  flex: none;
+}
+
+#diagnostics li.error::before {
+  content: "Error";
+}
+
+#diagnostics li.warning::before {
+  content: "Warning";
+}
+
+#diagnostics li.info::before {
+  content: "Note";
+}
+
+.problem-go {
+  all: unset;
+  cursor: pointer;
+  color: inherit;
+}
+
+.problem-go:hover,
+.problem-go:focus-visible {
+  text-decoration: underline;
+}
+
+.problem-go:focus-visible,
+.problem-fix:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.problem-fix {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--accent);
   cursor: pointer;
 }
 

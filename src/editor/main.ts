@@ -8,11 +8,13 @@
  */
 
 import { isolateHistory, redo, undo } from "@codemirror/commands";
+import { type Diagnostic as CMDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { EditorView as CMView, basicSetup } from "codemirror";
 import { keymap } from "prosemirror-keymap";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView as PMView } from "prosemirror-view";
 import { validateXML } from "xmllint-wasm";
+import { type DraftingDiagnostic, draftingChecks } from "../core/drafting.js";
 import { type Compiled, compile } from "../core/index.js";
 import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
@@ -73,6 +75,7 @@ const cm = new CMView({
   parent: $("source"),
   extensions: [
     basicSetup,
+    lintGutter(),
     CMView.lineWrapping,
     CMView.updateListener.of((u) => {
       if (u.docChanged) render();
@@ -160,20 +163,65 @@ function render() {
     ? `Text check passed: ${c.textNodes} text nodes, ${current.parse.tokens.length} markup tokens`
     : `Text check failed: ${c.failure?.reason}`;
 
+  showProblems(text);
+  scheduleValidation(title);
+}
+
+let problems: DraftingDiagnostic[] = [];
+
+/** Parser and drafting diagnostics: underlines and gutter marks in the source, and the problems panel. */
+function showProblems(text: string) {
+  problems = [
+    ...current.parse.diagnostics.filter((d) => d.code !== "ambiguous"),
+    ...draftingChecks(current.parse),
+  ].sort((a, b) => a.span[0] - b.span[0]);
+
+  const applyFix = (f: { from: number; to: number; insert: string }) => {
+    cm.dispatch({ changes: f, selection: { anchor: f.from + f.insert.length }, userEvent: "input.fix" });
+    cm.focus();
+  };
+  const cmDiagnostics: CMDiagnostic[] = problems.map((d) => ({
+    from: d.span[0],
+    to: Math.max(d.span[1], d.span[0]),
+    severity: d.severity,
+    source: d.code,
+    message: d.message,
+    actions: d.fixes?.map((f) => ({ name: f.label, apply: () => applyFix(f) })),
+  }));
+  cm.dispatch(setDiagnostics(cm.state, cmDiagnostics));
+
+  const count = (sev: string) => problems.filter((d) => d.severity === sev).length;
+  const [e, w, i] = [count("error"), count("warning"), count("info")];
+  $("problem-count").textContent = problems.length
+    ? `${e} ${e === 1 ? "error" : "errors"}, ${w} ${w === 1 ? "warning" : "warnings"}, ${i} ${i === 1 ? "note" : "notes"}`
+    : "No problems";
+
   const list = $("diagnostics");
   list.replaceChildren();
-  for (const d of current.parse.diagnostics) {
+  for (const d of problems) {
     const li = document.createElement("li");
     li.className = d.severity;
+    li.dataset.code = d.code;
     const line = text.slice(0, d.span[0]).split(/\r\n|\n|\r/).length;
-    li.textContent = `Line ${line}: ${d.message}`;
-    li.onclick = () => {
-      cm.dispatch({ selection: { anchor: d.span[0] }, scrollIntoView: true });
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "problem-go";
+    go.textContent = `Line ${line}: ${d.message}`;
+    go.onclick = () => {
+      cm.dispatch({ selection: { anchor: d.span[0], head: d.span[1] }, scrollIntoView: true });
       cm.focus();
     };
+    li.append(go);
+    for (const f of d.fixes ?? []) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "problem-fix";
+      b.textContent = f.label;
+      b.onclick = () => applyFix(f);
+      li.append(b);
+    }
     list.append(li);
   }
-  scheduleValidation(title);
 }
 
 function scheduleValidation(title: string) {
@@ -218,4 +266,4 @@ $<HTMLInputElement>("title").oninput = render;
 render();
 
 // For the browser tests.
-Object.assign(window, { __editor: { cm, pm, get current() { return current; } } });
+Object.assign(window, { __editor: { cm, pm, get current() { return current; }, get problems() { return problems; } } });

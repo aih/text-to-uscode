@@ -39,6 +39,37 @@ the input over its range, that the ranges are in order without overlap, and that
 the ranges and tokens together cover the input exactly once. If it passes, the
 XML's text is the input with the tokens removed.
 
+## Drafting checks
+
+`src/core/drafting.ts` runs on every parse. The checks change neither the tree
+nor the XML. Each finding is underlined in the typed text, marked in its gutter
+and listed in the problems panel under the badges; clicking a row selects its
+text, and a button beside a row applies its fix as an edit to the typed text.
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| A designator no level accepts (from the parser) | Error | — |
+| A second provision with the same designator under one parent | Error | — |
+| A designator that skips positions (from the parser) | Warning | — |
+| A designator that more than one level accepts | Note | `{level}` for each reading |
+| A provision with one subdivision only | Warning | — |
+| A provision with no text and no subdivisions | Warning | — |
+| A chapeau that ends with neither `—` nor `:` | Warning | `—` |
+| After a chapeau ending in `—`, list items that break the list's style: `;` after each item and `; and` or `; or` after the one before the last, or `.` after every item | Warning | the expected ending |
+| Headings on some of a provision's subdivisions and not others (repealed and omitted ones aside) | Warning | — |
+| `subsection (g)`, `paragraph (2) of subsection (b)` and the like naming a provision the section lacks | Warning | — |
+| An unclosed `“` or `(`, or an unopened `”` or `)`, on one line | Warning | — |
+| A straight quotation mark or apostrophe | Note | the curly mark |
+| `Pub. L. 118-1` with a hyphen | Note | an en dash |
+| More than one space between words | Note | one space |
+
+A reference followed by `of section`, `of title`, `of such` and similar words is
+to another provision and is not checked. On enacted law, which is the baseline,
+the checks report on 114 of the 3,622 printable sections of Title 16 and 30 of
+the 854 of Title 49; 73 of those 144 have a designator with two readings
+(`docs/verification/drafting.json`, written by
+`npx vite-node scripts/drafting-report.ts FILE:TITLE… --out PATH`).
+
 ## Results
 
 | Set | Sections | Printable | Round-trip | Check failures |
@@ -113,6 +144,8 @@ system xmllint (libxml2 2.9).
 
 ## Limitations
 
+- The drafting checks read one section at a time; a reference to another
+  section is not checked.
 - The syntax covers sections, the subsection-to-subsubitem ladder, headings,
   chapeaux, content, continuations and source credits. Inline elements, notes,
   quoted content, lists and tables are not in it yet.
