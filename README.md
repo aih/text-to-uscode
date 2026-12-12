@@ -9,7 +9,7 @@ the stage 1 prototype of the plan in
 
 ## The page
 
-`npm install && npm run dev`, then open the address Vite prints.
+Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.yml` on every push to `main`. Locally: `npm install && npm run dev`, then open the address Vite prints.
 
 - **Typed text** (CodeMirror) is the document of record. The syntax is in
   [docs/surface-syntax.md](docs/surface-syntax.md).
