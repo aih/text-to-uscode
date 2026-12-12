@@ -16,44 +16,79 @@ import { basename } from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const [url, out, ...files] = process.argv.slice(2);
-const browser = await chromium.launch();
-const page = await browser.newPage();
-await page.goto(url);
-await page.waitForFunction(() => window.__editor);
+// A larger V8 heap lets the renderer hold a whole title; files run smallest first,
+// each in its own page, and a crashed page is recorded and the run goes on.
+const browser = await chromium.launch({
+  args: ["--js-flags=--max-old-space-size=8192"],
+});
+const size = (f) => readFileSync(f, "utf8").length;
+const order = [...files].sort((a, b) => size(a) - size(b));
 const rows = [];
-for (const f of files) {
+const save = () =>
+  writeFileSync(
+    out,
+    JSON.stringify(
+      { generated: new Date().toISOString(), budgetMs: 16, rows },
+      null,
+      2,
+    ) + "\n",
+  );
+for (const f of order) {
   const text = readFileSync(f, "utf8");
-  const r = await page.evaluate(async (text) => {
-    const e = window.__editor;
-    e.cm.dispatch({ changes: { from: 0, to: e.cm.state.doc.length, insert: text } });
-    void e.current;
-    const runs = [];
-    for (let i = 0; i < 9; i++) {
-      const at = text.indexOf("\n", Math.floor(e.cm.state.doc.length / 2)) - 1;
-      const t0 = performance.now();
-      e.cm.dispatch({ changes: { from: at, insert: "x" } });
-      void e.current;
-      const wall = performance.now() - t0;
-      await new Promise((ok) => {
-        const wait = () => (e.settled ? ok() : setTimeout(wait, 1));
-        wait();
+  const page = await browser.newPage();
+  // The text reaches the page through a fetch, so a whole title is not one evaluate argument.
+  await page.route("**/__timings.txt", (route) =>
+    route.fulfill({ body: text, contentType: "text/plain; charset=utf-8" }),
+  );
+  let r;
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => window.__editor);
+    r = await page.evaluate(async () => {
+      const text = await (await fetch("/__timings.txt")).text();
+      const e = window.__editor;
+      e.cm.dispatch({
+        changes: { from: 0, to: e.cm.state.doc.length, insert: text },
       });
-      runs.push({ ...e.timings, wall, settled: performance.now() - t0 });
-    }
-    const med = (k) => Number(runs.map((r) => r[k]).sort((a, b) => a - b)[4].toFixed(1));
-    return {
-      chars: text.length,
-      pieces: runs[0].sections,
-      parsedPerKey: runs[8].parsed,
-      keystrokeMs: med("wall"),
-      parseMs: med("parse"),
-      viewMs: med("view"),
-      checksMs: med("checks"),
-      settledMs: med("settled"),
-    };
-  }, text);
+      void e.current;
+      const runs = [];
+      for (let i = 0; i < 9; i++) {
+        const at =
+          text.indexOf("\n", Math.floor(e.cm.state.doc.length / 2)) - 1;
+        const t0 = performance.now();
+        e.cm.dispatch({ changes: { from: at, insert: "x" } });
+        void e.current;
+        const wall = performance.now() - t0;
+        await new Promise((ok) => {
+          const wait = () => (e.settled ? ok() : setTimeout(wait, 1));
+          wait();
+        });
+        runs.push({ ...e.timings, wall, settled: performance.now() - t0 });
+      }
+      const med = (k) =>
+        Number(
+          runs
+            .map((r) => r[k])
+            .sort((a, b) => a - b)[4]
+            .toFixed(1),
+        );
+      return {
+        chars: text.length,
+        pieces: runs[0].sections,
+        parsedPerKey: runs[8].parsed,
+        keystrokeMs: med("wall"),
+        parseMs: med("parse"),
+        viewMs: med("view"),
+        checksMs: med("checks"),
+        settledMs: med("settled"),
+      };
+    });
+  } catch (err) {
+    r = { chars: text.length, failed: String(err.message).split("\n")[0] };
+  }
+  await page.close().catch(() => {});
   rows.push({ file: basename(f), ...r });
   console.log(basename(f), JSON.stringify(r));
+  save();
 }
-writeFileSync(out, JSON.stringify({ generated: new Date().toISOString(), budgetMs: 16, rows }, null, 2) + "\n");
 await browser.close();
