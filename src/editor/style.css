@@ -161,6 +161,12 @@
   white-space: nowrap;
 }
 
+/* The last menu opens leftward from its right edge, so its panel stays inside the window. */
+.uslm-editor .menu:last-of-type > .menu-panel {
+  left: auto;
+  right: 0;
+}
+
 .uslm-editor .menu-panel > button,
 .uslm-editor .menu-panel > a,
 .uslm-editor .menu-panel > label {
@@ -587,7 +593,10 @@
     position: static;
   }
 
-  .uslm-editor .menu-panel {
+  .uslm-editor .menu-panel,
+  .uslm-editor .menu:last-of-type > .menu-panel {
+    left: 0;
+    right: auto;
     min-width: 0;
     width: max-content;
     max-width: calc(100vw - 2rem);

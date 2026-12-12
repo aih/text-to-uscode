@@ -58,10 +58,10 @@ export const NOTE_LINE_RE = /^(#{2,3})( |$)(?:\{([A-Za-z]+)\}( |$))?/;
  * missing here; CI runs it over every title of the current release point.
  */
 export const TOPICS = new Set([
-  "amendments", "changeOfName", "codification", "crossReferences", "definitions", "delegationOfFunctions",
+  "amendments", "appropriations", "changeOfName", "constitutionality", "courtRules", "codification", "crossReferences", "definitions", "delegationOfFunctions", "derivation",
   "dispositionOfSections", "editorialNote", "editorialNotes", "effectiveDate", "effectiveDateOfAmendment", "enacting", "execDoc",
-  "executiveMemo", "executiveOrder", "historicalAndRevision", "miscellaneous", "priorProvisions",
-  "prospectiveAmendment", "referencesInText", "removalDescription", "reorganizationPlan", "repeals", "savings",
+  "executiveMemo", "executiveOrder", "executiveProclamation", "historical", "historicalAndRevision", "miscellaneous", "priorProvisions",
+  "prospectiveAmendment", "referencesInText", "removalDescription", "reorganizationPlan", "repeals", "retroactiveDate", "savings",
   "separability", "shortTitle", "shortTitleOfAmendment", "similarProvisions", "statutoryNotes", "terminationDate",
   "transferOfFunctions", "transferOfFunctionsDate",
 ]);

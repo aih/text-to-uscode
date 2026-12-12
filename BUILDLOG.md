@@ -45,6 +45,7 @@ checked. The thread's message times are the record for the Asked column.
 | WCAG 2.2 AA keyboard and reflow pass: skip button, focus outlines, toolbar arrow keys, Escape on hover cards, reflow at 320 px and 200%, status messages, scripted checks, conformance statement (PR 13) | started 22:38:36 | committed 22:46 | 7.5 min | | 45–90 min for the stage, now 10.3 min; no screen reader run |
 | PDF printing and download: File › Print with running head and page numbers, File › Download PDF with embedded fonts, `print()`/`toPdf()` (PR 13) | 22:37:12, started 22:46 | committed 22:55:09 | 9 min | | 30–60 min |
 | Note topic `editorialNotes` from OLRC USLM 1 flagged on 42 U.S.C. 1983; topic scan over the samples and, in CI, every title of the current release (PR 13) | 22:54:04 | committed 22:57 | 3 min | | — |
+| PR 13 CI: the release scan found 7 more topics (appropriations, constitutionality, courtRules, derivation, executiveProclamation, historical, retroactiveDate); Help menu 20 px past the window at 200% zoom on Linux | 22:57:26 | committed 23:01 | 4 min | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.

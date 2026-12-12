@@ -38,7 +38,9 @@ const rows = [...counts].map(([topic, byFile]) => ({ topic, notes: [...byFile.va
 rows.sort((a, b) => b.notes - a.notes);
 for (const r of rows) console.log(`${r.known ? "    " : "NEW "}${r.topic.padEnd(28)} ${String(r.notes).padStart(8)} notes in ${r.files} files`);
 const missing = rows.filter((r) => !r.known);
-for (const r of missing) console.log(`::error::Note topic "${r.topic}" is in ${r.notes} notes of OLRC's files (first in ${r.first}) and not in TOPICS in src/core/notes.ts`);
+// One annotation names them all: GitHub keeps at most ten per step.
+if (missing.length) console.log(`::error::${missing.length} note topics in OLRC's files are not in TOPICS: ${missing.map((r) => r.topic).join(", ")}`);
+for (const r of missing) console.log(`Note topic "${r.topic}" is in ${r.notes} notes of OLRC's files (first in ${r.first}) and not in TOPICS in src/core/notes.ts`);
 console.log(`${read} files, ${rows.length} topics, ${missing.length} not in TOPICS`);
 if (out) writeFileSync(out, JSON.stringify({ files: read, topics: rows.map(({ first, ...r }) => r) }, null, 2) + "\n");
 process.exit(missing.length ? 1 : 0);
