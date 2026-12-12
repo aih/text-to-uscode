@@ -1,21 +1,14 @@
 {
   "file": "fixtures/usc01.xml",
   "sections": 39,
-  "supported": 29,
-  "roundTrip": 29,
+  "supported": 38,
+  "roundTrip": 38,
   "supportedButFailed": [],
   "checkFailures": [],
   "unsupportedCauses": {
     "list": 1,
     "listContent": 1,
-    "listItem": 1,
-    "p": 1,
-    "i": 5,
-    "footnote": 2,
-    "num": 2,
-    "ref": 2,
-    "sup": 2,
-    "heading-form": 3
+    "p": 1
   },
   "detail": [
     {
@@ -24,7 +17,6 @@
       "unsupported": [
         "list",
         "listContent",
-        "listItem",
         "p"
       ],
       "roundTrip": false,
@@ -165,11 +157,9 @@
     },
     {
       "identifier": "/us/usc/t1/s111",
-      "supported": false,
-      "unsupported": [
-        "i"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -181,26 +171,16 @@
     },
     {
       "identifier": "/us/usc/t1/s112a",
-      "supported": false,
-      "unsupported": [
-        "footnote",
-        "num",
-        "ref",
-        "sup"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
       "identifier": "/us/usc/t1/s112b",
-      "supported": false,
-      "unsupported": [
-        "footnote",
-        "num",
-        "ref",
-        "sup"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -219,20 +199,16 @@
     },
     {
       "identifier": "/us/usc/t1/s201",
-      "supported": false,
-      "unsupported": [
-        "heading-form"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
       "identifier": "/us/usc/t1/s202",
-      "supported": false,
-      "unsupported": [
-        "heading-form"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -244,12 +220,9 @@
     },
     {
       "identifier": "/us/usc/t1/s204",
-      "supported": false,
-      "unsupported": [
-        "heading-form",
-        "i"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -275,11 +248,9 @@
     },
     {
       "identifier": "/us/usc/t1/s208",
-      "supported": false,
-      "unsupported": [
-        "i"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -291,11 +262,9 @@
     },
     {
       "identifier": "/us/usc/t1/s210",
-      "supported": false,
-      "unsupported": [
-        "i"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {
@@ -307,11 +276,9 @@
     },
     {
       "identifier": "/us/usc/t1/s212",
-      "supported": false,
-      "unsupported": [
-        "i"
-      ],
-      "roundTrip": false,
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
       "checkOk": true
     },
     {

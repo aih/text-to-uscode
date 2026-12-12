@@ -97,4 +97,35 @@ describe("parse", () => {
     expect(out.xml).toContain("<content>Just text.</content>");
     expect(out.parse.diagnostics[0].code).toBe("no-section");
   });
+
+  it("reads italics, footnotes and escapes inside a line", () => {
+    const out = xml("§ 1. H\nThe *Federal Register* \\* and [^1][^1 So in original.] text.[^1]");
+    expect(out).toContain(
+      "<content>The <i>Federal Register</i> * and " +
+        '<ref class="footnoteRef" idref="fn-s1-1-1">1</ref>' +
+        '<footnote id="fn-s1-1-1"><num><sup>1</sup></num> So in original.</footnote>' +
+        ' text.<ref class="footnoteRef" idref="fn-s1-1-1">1</ref></content>',
+    );
+  });
+
+  it("leaves a lone or spaced asterisk as text", () => {
+    expect(xml("§ 1. H\nA * B and * * * and 5*")).toContain("<content>A * B and * * * and 5*</content>");
+  });
+
+  it("puts footnotes written after a designator in the num", () => {
+    expect(xml("§ 1. H\n(a)\u202f[^1][^1 Designation supplied.] Text.")).toContain(
+      '<num value="a">(a)\u202f<ref class="footnoteRef" idref="fn-s1-1-1">1</ref><footnote id="fn-s1-1-1"><num><sup>1</sup></num> Designation supplied.</footnote></num><content> Text.</content>',
+    );
+  });
+
+  it("reads an italic designator", () => {
+    expect(xml("§ 1. H\n{subsection}(k) K.\n(*l*) L.")).toContain('<subsection identifier="/us/usc/t1/s1/l"><num value="l">(<i>l</i>) </num>');
+  });
+
+  it("reads a range of sections and a bracketed repealed section", () => {
+    expect(xml("§§ 19 to 19c. Repealed. Pub. L. 90–209.")).toContain(
+      '<section xmlns="http://schemas.gpo.gov/xml/uslm" identifier="/us/usc/t1/s19...19c" status="repealed"><num startValue="19" endValue="19c">§§ 19 to 19c. </num>',
+    );
+    expect(xml("[§ 111. Repealed. Pub. L. 112–141.]")).toContain('identifier="/us/usc/t1/s111" status="repealed"><num value="111">[§ 111. </num>');
+  });
 });

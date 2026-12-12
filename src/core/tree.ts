@@ -6,7 +6,13 @@ export type Span = readonly [number, number];
 export interface XText {
   kind: "text";
   text: string;
+  /** From the start of the first piece to the end of the last. */
   span: Span;
+  /**
+   * The input ranges the text is made of, in order, when there is more than one:
+   * an escape's backslash is a token between two pieces of one text node.
+   */
+  pieces?: Span[];
 }
 
 export interface XElement {
@@ -26,7 +32,10 @@ export type TokenKind =
   | "newline" // a line break: \n, \r\n or \r
   | "indent" // spaces or tabs at the start of a line
   | "override" // a level override such as {clause}
-  | "continuation"; // one or more ^ and the space after them
+  | "continuation" // one or more ^ and the space after them
+  | "italic" // the * that open and close italics
+  | "footnote" // the [^ and ] around a footnote or footnote reference
+  | "escape"; // the backslash before an escaped * [ ] or \
 
 export interface Token {
   kind: TokenKind;
@@ -48,8 +57,22 @@ export function el(name: string, attrs: Record<string, string>, children: XNode[
   return { kind: "element", name, attrs, children };
 }
 
-export function txt(text: string, span: Span): XText {
-  return { kind: "text", text, span };
+export function txt(text: string, span: Span, pieces?: Span[]): XText {
+  return pieces && pieces.length > 1 ? { kind: "text", text, span, pieces } : { kind: "text", text, span };
+}
+
+/** The input ranges of a text node. */
+export const piecesOf = (t: XText): Span[] => t.pieces ?? [t.span];
+
+/** Input offset of the code unit at index `i` of a text node's text; `i` may be the text's length. */
+export function textOffset(t: XText, i: number): number {
+  let k = i;
+  const ps = piecesOf(t);
+  for (const [s, e] of ps) {
+    if (k < e - s) return s + k;
+    k -= e - s;
+  }
+  return ps[ps.length - 1][1] + k;
 }
 
 /** Text nodes in document order. */

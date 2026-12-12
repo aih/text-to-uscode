@@ -10,7 +10,8 @@ const INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]|[\uD800-\uDBFF](
 const piece = fc.oneof(
   fc.constantFrom("§ 1. ", "§ 45a–1. ", "§ 2.", "(a) ", "(b) ", "(i) ", "(ii) ", "(1) ", "(1A) ", "(A) ", "(I) ", "(aa) ", "(AA) ", "(aaa) "),
   fc.constantFrom("{clause}", "{bogus}", "^ ", "^^ ", "^", ".—", "—", "In general", " ", "\t", "\n", "\r\n", "\r"),
-  fc.constantFrom("(Pub. L. 1–2, 1 Stat. 3.)", "(R.S. § 1.)", "“quoted”", "&", "<", ">", "]]>", "§§ 1, 2."),
+  fc.constantFrom("(Pub. L. 1–2, 1 Stat. 3.)", "(R.S. § 1.)", "“quoted”", "&", "<", ">", "]]>", "§§ 1, 2.", "[§ 3. ", "§§ 4 to 4b. "),
+  fc.constantFrom("*", "*it*", " * * * ", "[^1]", "[^2 note]", "[^1\u202fx]", "[", "]", "[^", "\\", "\\*", "\\[", "(*l*) ", "(*o*)"),
   fc.string({ maxLength: 12 }),
   fc.string({ unit: "binary", maxLength: 6 }),
 );

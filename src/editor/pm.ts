@@ -13,7 +13,7 @@
 import { type Node as PMNode, Schema } from "prosemirror-model";
 import { depthOf, isLevel } from "../core/designators.js";
 import type { ProvisionInfo } from "../core/parse.js";
-import type { XElement, XNode } from "../core/tree.js";
+import { type XElement, type XNode, piecesOf } from "../core/tree.js";
 
 /** [offset in the textblock, offset in the source, length] */
 export type Seg = [number, number, number];
@@ -46,16 +46,25 @@ export const schema = new Schema({
   marks: {
     inl: {
       attrs: { tag: { default: "inline" }, cls: { default: "" } },
+      // Inline elements nest (italics inside a footnote), so marks of this type coexist.
+      excludes: "",
       toDOM: (m) => ["span", { class: `uslm-${m.attrs.tag} ${m.attrs.cls}`.trim() }, 0],
     },
   },
 });
 
 /** Elements that sit inside a line of text. */
-const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span"]);
+const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote"]);
+
+/** Text, or an inline element holding only such; a footnote's own num counts as inline. */
+function inlineOk(n: XNode, parent: string): boolean {
+  if (n.kind === "text") return true;
+  if (!INLINE.has(n.name) && !(n.name === "num" && parent === "footnote")) return false;
+  return n.children.every((c) => inlineOk(c, n.name));
+}
 
 function isTextLike(e: XElement): boolean {
-  return e.children.length > 0 && e.children.every((c) => c.kind === "text" || INLINE.has(c.name));
+  return e.children.length > 0 && e.children.every((c) => inlineOk(c, e.name));
 }
 
 /** Build the view document from parsed sections. */
@@ -73,7 +82,11 @@ export function toDoc(sections: readonly XElement[], provisions: readonly Provis
     let off = 0;
     const walk = (n: XNode, marks: ReturnType<typeof schema.marks.inl.create>[]) => {
       if (n.kind === "text") {
-        segs.push([off, n.span[0], n.text.length]);
+        let k = off;
+        for (const [ps, pe] of piecesOf(n)) {
+          segs.push([k, ps, pe - ps]);
+          k += pe - ps;
+        }
         nodes.push(schema.text(n.text, marks));
         off += n.text.length;
       } else {

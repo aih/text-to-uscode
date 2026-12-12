@@ -9,7 +9,7 @@
 
 import { LEVELS, type Level, isLevel } from "./designators.js";
 import type { ParseResult } from "./parse.js";
-import type { Diagnostic, Span, XElement, XNode, XText } from "./tree.js";
+import { type Diagnostic, type Span, type XElement, type XNode, type XText, textOffset } from "./tree.js";
 
 export interface Fix {
   label: string;
@@ -48,28 +48,31 @@ function statusOnly(e: XElement): boolean {
   return !!t && STATUS_TEXT.test(t.text) && !provisionsOf(e).length;
 }
 
+/** Text nodes outside footnotes and footnote references: what a list item's punctuation is read from. */
+function ownTexts(n: XNode, out: XText[] = []): XText[] {
+  if (n.kind === "text") out.push(n);
+  else if (n.name !== "footnote" && n.name !== "ref") for (const c of n.children) ownTexts(c, out);
+  return out;
+}
+
 /** The last text a reader meets in a provision: its continuation, else its last subdivision's, else its body. */
 function lastText(e: XElement): XText | null {
   for (let i = e.children.length - 1; i >= 0; i--) {
     const c: XNode = e.children[i];
     if (c.kind !== "element") continue;
-    if (c.name === "continuation" || c.name === "content") {
-      const t = texts(c);
+    if (c.name === "continuation" || c.name === "content" || c.name === "heading") {
+      const t = ownTexts(c).filter((x) => /\S/.test(x.text));
       return t[t.length - 1] ?? null;
     }
     if (isLevel(c.name)) return lastText(c);
-    if (c.name === "heading") {
-      const t = texts(c);
-      return t[t.length - 1] ?? null;
-    }
   }
   return null;
 }
 
 /** Text with trailing white space removed, and the offset in the input where it ends. */
-function trimmedEnd(t: XText): { text: string; end: number } {
+function trimmedEnd(t: XText): { text: string; end: number; last: number } {
   const text = t.text.replace(/\s+$/, "");
-  return { text, end: t.span[0] + text.length };
+  return { text, end: textOffset(t, text.length), last: textOffset(t, Math.max(text.length - 1, 0)) };
 }
 
 export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
@@ -78,6 +81,7 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
     structure(section, out);
     references(section, out);
     for (const t of texts(section)) characters(t, out);
+    balance(section, out);
   }
   ambiguity(result, out);
   return out.sort((a, b) => a.span[0] - b.span[0]);
@@ -121,8 +125,8 @@ function structure(e: XElement, out: DraftingDiagnostic[]) {
         severity: "warning",
         code: "chapeau-dash",
         message: `The text before ${describe(kids[0])} does not end with a dash (—) or a colon`,
-        span: [last.end - 1, last.end],
-        fixes: [{ label: m ? `Replace “${m[0]}” with “—”` : "Add “—”", from: m ? last.end - 1 : last.end, to: last.end, insert: "—" }],
+        span: [last.last, last.end],
+        fixes: [{ label: m ? `Replace “${m[0]}” with “—”` : "Add “—”", from: m ? last.last : last.end, to: last.end, insert: "—" }],
       });
     }
     // A dash continues the sentence into the list; a colon introduces a list of sentences.
@@ -171,25 +175,25 @@ function series(kids: XElement[], out: DraftingDiagnostic[]) {
         severity: "warning",
         code: "series-punctuation",
         message: `${describe(x.k)} does not end with “.”, as ${periods} of the ${items.length} items before the last in its list do`,
-        span: [Math.max(x.t.span[0], x.end - 1), x.end],
-        fixes: [{ label: tail ? `Replace “${tail[0]}” with “.”` : "Add “.”", from: tail ? x.end - 1 : x.end, to: x.end, insert: "." }],
+        span: [x.last, x.end],
+        fixes: [{ label: tail ? `Replace “${tail[0]}” with “.”` : "Add “.”", from: tail ? x.last : x.end, to: x.end, insert: "." }],
       });
     }
     return;
   }
-  for (const { k, t, text, end, penultimate } of items) {
+  for (const { k, text, end, last, penultimate } of items) {
     const conj = /[;,]\s+(and|or|and\/or|but)$/.exec(text);
     if (penultimate) {
       if (conj || text.endsWith("—")) continue;
       const fixes: Fix[] = [];
       const tail = /[;,.]$/.exec(text);
-      const from = tail ? end - 1 : end;
+      const from = tail ? last : end;
       for (const w of ["and", "or"]) fixes.push({ label: `End with “; ${w}”`, from, to: end, insert: `; ${w}` });
       out.push({
         severity: "warning",
         code: "series-punctuation",
         message: `${describe(k)} comes before the last item of its list and does not end with “; and” or “; or”`,
-        span: [Math.max(t.span[0], end - 1), end],
+        span: [last, end],
         fixes,
       });
     } else if (conj) {
@@ -206,8 +210,8 @@ function series(kids: XElement[], out: DraftingDiagnostic[]) {
         severity: "warning",
         code: "series-punctuation",
         message: `${describe(k)} is an item of a list and does not end with “;”`,
-        span: [Math.max(t.span[0], end - 1), end],
-        fixes: [{ label: tail ? `Replace “${tail[0]}” with “;”` : "Add “;”", from: tail ? end - 1 : end, to: end, insert: ";" }],
+        span: [last, end],
+        fixes: [{ label: tail ? `Replace “${tail[0]}” with “;”` : "Add “;”", from: tail ? last : end, to: end, insert: ";" }],
       });
     }
   }
@@ -280,7 +284,7 @@ function references(section: XElement, out: DraftingDiagnostic[]) {
           severity: "warning",
           code: "dangling-reference",
           message: `This section has no ${cited}`,
-          span: [t.span[0] + at, t.span[0] + at + m[0].length],
+          span: [textOffset(t, at), textOffset(t, at + m[0].length)],
         });
       }
     }
@@ -307,39 +311,13 @@ function quotedRanges(s: string): [number, number][] {
 }
 
 function characters(t: XText, out: DraftingDiagnostic[]) {
-  const [s0] = t.span;
+  const o = (i: number) => textOffset(t, i);
   const text = t.text;
-
-  // Balanced curly quotation marks and parentheses within one line.
-  const pairs: [string, string, string][] = [
-    ["“", "”", "quotation mark"],
-    ["(", ")", "parenthesis"],
-  ];
-  for (const [o, c, name] of pairs) {
-    const stack: number[] = [];
-    let stray = -1;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === o && (o !== c)) stack.push(i);
-      else if (text[i] === c) {
-        if (stack.length) stack.pop();
-        else if (stray < 0) stray = i;
-      }
-    }
-    const at = stray >= 0 ? stray : stack[0];
-    if (at !== undefined && at >= 0) {
-      out.push({
-        severity: "warning",
-        code: "unbalanced",
-        message: stray >= 0 ? `A closing ${name} (${c}) with no opening one on this line` : `An opening ${name} (${o}) that is not closed on this line`,
-        span: [s0 + at, s0 + at + 1],
-      });
-    }
-  }
 
   // Straight quotation marks.
   const curled = curly(text);
   for (const m of text.matchAll(/["']/g)) {
-    const at = s0 + (m.index ?? 0);
+    const at = o(m.index ?? 0);
     out.push({
       severity: "info",
       code: "straight-quotes",
@@ -351,7 +329,7 @@ function characters(t: XText, out: DraftingDiagnostic[]) {
 
   // A hyphen in a law number.
   for (const m of text.matchAll(/\b(Pub\. L\.|Public Law|Private Law|Priv\. L\.) (\d+)-(\d+)/g)) {
-    const at = s0 + (m.index ?? 0) + m[1].length + 1 + m[2].length;
+    const at = o((m.index ?? 0) + m[1].length + 1 + m[2].length);
     out.push({
       severity: "info",
       code: "law-number-dash",
@@ -363,14 +341,58 @@ function characters(t: XText, out: DraftingDiagnostic[]) {
 
   // Doubled spaces between words.
   for (const m of text.matchAll(/(?<=\S) {2,}(?=\S)/g)) {
-    const at = s0 + (m.index ?? 0);
+    const at = o(m.index ?? 0);
+    const end = o((m.index ?? 0) + m[0].length);
     out.push({
       severity: "info",
       code: "double-space",
       message: "More than one space between words",
-      span: [at, at + m[0].length],
-      fixes: [{ label: "Use one space", from: at, to: at + m[0].length, insert: " " }],
+      span: [at, end],
+      fixes: [{ label: "Use one space", from: at, to: end, insert: " " }],
     });
+  }
+}
+
+const LINE_ELEMENTS = new Set(["content", "chapeau", "continuation", "p", "heading", "sourceCredit"]);
+
+/** Curly quotation marks and parentheses that do not pair up within one typed line. */
+function balance(section: XElement, out: DraftingDiagnostic[]) {
+  const lines: XText[][] = [];
+  const walk = (e: XElement) => {
+    if (LINE_ELEMENTS.has(e.name) && !e.children.some((c) => c.kind === "element" && c.name === "p")) {
+      lines.push(texts(e));
+      return;
+    }
+    for (const c of e.children) if (c.kind === "element") walk(c);
+  };
+  walk(section);
+  const pairs: [string, string, string][] = [
+    ["“", "”", "quotation mark"],
+    ["(", ")", "parenthesis"],
+  ];
+  for (const nodes of lines) {
+    const chars: { ch: string; at: number }[] = [];
+    for (const t of nodes) for (let i = 0; i < t.text.length; i++) chars.push({ ch: t.text[i], at: textOffset(t, i) });
+    for (const [open, close, name] of pairs) {
+      const stack: number[] = [];
+      let stray = -1;
+      for (const { ch, at } of chars) {
+        if (ch === open) stack.push(at);
+        else if (ch === close) {
+          if (stack.length) stack.pop();
+          else if (stray < 0) stray = at;
+        }
+      }
+      const at = stray >= 0 ? stray : stack[0];
+      if (at !== undefined) {
+        out.push({
+          severity: "warning",
+          code: "unbalanced",
+          message: stray >= 0 ? `A closing ${name} (${close}) with no opening one on this line` : `An opening ${name} (${open}) that is not closed on this line`,
+          span: [at, at + 1],
+        });
+      }
+    }
   }
 }
 

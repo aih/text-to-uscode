@@ -1,0 +1,46 @@
+# Build log
+
+One row per piece of work: when it was asked for, when its pull request opened,
+the time between them, and the estimate it was planned against. Times are UTC on
+2026-12-12 unless a date is given.
+
+- **Asked**: the time of the request in the project thread (Ari's message, or the
+  coordinator's relay of it).
+  For work queued behind other work, it is the time the work before it finished.
+- **PR opened**: GitHub's `created_at` for the pull request.
+- **Elapsed**: Asked to PR opened. The work ran in one Claude Code session
+  (Claude Opus 5.5) with no waits on a person inside that interval, so elapsed
+  time is agent time. CI and review after the PR opened are not counted; the
+  merge time is listed separately.
+- **Estimate**: the plan's figure for that work, from
+  [In-browser USLM 2 parsing editor: research and plan](https://claude.ai/artifact/REtrBd2k3p3RA3q8XFw23M).
+  "Original" is the first plan (agent-hours); "revised" is the plan as re-estimated
+  at 20:52 after the prototype.
+
+`bash scripts/build-times.sh` prints GitHub's own record for every pull request
+(opened, first and last commit, merged), against which the PR column can be
+checked. The thread's message times are the record for the Asked column.
+
+| Work | Asked | PR opened | Elapsed | Merged | Estimate |
+| --- | --- | --- | --- | --- | --- |
+| Research and plan (Claude Doc) | 01:31:32 | doc done 01:39:34 | 8 min | — | — |
+| Prototype: parser, checker, printer, WYSIWYG page, CI ([PR 1](https://github.com/aih/text-to-uscode/pull/1)) | 19:58:53 | 20:18:28 | 19.6 min | 20:29:42 | original 16–26 h |
+| GitHub Pages deploy ([PR 2](https://github.com/aih/text-to-uscode/pull/2)) | 20:30:52 | 20:31:53 | 1.0 min | 20:34:55 | — |
+| README: credit ProseMirror ([PR 3](https://github.com/aih/text-to-uscode/pull/3)) | 20:45:33 | 20:46:30 | 1.0 min | 20:48:53 | — |
+| Review, re-estimate, plan update (Claude Doc) | 20:50:19 | doc done 20:52:31 | 2.2 min | — | — |
+| Drafting checks, problems panel, quick fixes ([PR 4](https://github.com/aih/text-to-uscode/pull/4)) | 20:52:31 | 20:58:50 | 6.3 min | 21:05:15 | revised 0.5–1 h |
+| Corpus coverage: inline syntax, footnotes, section ranges ([PR 5](https://github.com/aih/text-to-uscode/pull/5)) | 20:58:58 | in progress | | | revised 1.5–3 h |
+
+Total agent time to the end of PR 4: 38 minutes, against an original estimate of
+16 to 26 agent-hours for stages 0 and 1 alone.
+
+## Tokens
+
+The session has no token meter it can read. The figures are estimates from the
+number of tool calls and the size of the context each one re-reads; the account's
+usage page has the measured numbers.
+
+| Up to | Input tokens (mostly cache reads) | Output tokens |
+| --- | --- | --- |
+| PR 1 | 10–15M | 60–80k |
+| PR 4 | 15–20M | 100–130k |
