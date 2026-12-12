@@ -37,11 +37,15 @@ checked. The thread's message times are the record for the Asked column.
 | Title and section being edited, at the top ([PR 10](https://github.com/aih/text-to-uscode/pull/10)) | 22:08:29 | 22:10:36 | 2.1 min | 22:15:09 | — |
 | Notes and inline quoted content: syntax, parser, printer, view, drafting checks ([PR 11](https://github.com/aih/text-to-uscode/pull/11)) | started 21:59:59 after PR 8; paused 22:03–22:05 and 22:08–22:11 for PRs 9 and 10 | 22:15:36 | 15.6 min, about 10 min of it on notes | 22:24:09 | plan stage 5, 1–2 h |
 | Estimates recalibrated in the plan (Claude Doc) | 22:24:48 | doc done 22:26:30 | 1.7 min | — | — |
-| Faster As printed view: reused nodes, relative source ranges ([PR 12](https://github.com/aih/text-to-uscode/pull/12)) | started 22:24:09 after PR 11; paused 22:24:48–22:26:30 for the estimates | 22:28:43 | 2.9 min (4.6 less the estimates) | | 15–30 min (calibrated 22:25) |
+| Faster As printed view: reused nodes, relative source ranges ([PR 12](https://github.com/aih/text-to-uscode/pull/12)) | started 22:24:09 after PR 11; paused 22:24:48–22:26:30 for the estimates | 22:28:43 | 2.9 min (4.6 less the estimates) | 22:40:38 | 15–30 min (calibrated 22:25) |
 | Embeddable editor: mountEditor, toUslm/fromUslm, events, integration guide, example host (added to [PR 12](https://github.com/aih/text-to-uscode/pull/12) while it waited to merge) | 22:27:16 | committed 22:34:40 | 7.4 min, less about 1 min on the plan | | 30–60 min |
 | Title number in the location line (PR 12) | 22:31:02 | committed 22:35:31 | 1 min of the interval | | — |
 | WCAG 2.2 AA: axe-core scan in CI, fixes, plan stage (PR 12) | 22:31:02, started 22:35:31 | committed 22:38:17 | 2.8 min | | 45–90 min for the stage; the manual pass is still to do |
 | PDF printing and download added to the plan (Claude Doc) | 22:37:12 | doc done 22:37:50 | 0.6 min | — | — |
+| WCAG 2.2 AA keyboard and reflow pass: skip button, focus outlines, toolbar arrow keys, Escape on hover cards, reflow at 320 px and 200%, status messages, scripted checks, conformance statement (PR 13) | started 22:38:36 | committed 22:46 | 7.5 min | | 45–90 min for the stage, now 10.3 min; no screen reader run |
+| PDF printing and download: File › Print with running head and page numbers, File › Download PDF with embedded fonts, `print()`/`toPdf()` (PR 13) | 22:37:12, started 22:46 | committed 22:55:09 | 9 min | | 30–60 min |
+| Note topic `editorialNotes` from OLRC USLM 1 flagged on 42 U.S.C. 1983; topic scan over the samples and, in CI, every title of the current release (PR 13) | 22:54:04 | committed 22:57 | 3 min | | — |
+| PR 13 CI: the release scan found 7 more topics (appropriations, constitutionality, courtRules, derivation, executiveProclamation, historical, retroactiveDate); Help menu 20 px past the window at 200% zoom on Linux | 22:57:26 | committed 23:01 | 4 min | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
@@ -56,3 +60,5 @@ usage page has the measured numbers.
 | --- | --- | --- |
 | PR 1 | 10–15M | 60–80k |
 | PR 4 | 15–20M | 100–130k |
+| PR 12 | 40–55M | 280–360k |
+| PR 13 | 50–70M | 350–450k |

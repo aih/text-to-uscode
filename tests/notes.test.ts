@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { draftingChecks } from "../src/core/drafting.js";
 import { compile } from "../src/core/index.js";
@@ -95,5 +98,25 @@ describe("notes", () => {
     expect(codes).toContain("note-topic");
     expect(codes).toContain("empty-note");
     expect(codes).toContain("credit-after-notes");
+  });
+
+  it("no note-topic finding for a topic OLRC's files use, in either schema", () => {
+    const text = [
+      "§ 1983. Civil action for deprivation of rights",
+      "Every person shall be liable.",
+      "(R.S. § 1979; Pub. L. 96–170, § 1, Dec. 29, 1979, 93 Stat. 1284.)",
+      "## {editorialNotes} Editorial Notes",
+      "### Codification",
+      "R.S. § 1979 derived from act Apr. 20, 1871, ch. 22, § 1, 17 Stat. 13.",
+    ].join("\n");
+    expect(draftingChecks(parse(text, { title: "42" })).map((d) => d.code)).not.toContain("note-topic");
+  });
+
+  // Every topic in the USLM 1 and USLM 2 samples, and in Title 16's USLM 1 file of 119-99.
+  const samples = process.env.USLM2_SAMPLES ? join(process.env.USLM2_SAMPLES, "..", "..") : "";
+  it.skipIf(!samples || !existsSync(samples))("every topic in OLRC's sample files is in TOPICS", () => {
+    const out = execFileSync("npx", ["vite-node", "scripts/note-topics.ts", samples]).toString();
+    expect(out).toMatch(/ 0 not in TOPICS$/m);
+    expect(out).toMatch(/^ +editorialNotes /m);
   });
 });

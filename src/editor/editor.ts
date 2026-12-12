@@ -13,7 +13,7 @@ import { isolateHistory, redo, undo } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import { type Diagnostic as CMDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Compartment, Prec, EditorState as CMState } from "@codemirror/state";
-import { keymap as cmKeymap } from "@codemirror/view";
+import { closeHoverTooltips, keymap as cmKeymap } from "@codemirror/view";
 import { EditorView as CMView, basicSetup } from "codemirror";
 import { keymap } from "prosemirror-keymap";
 import { EditorState, TextSelection } from "prosemirror-state";
@@ -37,6 +37,7 @@ import { type XElement, textNodes } from "../core/tree.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import { markup } from "./markup.js";
 import { fromUslm } from "../core/api.js";
+import { makePdf, printView } from "./print.js";
 import type { CheckedResult, EditorEvents, EditorOptions, PaneName, UslmEditor } from "./types.js";
 import "./style.css";
 
@@ -375,6 +376,7 @@ function showChecked(c: CheckedVersion) {
   timings.checks = c.ms;
   showProblems(cm.state.doc.toString(), c.problems, c.version);
   showTimings();
+  announceChecks();
   emit("checked", { text: cm.state.doc.toString(), xml: c.xml, ok: c.check.ok, failure: c.check.failure?.reason, problems: c.problems.map(toProblem) });
 }
 
@@ -503,6 +505,7 @@ function scheduleValidation(title: string) {
         ? "Schema check passed: USLM 2.1.0"
         : `Schema check failed: ${r.errors[0]?.message.replace(/^.*?error : /, "") ?? "invalid"}`;
       schemaBadge.title = r.errors.map((e) => e.message).join("\n");
+      announceChecks();
     } catch (e) {
       if (run !== validationRun) return;
       schemaBadge.className = "badge bad";
@@ -513,9 +516,33 @@ function scheduleValidation(title: string) {
 
 function flash(message: string) {
   const f = $("flash");
+  say(message);
   f.textContent = message;
   f.hidden = false;
   setTimeout(() => (f.hidden = true), 3000);
+}
+
+/**
+ * Status messages for assistive technology: the checks' outcome and the problem count,
+ * read out a second after they settle and only when they differ from the last one read.
+ */
+let announced = "";
+let announceTimer: ReturnType<typeof setTimeout> | undefined;
+function say(message: string) {
+  const region = $("announce");
+  region.textContent = "";
+  requestAnimationFrame(() => (region.textContent = message));
+}
+function announceChecks() {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => {
+    if (!checked) return;
+    const schema = $("schema").classList.contains("bad") ? " Schema check failed." : "";
+    const message = `${checked.check.ok ? "Text check passed" : "Text check failed"}. ${$("problem-count").textContent}.${schema}`;
+    if (message === announced) return;
+    announced = message;
+    say(message);
+  }, 1000);
 }
 
 $<HTMLInputElement>("title").oninput = () => scheduleRender(true);
@@ -653,6 +680,24 @@ if (options.library) {
   });
 }
 
+// The toolbar is one tab stop; the arrow keys, Home and End move along it.
+const toolbarEl = $("toolbar");
+const toolButtons = () => Array.from(toolbarEl.querySelectorAll<HTMLButtonElement>("button"));
+toolButtons().forEach((b, i) => (b.tabIndex = i === 0 ? 0 : -1));
+toolbarEl.addEventListener("keydown", (e) => {
+  const buttons = toolButtons();
+  const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  if (at < 0) return;
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: buttons.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const next = buttons[(to + buttons.length) % buttons.length];
+  for (const b of buttons) b.tabIndex = b === next ? 0 : -1;
+  next.focus();
+});
+
+$("skip").addEventListener("click", () => cm.focus());
+
 // Menus: closed until opened, one open at a time; Escape or a click elsewhere closes them.
 const menus = Array.from(root.querySelectorAll<HTMLDetailsElement>('[data-el="menubar"] details'));
 function closeMenus(except?: HTMLDetailsElement) {
@@ -662,6 +707,10 @@ for (const d of menus) d.addEventListener("toggle", () => d.open && closeMenus(d
 listen(document, "click", (e) => {
   if (!(e.target as Element).closest?.('[data-el="menubar"]')) closeMenus();
 });
+// Escape closes a problem's hover card wherever the keyboard focus is.
+listen(document, "keydown", (e) => {
+  if ((e as KeyboardEvent).key === "Escape" && root.querySelector(".cm-tooltip-hover")) cm.dispatch({ effects: closeHoverTooltips });
+});
 listen(document, "keydown", (e) => {
   if ((e as KeyboardEvent).key === "Escape" && menus.some((d) => d.open)) {
     const open = menus.find((d) => d.open)!;
@@ -670,9 +719,47 @@ listen(document, "keydown", (e) => {
   }
 });
 
-function download(name: string, text: string, type: string) {
+/** The running head's two halves and a base for file names, from the title and the sections. */
+function pageLabels() {
+  flushRender();
+  const title = titleNow();
+  const named = library.titles.find((t) => t.num === title.toLowerCase());
+  const head = `Title ${title}${named?.name ? `—${named.name}` : ""}`;
+  const labels = current.parse.sections.map((s) => {
+    const kid = (name: string) => s.children.find((c): c is XElement => c.kind === "element" && c.name === name);
+    return { num: plain(kid("num")).trim(), heading: plain(kid("heading")).trim() };
+  });
+  const one = (l: { num: string; heading: string }) => [l.num || "Unnumbered section", l.heading].filter(Boolean).join(" ");
+  const section = labels.length === 1 ? one(labels[0]) : labels.length ? `${labels[0].num} to ${labels[labels.length - 1].num}` : "";
+  const value = (l?: { num: string }) => l?.num.replace(/^§+\s*/, "").replace(/\.$/, "").trim() ?? "";
+  const file = `usc-t${title}` + (labels.length ? `-s${value(labels[0])}` + (labels.length > 1 ? `-${value(labels[labels.length - 1])}` : "") : "");
+  return { head, section, file: file.replace(/[^\w.-]+/g, "_"), title: `${title} U.S.C. ${labels.map(value).join(", ")}`.trim() };
+}
+
+async function printNow() {
+  const l = pageLabels();
+  await printView(pm.dom, { head: l.head, section: l.section, title: l.file });
+}
+
+async function pdfNow(): Promise<Uint8Array> {
+  const l = pageLabels();
+  return makePdf(serializeSections(current.parse.sections), { head: l.head, title: l.title });
+}
+
+async function downloadPdf() {
+  say("Making the PDF.");
+  try {
+    const bytes = await pdfNow();
+    download(`${pageLabels().file}.pdf`, bytes, "application/pdf");
+    say("PDF downloaded.");
+  } catch (e) {
+    flash(`The PDF could not be made: ${(e as Error).message}`);
+  }
+}
+
+function download(name: string, text: string | Uint8Array, type: string) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(new Blob([text as BlobPart], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -690,6 +777,8 @@ const actions: Record<string, () => void> = {
   redo: () => redo(cm),
   find: () => openSearchPanel(cm),
   save: () => void emitSave(),
+  print: () => void printNow().catch((e) => flash(`Printing failed: ${(e as Error).message}`)),
+  "save-pdf": () => void downloadPdf(),
 };
 for (const b of root.querySelectorAll<HTMLElement>('[data-el="menubar"] [data-action]')) {
   b.addEventListener("click", () => {
@@ -739,6 +828,8 @@ const api: UslmEditor = {
     return current.parse.sections.length ? serializeSections(current.parse.sections) : "";
   },
   getDocument: documentXml,
+  toPdf: pdfNow,
+  print: printNow,
   getTitle: titleNow,
   setTitle(title) {
     $<HTMLInputElement>("title").value = title;
