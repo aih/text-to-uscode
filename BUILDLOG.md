@@ -37,7 +37,7 @@ checked. The thread's message times are the record for the Asked column.
 | Title and section being edited, at the top ([PR 10](https://github.com/aih/text-to-uscode/pull/10)) | 22:08:29 | 22:10:36 | 2.1 min | 22:15:09 | — |
 | Notes and inline quoted content: syntax, parser, printer, view, drafting checks ([PR 11](https://github.com/aih/text-to-uscode/pull/11)) | started 21:59:59 after PR 8; paused 22:03–22:05 and 22:08–22:11 for PRs 9 and 10 | 22:15:36 | 15.6 min, about 10 min of it on notes | 22:24:09 | plan stage 5, 1–2 h |
 | Estimates recalibrated in the plan (Claude Doc) | 22:24:48 | doc done 22:26:30 | 1.7 min | — | — |
-| Faster As printed view: reused nodes, relative source ranges ([PR 12](https://github.com/aih/text-to-uscode/pull/12)) | started 22:24:09 after PR 11; paused 22:24:48–22:26:30 for the estimates | PR12OPEN | PR12EL | | 15–30 min (calibrated 22:25) |
+| Faster As printed view: reused nodes, relative source ranges ([PR 12](https://github.com/aih/text-to-uscode/pull/12)) | started 22:24:09 after PR 11; paused 22:24:48–22:26:30 for the estimates | 22:28:43 | 2.9 min (4.6 less the estimates) | | 15–30 min (calibrated 22:25) |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
