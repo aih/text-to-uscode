@@ -61,8 +61,11 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
   seconds, most of it compiling the schema.
 - The line under the menus names the title and the section the cursor is in
-  (`Title 42 › § 1983. Civil action for deprivation of rights`), with its place
-  among the sections when the text holds more than one.
+  (`Title 42 — THE PUBLIC HEALTH AND WELFARE › § 1983. Civil action for
+  deprivation of rights`), with its place among the sections when the text
+  holds more than one. The title number is a box in that line: it is the title
+  in the XML's identifiers (`/us/usc/t42/s1983`), opening a section sets it, and
+  a new draft takes whatever is typed there.
 - The **Open** box opens examples and sections of the US Code. It takes a title
   and section (`42/1983`), a citation (`42 U.S.C. 1983`, `42 USC § 1983`), a
   section number in the title last opened (`1983`), or an example's name. Its

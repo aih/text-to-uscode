@@ -47,8 +47,23 @@
   color: var(--muted);
 }
 
-.uslm-editor .editing-title:not(:empty)::after {
+.uslm-editor .editing-section::before {
   content: " › ";
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.uslm-editor .editing-title input {
+  width: 3.5em;
+  font: inherit;
+  color: var(--ink);
+  padding: 0 0.25em;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.uslm-editor .editing-name {
+  color: var(--muted);
 }
 
 .uslm-editor .editing-section {

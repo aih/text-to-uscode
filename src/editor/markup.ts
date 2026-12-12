@@ -18,7 +18,7 @@ export function markup(o: MarkupOptions): string {
   return `
 <header>
   ${o.heading ? `<h1>${esc(o.heading)}</h1>` : ""}
-  <p data-el="editing" class="editing" aria-live="polite"><span class="editing-title"></span><span class="editing-section"></span></p>
+  <p data-el="editing" class="editing"><label class="editing-title" title="The title number in the XML identifiers, as in /us/usc/t42/s1983. Opening a section sets it.">Title <input data-el="title" value="1" size="3" inputmode="text" autocomplete="off" spellcheck="false" /></label><span class="editing-name"></span><span class="editing-section" aria-live="polite"></span></p>
   ${o.menus ? "" : "<!--"}<nav data-el="menubar" class="menubar" aria-label="Menus">
     <details class="menu">
       <summary>File</summary>
@@ -28,7 +28,6 @@ export function markup(o: MarkupOptions): string {
         ${o.save ? '<button type="button" role="menuitem" data-action="save">Save</button>' : ""}
         <button type="button" role="menuitem" data-action="save-text">Download typed text</button>
         <button type="button" role="menuitem" data-action="save-xml">Download USLM XML</button>
-        <label class="menu-field">Title number for identifiers <input data-el="title" value="1" size="4" /></label>
       </div>
     </details>
     <details class="menu">
@@ -60,7 +59,7 @@ export function markup(o: MarkupOptions): string {
         <a role="menuitem" href="https://github.com/aih/text-to-uscode#the-page" target="_blank" rel="noopener">Using the page</a>
       </div>
     </details>
-  </nav>${o.menus ? "" : '-->\\n      <input data-el="title" type="hidden" value="1" />'}
+  </nav>${o.menus ? "" : "-->"}
   ${o.openBox ? "" : "<!--"}<form data-el="open-form" role="search">
             <input data-el="open-section" aria-label="Open a section or example" placeholder="Open: 42/1983, 42 U.S.C. 1983 or an example" autocomplete="off" title="Type a title and section (42/1983), a citation (42 U.S.C. 1983), a section number in the open title, or pick an example" />
     <datalist data-el="open-sections"></datalist>

@@ -240,7 +240,7 @@ function showEditing() {
   const title = $<HTMLInputElement>("title").value.trim();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const box = $("editing");
-  box.querySelector<HTMLElement>(".editing-title")!.textContent = title ? `Title ${title}${named?.name ? ` — ${named.name}` : ""}` : "";
+  box.querySelector<HTMLElement>(".editing-name")!.textContent = named?.name ? ` — ${named.name}` : "";
   const sections = current.parse.sections;
   const at =
     lastView === "pm" && document.activeElement?.closest('[data-el="wysiwyg"]')
@@ -257,7 +257,6 @@ function showEditing() {
   const label = section ? [num || "Unnumbered section", heading].filter(Boolean).join(" ") : "";
   const more = sections.length > 1 ? ` (${sections.indexOf(section) + 1} of ${sections.length})` : "";
   box.querySelector<HTMLElement>(".editing-section")!.textContent = label ? label + more : "No section";
-  box.title = box.textContent ?? "";
 }
 
 /** The view the drafter last worked in: commands act at its cursor and return focus to it. */

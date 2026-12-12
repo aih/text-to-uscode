@@ -102,7 +102,11 @@ await page.click('[data-el="open-form"] button');
 await page.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.startsWith("1 U.S.C. 3 "));
 s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
-ok(/^Title 1\b.*§\s*3\./.test(await page.textContent('[data-el="editing"]')), "the top of the page names the title and section being edited");
+ok((await page.inputValue('[data-el="title"]')) === "1" && /§\s*3\./.test(await page.textContent('[data-el="editing"] .editing-section')), "the top of the page names the title and section being edited");
+await page.fill('[data-el="title"]', "42");
+s = await state();
+ok(s.xml.includes('identifier="/us/usc/t42/s3"'), "the title box in the location line sets the identifiers");
+await page.fill('[data-el="title"]', "1");
 {
   // Two sections: the label follows the cursor.
   await page.evaluate(() => {
