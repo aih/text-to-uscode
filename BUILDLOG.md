@@ -29,9 +29,10 @@ checked. The thread's message times are the record for the Asked column.
 | README: credit ProseMirror ([PR 3](https://github.com/aih/text-to-uscode/pull/3)) | 20:45:33 | 20:46:30 | 1.0 min | 20:48:53 | — |
 | Review, re-estimate, plan update (Claude Doc) | 20:50:19 | doc done 20:52:31 | 2.2 min | — | — |
 | Drafting checks, problems panel, quick fixes ([PR 4](https://github.com/aih/text-to-uscode/pull/4)) | 20:52:31 | 20:58:50 | 6.3 min | 21:05:15 | revised 0.5–1 h |
-| Corpus coverage: inline syntax, footnotes, section ranges ([PR 5](https://github.com/aih/text-to-uscode/pull/5)) | 20:58:58 | in progress | | | revised 1.5–3 h |
+| Corpus coverage: inline syntax, footnotes, section ranges ([PR 5](https://github.com/aih/text-to-uscode/pull/5)) | 20:58:58 | 21:13:59 | 15.0 min | 21:16:44 | revised 1.5–3 h |
+| Section picker across the US Code (PR 6) | 21:07:23, started 21:13:59 | in progress | | | — |
 
-Total agent time to the end of PR 4: 38 minutes, against an original estimate of
+Total agent time to the end of PR 5: 53 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
 
 ## Tokens

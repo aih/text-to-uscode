@@ -21,6 +21,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # The section picker's library: every section of OLRC's current release
+      # point, printed to typed text. If OLRC cannot be reached, the library
+      # holds Title 1 from fixtures/usc01.xml and the deploy goes ahead.
+      - id: release
+        continue-on-error: true
+        run: echo "label=$(bash scripts/fetch-release.sh --label-only)" >> "$GITHUB_OUTPUT"
+      - if: steps.release.outputs.label != ''
+        uses: actions/cache@v4
+        with:
+          path: data/release
+          key: olrc-${{ steps.release.outputs.label }}
+      - id: fetch
+        if: steps.release.outputs.label != ''
+        continue-on-error: true
+        run: bash scripts/fetch-release.sh data/release
+      - name: Print the section library
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+          LABEL: ${{ steps.release.outputs.label }}
+        run: |
+          npm run sections -- fixtures/usc01.xml
+          if [[ "${{ steps.fetch.outcome }}" == "success" ]]; then
+            find data/release/xml -iname 'usc*.xml' | sort | while read -r f; do
+              npm run --silent sections -- --append --release "$LABEL" "$f" || echo "::warning::could not print $f"
+            done
+          else
+            echo "::warning::OLRC release not fetched; the library holds Title 1 from fixtures/usc01.xml"
+          fi
+          du -sh public/sections
+          find public/sections -type f | wc -l
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
