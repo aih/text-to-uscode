@@ -1,0 +1,325 @@
+{
+  "file": "fixtures/usc01.xml",
+  "sections": 39,
+  "supported": 29,
+  "roundTrip": 29,
+  "supportedButFailed": [],
+  "checkFailures": [],
+  "unsupportedCauses": {
+    "list": 1,
+    "listContent": 1,
+    "listItem": 1,
+    "p": 1,
+    "i": 5,
+    "footnote": 2,
+    "num": 2,
+    "ref": 2,
+    "sup": 2,
+    "heading-form": 3
+  },
+  "detail": [
+    {
+      "identifier": "/us/usc/t1/s1",
+      "supported": false,
+      "unsupported": [
+        "list",
+        "listContent",
+        "listItem",
+        "p"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s2",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s3",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s4",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s5",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s6",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s7",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s8",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s101",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s102",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s103",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s104",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s105",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s106",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s106a",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s106b",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s107",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s108",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s109",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s110",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s111",
+      "supported": false,
+      "unsupported": [
+        "i"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s112",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s112a",
+      "supported": false,
+      "unsupported": [
+        "footnote",
+        "num",
+        "ref",
+        "sup"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s112b",
+      "supported": false,
+      "unsupported": [
+        "footnote",
+        "num",
+        "ref",
+        "sup"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s113",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s114",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s201",
+      "supported": false,
+      "unsupported": [
+        "heading-form"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s202",
+      "supported": false,
+      "unsupported": [
+        "heading-form"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s203",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s204",
+      "supported": false,
+      "unsupported": [
+        "heading-form",
+        "i"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s205",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s206",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s207",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s208",
+      "supported": false,
+      "unsupported": [
+        "i"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s209",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s210",
+      "supported": false,
+      "unsupported": [
+        "i"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s211",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s212",
+      "supported": false,
+      "unsupported": [
+        "i"
+      ],
+      "roundTrip": false,
+      "checkOk": true
+    },
+    {
+      "identifier": "/us/usc/t1/s213",
+      "supported": true,
+      "unsupported": [],
+      "roundTrip": true,
+      "checkOk": true
+    }
+  ]
+}

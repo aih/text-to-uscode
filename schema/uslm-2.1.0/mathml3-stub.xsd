@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Stand-in for mathml3.xsd in the browser and test validators. libxml2 2.13
+  (xmllint-wasm) fails to compile MathML 3's content models; libxml2 2.9 compiles
+  them. US Code sections carry no MathML. The two elements USLM references are
+  declared here with open content, so a document with MathML is accepted without
+  its MathML being checked. CI's native xmllint run uses the real mathml3.xsd.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://www.w3.org/1998/Math/MathML"
+           elementFormDefault="qualified">
+  <xs:element name="math"><xs:complexType mixed="true"><xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="skip"/></xs:sequence><xs:anyAttribute processContents="skip"/></xs:complexType></xs:element>
+  <xs:element name="mo"><xs:complexType mixed="true"><xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="skip"/></xs:sequence><xs:anyAttribute processContents="skip"/></xs:complexType></xs:element>
+</xs:schema>

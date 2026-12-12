@@ -1,0 +1,20 @@
+{
+  "file": "/home/user/uscode-redesign/samples/uslm2/USLM2/usc49.xml",
+  "sections": 1350,
+  "supported": 854,
+  "roundTrip": 854,
+  "supportedButFailed": [],
+  "checkFailures": [],
+  "unsupportedCauses": {
+    "heading-form": 395,
+    "i": 61,
+    "footnote": 125,
+    "num": 125,
+    "ref": 125,
+    "sup": 125,
+    "section-num-form": 52,
+    "num-form": 12,
+    "status-form": 3,
+    "inline": 34
+  }
+}

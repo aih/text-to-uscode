@@ -1,0 +1,22 @@
+/** One call from text to checked XML. */
+
+import { type CheckResult, check } from "./check.js";
+import { type ParseOptions, type ParseResult, parse } from "./parse.js";
+import { serializeSections } from "./serialize.js";
+import { textNodes } from "./tree.js";
+
+export interface Compiled {
+  parse: ParseResult;
+  xml: string;
+  check: CheckResult;
+}
+
+export function compile(input: string, options: ParseOptions = {}): Compiled {
+  const result = parse(input, options);
+  const xml = serializeSections(result.sections);
+  const spans = textNodes(result.sections).map((t) => t.span);
+  return { parse: result, xml, check: check(input, xml, { spans, tokens: result.tokens }) };
+}
+
+export { parse, check, serializeSections };
+export * from "./tree.js";
