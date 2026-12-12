@@ -34,7 +34,7 @@ const settle = () => page.waitForFunction(() => window.__editor.settled, null, {
 let s = await state();
 ok(s.ok, "sample passes the text check on load");
 ok((await page.locator(".uslm-paragraph").count()) >= 5, "sample renders its paragraphs");
-await page.waitForFunction(() => document.getElementById("schema").textContent.includes("passed"), null, { timeout: 30000 });
+await page.waitForFunction(() => document.querySelector('[data-el="schema"]').textContent.includes("passed"), null, { timeout: 30000 });
 ok(true, "sample passes the schema check");
 if (shots) await page.screenshot({ path: `${shots}/01-sample.png` });
 
@@ -77,32 +77,36 @@ s = await state();
 ok(s.xml.includes('identifier="/us/usc/t1/s7/a/2A"'), "(2A) is read as an inserted paragraph");
 
 // Drafting checks: a problem in the source shows in the panel, and its quick fix edits the source.
-ok((await page.locator("#problem-count").textContent()).length > 0, "the problems panel shows a count");
+ok((await page.locator('[data-el="problem-count"]').textContent()).length > 0, "the problems panel shows a count");
 await page.evaluate(() => {
   const cm = window.__editor.cm;
   const at = cm.state.doc.toString().indexOf("(3) the governments");
   cm.dispatch({ changes: { from: at, insert: '(2B) the "Library";\n' } });
 });
 await settle();
-const quoteRow = page.locator('#diagnostics li[data-code="straight-quotes"]').first();
+const quoteRow = page.locator('[data-el="diagnostics"] li[data-code="straight-quotes"]').first();
 ok((await quoteRow.count()) === 1, "a straight quotation mark is listed in the problems panel");
 ok((await page.locator(".cm-lint-marker").count()) > 0, "and marked in the source gutter");
 await quoteRow.locator(".problem-fix").click();
 s = await state();
 ok(s.source.includes('(2B) the “Library";'), "its quick fix curls the mark in the source");
 await settle();
-await page.locator('#diagnostics li[data-code="straight-quotes"] .problem-fix').first().click();
+await page.locator('[data-el="diagnostics"] li[data-code="straight-quotes"] .problem-fix').first().click();
 s = await state();
 ok(s.source.includes("(2B) the “Library”;"), "and the second one");
 ok(s.ok, "text check still passes after the fixes");
 
 // Load an example from usc01.xml.
-await page.fill("#open-section", "1/3");
-await page.click("#open-form button");
-await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 3 "));
+await page.fill('[data-el="open-section"]', "1/3");
+await page.click('[data-el="open-form"] button');
+await page.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.startsWith("1 U.S.C. 3 "));
 s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
-ok(/^Title 1\b.*§\s*3\./.test(await page.textContent("#editing")), "the top of the page names the title and section being edited");
+ok((await page.inputValue('[data-el="title"]')) === "1" && /§\s*3\./.test(await page.textContent('[data-el="editing"] .editing-section')), "the top of the page names the title and section being edited");
+await page.fill('[data-el="title"]', "42");
+s = await state();
+ok(s.xml.includes('identifier="/us/usc/t42/s3"'), "the title box in the location line sets the identifiers");
+await page.fill('[data-el="title"]', "1");
 {
   // Two sections: the label follows the cursor.
   await page.evaluate(() => {
@@ -115,16 +119,16 @@ ok(/^Title 1\b.*§\s*3\./.test(await page.textContent("#editing")), "the top of 
     cm.focus();
     cm.dispatch({ selection: { anchor: cm.state.doc.length } });
   });
-  const second = await page.textContent("#editing .editing-section");
+  const second = await page.textContent('[data-el="editing"] .editing-section');
   await page.evaluate(() => window.__editor.cm.dispatch({ selection: { anchor: 0 } }));
-  const first = await page.textContent("#editing .editing-section");
+  const first = await page.textContent('[data-el="editing"] .editing-section');
   ok(/§\s*99\. Second section \(2 of 2\)$/.test(second) && /§\s*3\..*\(1 of 2\)$/.test(first), "the section label follows the cursor between sections");
 }
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
-await page.fill("#open-section", "Sample: a definitions section");
-await page.click("#open-form button");
+await page.fill('[data-el="open-section"]', "Sample: a definitions section");
+await page.click('[data-el="open-form"] button');
 await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("§ 7. Definitions"));
 await page.evaluate(() => {
   const cm = window.__editor.cm;
@@ -133,11 +137,11 @@ await page.evaluate(() => {
   cm.focus();
 });
 ok(await page.locator('[data-pane="xml"]').isHidden(), "the XML pane starts hidden");
-ok(await page.locator("#toolbar").isHidden(), "and so does the toolbar");
-ok((await page.locator("#menubar details[open]").count()) === 0, "every menu starts closed");
-await page.click("#menubar summary:text('Insert')");
-await page.click('#insert-menu button[data-command="sibling"]');
-ok((await page.locator("#menubar details[open]").count()) === 0, "a menu closes after its command runs");
+ok(await page.locator('[data-el="toolbar"]').isHidden(), "and so does the toolbar");
+ok((await page.locator('[data-el="menubar"] details[open]').count()) === 0, "every menu starts closed");
+await page.click('[data-el="menubar"] summary:text(\'Insert\')');
+await page.click('[data-el="insert-menu"] button[data-command="sibling"]');
+ok((await page.locator('[data-el="menubar"] details[open]').count()) === 0, "a menu closes after its command runs");
 s = await state();
 ok(/\(3\) the governments of the territories\.\n\(c\) \n\(Pub\. L\./.test(s.source), "New provision adds (c) after (b)'s paragraphs");
 await page.keyboard.type("Effective date.—This section takes effect on enactment.");
@@ -155,15 +159,15 @@ ok(s.source.includes("(1) the first case.\n(A) "), "Ctrl+] indents the next para
 await page.keyboard.press("Control+[");
 s = await state();
 ok(s.source.includes("(1) the first case.\n(2) "), "Ctrl+[ outdents it back to (2)");
-await page.click("#menubar summary:text('View')");
+await page.click('[data-el="menubar"] summary:text(\'View\')');
 await page.check('[data-view="toolbar"]');
 await page.keyboard.press("Escape");
-ok(await page.locator("#toolbar").isVisible(), "View › Toolbar shows the toolbar");
-await page.click('#toolbar button[data-command="indent"]');
-await page.click('#toolbar button[data-command="indent"]');
-ok(await page.locator("#flash").isVisible(), "a command that cannot apply says why");
+ok(await page.locator('[data-el="toolbar"]').isVisible(), "View › Toolbar shows the toolbar");
+await page.click('[data-el="toolbar"] button[data-command="indent"]');
+await page.click('[data-el="toolbar"] button[data-command="indent"]');
+ok(await page.locator('[data-el="flash"]').isVisible(), "a command that cannot apply says why");
 await page.locator(".uslm-content", { hasText: "the Congress;" }).click();
-await page.click('#toolbar button[data-command="footnote"]');
+await page.click('[data-el="toolbar"] button[data-command="footnote"]');
 s = await state();
 ok(/\[\^1 Footnote text\.\]/.test(s.source) && s.xml.includes("<footnote") && s.ok, "Footnote from the WYSIWYG view adds a numbered note");
 await page.keyboard.press("Control+z");
@@ -172,33 +176,33 @@ ok(!s.source.includes("Footnote text."), "a command is one undo step");
 
 // Open a section from the library printed into public/sections (npm run sections).
 // One box opens examples and sections; its suggestions follow what is typed.
-await page.fill("#open-section", "1/");
-await page.waitForFunction(() => document.querySelectorAll("#open-sections option").length > 30);
-ok(await page.evaluate(() => [...document.querySelectorAll("#open-sections option")].some((o) => o.value === "1/7")), "typing 1/ suggests Title 1's sections");
-await page.fill("#open-section", "");
-await page.click("#menubar summary:text('View')");
+await page.fill('[data-el="open-section"]', "1/");
+await page.waitForFunction(() => document.querySelectorAll('[data-el="open-sections"] option').length > 30);
+ok(await page.evaluate(() => [...document.querySelectorAll('[data-el="open-sections"] option')].some((o) => o.value === "1/7")), "typing 1/ suggests Title 1's sections");
+await page.fill('[data-el="open-section"]', "");
+await page.click('[data-el="menubar"] summary:text(\'View\')');
 await page.check('[data-view="xml"]');
 await page.keyboard.press("Escape");
 ok(await page.locator('[data-pane="xml"]').isVisible(), "View › USLM XML shows the XML pane");
-if (await page.locator("#open-form").isVisible()) {
-  await page.fill("#open-section", "1 U.S.C. 106a");
-  await page.click("#open-form button");
-  await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 106a"));
+if (await page.locator('[data-el="open-form"]').isVisible()) {
+  await page.fill('[data-el="open-section"]', "1 U.S.C. 106a");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.startsWith("1 U.S.C. 106a"));
   s = await state();
   ok(/^§\s*106a\./.test(s.source), "a citation typed in the picker opens that section");
   ok(s.ok, "and it passes the text check");
-  ok(page.url().endsWith("#t1/s106a"), "the address names the open section");
-  await page.fill("#open-section", "1/7");
-  await page.click("#open-form button");
-  await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 7 "));
-  ok(page.url().endsWith("#t1/s7"), "title/section (1/7) opens that section");
-  await page.fill("#open-section", "999");
-  await page.click("#open-form button");
-  await page.waitForFunction(() => document.getElementById("open-status").textContent.includes("no section 999"));
+  ok(page.url().endsWith('#t1/s106a'), "the address names the open section");
+  await page.fill('[data-el="open-section"]', "1/7");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.startsWith("1 U.S.C. 7 "));
+  ok(page.url().endsWith('#t1/s7'), "title/section (1/7) opens that section");
+  await page.fill('[data-el="open-section"]', "999");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.includes("no section 999"));
   ok(true, "a section the title lacks is reported");
   const linked = await browser.newPage();
-  await linked.goto(url.replace(/#.*$/, "") + "#t1/s7");
-  await linked.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 7"));
+  await linked.goto(url.replace(/#.*$/, "") + '#t1/s7');
+  await linked.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent.startsWith("1 U.S.C. 7"));
   const text = await linked.evaluate(() => window.__editor.cm.state.doc.toString());
   ok(/^§\s*7\. Marriage/.test(text), "an address with #t1/s7 opens that section on load");
   if (shots) await linked.screenshot({ path: `${shots}/03-section-picker.png` });
@@ -207,14 +211,14 @@ if (await page.locator("#open-form").isVisible()) {
   ok(false, "the section picker is shown (run npm run sections before building)");
 }
 
-const build = page.locator("#build-commit");
+const build = page.locator('#build-commit');
 ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.test(await build.getAttribute("href")), "the footer names the build's commit and links to it");
 ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
 
 {
   // Notes after the source credit.
-  await page.fill("#open-section", "Sample: a definitions section");
-  await page.click("#open-form button");
+  await page.fill('[data-el="open-section"]', "Sample: a definitions section");
+  await page.click('[data-el="open-form"] button');
   await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("§ 7. Definitions"));
   await page.evaluate(() => {
     const cm = window.__editor.cm;
@@ -228,24 +232,53 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
 {
   // A newer build: version.json names another commit.
   ok((await page.title()) === "USLM Editor" && (await page.textContent("h1")) === "USLM Editor", "the page is titled USLM Editor");
-  ok(await page.locator("#update").isHidden(), "no update notice while the deployed build is this one");
+  ok(await page.locator('#update').isHidden(), "no update notice while the deployed build is this one");
   const fresh = await browser.newPage();
   await fresh.route(/version\.json/, (r) => r.fulfill({ contentType: "application/json", body: '{"commit":"0123456789abcdef0123456789abcdef01234567"}' }));
   await fresh.goto(url.replace(/#.*$/, ""));
-  await fresh.locator("#update").waitFor({ state: "visible", timeout: 5000 });
-  ok((await fresh.textContent("#update [data-commit]")) === "0123456", "a newer build shows the update notice with its commit");
+  await fresh.locator('#update').waitFor({ state: "visible", timeout: 5000 });
+  ok((await fresh.textContent('#update [data-commit]')) === "0123456", "a newer build shows the update notice with its commit");
   await fresh.evaluate(() => window.__editor.cm.dispatch({ changes: { from: 0, insert: "§ 99. Kept across reload\n" } }));
   await fresh.unroute(/version\.json/);
-  await Promise.all([fresh.waitForEvent("load"), fresh.click("#update button")]);
-  await fresh.waitForFunction(() => document.getElementById("open-status").textContent === "Reloaded with your text");
+  await Promise.all([fresh.waitForEvent("load"), fresh.click('#update button')]);
+  await fresh.waitForFunction(() => document.querySelector('[data-el="open-status"]').textContent === "Reloaded with your text");
   const kept = await fresh.evaluate(() => window.__editor.cm.state.doc.toString());
   ok(kept.startsWith("§ 99. Kept across reload\n"), "Reload keeps the typed text");
   await fresh.close();
 }
 
+{
+  // The editor embedded in a host page (examples/embed.html).
+  const host = await browser.newPage();
+  host.on("pageerror", (e) => errors.push(`embed: ${e.message}`));
+  await host.goto(new URL("examples/embed.html", url.replace(/#.*$/, "")).href);
+  await host.waitForSelector('#editor.uslm-editor [data-el="source"] .cm-editor');
+  ok((await host.locator("#editor h1").count()) === 0 && (await host.locator('#editor [data-el="open-form"]').count()) === 0, "embedded: the heading and open box are left out when the host asks");
+  await host.click("#load");
+  await host.waitForFunction(() => window.__host.editor.getText().startsWith("§ 1983. Civil action"));
+  ok((await host.evaluate(() => window.__host.editor.getTitle())) === "42", "embedded: loadXml takes the title from the identifiers");
+  await host.locator('#editor [data-el="source"] .cm-content').click();
+  await host.keyboard.press("Control+End");
+  await host.keyboard.type("\n### Amendments\n2024—Pub. L. 118–9 substituted text.");
+  await host.waitForFunction(() => /problems$/.test(document.getElementById("status").textContent));
+  ok((await host.evaluate(() => window.__host.editor.getXml())).includes('<note topic="amendments">'), "embedded: getXml returns the sections as edited");
+  await host.keyboard.press("Control+s");
+  await host.waitForFunction(() => document.getElementById("log").textContent.includes("PUT /api/drafts/draft-1"));
+  ok((await host.textContent("#log")).includes("text check passed"), "embedded: Ctrl+S hands the document to the host's onSave");
+  await host.check("#readonly");
+  const before = await host.evaluate(() => window.__host.editor.getText());
+  await host.locator('#editor [data-el="source"] .cm-content').click();
+  await host.keyboard.type("zzz");
+  ok((await host.evaluate(() => window.__host.editor.getText())) === before, "embedded: read-only mode refuses typing");
+  await host.evaluate(() => window.__host.editor.destroy());
+  ok((await host.locator("#editor").innerHTML()) === "", "embedded: destroy empties the host's element");
+  if (shots) await host.screenshot({ path: `${shots}/05-embedded.png` });
+  await host.close();
+}
+
 await settle();
 const t = await page.evaluate(() => window.__editor.timings);
-ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent("#timings")).startsWith("Render"), "the footer reports render and check timings");
+ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent('[data-el="timings"]')).startsWith("Render"), "the footer reports render and check timings");
 
 ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
 await browser.close();

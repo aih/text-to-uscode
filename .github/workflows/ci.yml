@@ -23,3 +23,4 @@ jobs:
           npm run preview &
           npx wait-on http://localhost:4173/
           npm run e2e
+          npm run a11y

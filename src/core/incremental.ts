@@ -68,6 +68,12 @@ export class IncrementalParser {
   private placed = new Map<string, ParseResult>();
   private title: string | undefined;
   last: IncrementalStats = { pieces: 0, parsed: 0 };
+  /**
+   * For each section of the last result, the section as its piece was parsed
+   * (unshifted) and the shift applied. The same piece text gives the same
+   * object from call to call, so a consumer can cache work by it.
+   */
+  origins: { local: XElement; by: number }[] = [];
 
   parse(input: string, options: ParseOptions = {}): ParseResult {
     if (options.title !== this.title) {
@@ -79,6 +85,7 @@ export class IncrementalParser {
     const cache = new Map<string, ParseResult>();
     const placed = new Map<string, ParseResult>();
     const parts: ParseResult[] = [];
+    const origins: { local: XElement; by: number }[] = [];
     let base = 0;
     let parsed = 0;
     for (let i = 0; i < cuts.length; i++) {
@@ -96,11 +103,13 @@ export class IncrementalParser {
       part ??= shifted(local, start);
       placed.set(at, part);
       parts.push(part);
+      for (const sec of local.sections) origins.push({ local: sec, by: start });
       base += local.sections.length;
     }
     this.cache = cache;
     this.placed = placed;
     this.last = { pieces: cuts.length, parsed };
+    this.origins = origins;
     return {
       input,
       sections: parts.flatMap((p) => p.sections),

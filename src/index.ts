@@ -1,0 +1,10 @@
+/**
+ * USLM Editor as a module: `mountEditor` puts the editor in an element of the
+ * host page; `toUslm` and `fromUslm` convert without a page. See
+ * docs/integration.md.
+ */
+
+export { mountEditor, SAMPLE } from "./editor/editor.js";
+export type { CheckedResult, EditorEvents, EditorOptions, PaneName, Problem, SavedDocument, UslmEditor } from "./editor/types.js";
+export { fromUslm, toUslm } from "./core/api.js";
+export type { FromUslmResult, ToUslmResult, UslmProblem } from "./core/api.js";

@@ -61,8 +61,11 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
   seconds, most of it compiling the schema.
 - The line under the menus names the title and the section the cursor is in
-  (`Title 42 › § 1983. Civil action for deprivation of rights`), with its place
-  among the sections when the text holds more than one.
+  (`Title 42 — THE PUBLIC HEALTH AND WELFARE › § 1983. Civil action for
+  deprivation of rights`), with its place among the sections when the text
+  holds more than one. The title number is a box in that line: it is the title
+  in the XML's identifiers (`/us/usc/t42/s1983`), opening a section sets it, and
+  a new draft takes whatever is typed there.
 - The **Open** box opens examples and sections of the US Code. It takes a title
   and section (`42/1983`), a citation (`42 U.S.C. 1983`, `42 USC § 1983`), a
   section number in the title last opened (`1983`), or an example's name. Its
@@ -78,6 +81,26 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   text. Where no library is deployed (`npm run dev` without `npm run sections`),
   the box opens Title 1 from `fixtures/usc01.xml`.
 
+## Embedding
+
+The editor is also a module for other apps: `mountEditor(element, options)` with
+functions to load text or USLM XML and read back text, XML and check results,
+`change`, `checked` and `save` events, read-only mode and configurable menus
+and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
+`npm run build:lib` writes the package to `dist-lib/`. Integration steps:
+[docs/integration.md](docs/integration.md); a working host page:
+`examples/embed.html`.
+
+## Accessibility
+
+`npm run a11y` (in CI) runs axe-core against WCAG 2.2 A and AA over ten states
+of the editor (the default panes, every pane and the toolbar, each menu open,
+problems listed, read-only, and the embedded example) at 1280 and 375 pixels
+wide, and fails on any violation. The last run is
+`docs/verification/a11y.json`: 20 scans, 0 violations. A scan cannot judge
+keyboard use of the As printed view, screen reader announcements or reading
+order; that review is the next part of the WCAG 2.2 AA stage of the plan.
+
 ## Timings
 
 `node e2e/timings.mjs URL OUT FILE…` types one character in the middle of each
@@ -85,14 +108,17 @@ file nine times and records the medians in `docs/verification/timings.json`:
 
 | Document | Characters | Edit to updated view | Parse | View | Worker | Edit to checks shown |
 | --- | --- | --- | --- | --- | --- | --- |
-| Title 1, 39 sections | 34,654 | 8.6 ms | 0.4 ms | 6.7 ms | 7.4 ms | 19.1 ms |
-| 49 U.S.C. 13902 | 20,473 | 7.5 ms | 1.3 ms | 4.9 ms | 7.8 ms | 19.2 ms |
-| 49 U.S.C. 5309, the largest sample section | 57,505 | 26.9 ms | 4.2 ms | 20.2 ms | 19.0 ms | 47.2 ms |
-| Title 49, 200 sections | 808,236 | 197.8 ms | 7.2 ms | 189.2 ms | 138.2 ms | 380.9 ms |
+| Title 1, 39 sections | 34,654 | 2.6 ms | 0.4 ms | 0.6 ms | 6.7 ms | 12.0 ms |
+| 49 U.S.C. 13902 | 20,473 | 3.7 ms | 1.2 ms | 1.5 ms | 6.6 ms | 13.6 ms |
+| 49 U.S.C. 5309, the largest sample section | 57,505 | 8.4 ms | 3.6 ms | 3.5 ms | 19.4 ms | 30.8 ms |
+| Title 49, 200 sections | 808,236 | 12.7 ms | 7.0 ms | 2.2 ms | 167.7 ms | 207.7 ms |
 
-Headless Chromium in a cloud container. The 16 ms budget is met up to about
-35,000 characters in one document and missed on the largest section, where the
-time is in rebuilding the As printed view rather than in parsing.
+Headless Chromium in a cloud container. The 16 ms budget is met on every
+document. The As printed view keeps the ProseMirror nodes of every section and
+provision an edit did not change (`toDoc` in `src/editor/pm.ts`): a textblock's
+source ranges are stored relative to its first one, so a node that only moved
+in the source is the same node, and its DOM is not redrawn. Before that (PR 8)
+the view took 20.2 ms on 49 U.S.C. 5309 and 189.2 ms on 200 sections.
 
 ## The text check
 
