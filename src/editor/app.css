@@ -1,0 +1,49 @@
+/* The standalone page around the editor: index.html and src/editor/main.ts. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  font-family: system-ui, sans-serif;
+  --muted: #5c5c5c;
+  --rule: #d6d6d6;
+}
+
+#app {
+  flex: 1;
+  min-height: 0;
+}
+
+.colophon {
+  margin: 0;
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+
+.colophon a {
+  font-family: ui-monospace, monospace;
+}
+
+
+.update {
+  padding: 0.4rem 1rem;
+  background: #fff4d6;
+  color: #3d2c00;
+  border-bottom: 1px solid #e0c36a;
+  font-size: 0.9rem;
+}
+
+
+.update button {
+  margin: 0 0.25rem;
+  font: inherit;
+}

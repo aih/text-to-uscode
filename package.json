@@ -1,8 +1,23 @@
 {
-  "name": "text-to-uscode",
+  "name": "uslm-editor",
   "version": "0.1.0",
+  "description": "A browser editor that turns typed statutory text into USLM 2 XML, with a check that the XML holds exactly the typed text.",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/types/index.d.ts",
+      "import": "./dist-lib/index.js"
+    },
+    "./core": {
+      "types": "./dist-lib/types/core.d.ts",
+      "import": "./dist-lib/core.js"
+    },
+    "./style.css": "./dist-lib/style.css"
+  },
+  "files": [
+    "dist-lib"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -12,7 +27,9 @@
     "preview": "vite preview --port 4173 --strictPort",
     "e2e": "node e2e/editor.e2e.mjs",
     "validate:native": "bash scripts/validate-native.sh",
-    "sections": "vite-node scripts/build-sections.ts --"
+    "sections": "vite-node scripts/build-sections.ts --",
+    "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "prepare": "npm run build:lib"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>USLM Editor: embedding example</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+      .host-bar { display: flex; gap: 0.75rem; align-items: center; padding: 0.5rem 1rem; background: #1f2a44; color: #fff; }
+      .host-bar button { font: inherit; }
+      #editor { min-height: 0; }
+      #log { margin: 0; padding: 0.5rem 1rem; max-height: 8rem; overflow: auto; background: #f4f4f4; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <div class="host-bar">
+      <strong>Host app</strong>
+      <span id="user">Signed in as drafter@example.gov</span>
+      <button type="button" id="load">Load draft</button>
+      <button type="button" id="save">Save</button>
+      <label><input type="checkbox" id="readonly" /> Read only</label>
+      <span id="status" role="status"></span>
+    </div>
+    <div id="editor"></div>
+    <pre id="log" aria-label="Host log"></pre>
+    <script type="module" src="./embed.ts"></script>
+  </body>
+</html>

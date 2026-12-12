@@ -78,6 +78,16 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   text. Where no library is deployed (`npm run dev` without `npm run sections`),
   the box opens Title 1 from `fixtures/usc01.xml`.
 
+## Embedding
+
+The editor is also a module for other apps: `mountEditor(element, options)` with
+functions to load text or USLM XML and read back text, XML and check results,
+`change`, `checked` and `save` events, read-only mode and configurable menus
+and panes. `toUslm` and `fromUslm` convert without a page, for a back end.
+`npm run build:lib` writes the package to `dist-lib/`. Integration steps:
+[docs/integration.md](docs/integration.md); a working host page:
+`examples/embed.html`.
+
 ## Timings
 
 `node e2e/timings.mjs URL OUT FILE…` types one character in the middle of each

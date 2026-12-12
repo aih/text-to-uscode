@@ -26,7 +26,11 @@ export default defineConfig({
   base: "./",
   define: { __COMMIT__: JSON.stringify(COMMIT) },
   plugins: [versionFile(COMMIT)],
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    // The editor page, and a page that embeds it as a host app would (docs/integration.md).
+    rollupOptions: { input: { main: "index.html", embed: "examples/embed.html" } },
+  },
   worker: { format: "es" },
   test: { include: ["tests/**/*.test.ts"] },
 } as never);
