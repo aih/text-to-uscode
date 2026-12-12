@@ -19,11 +19,17 @@ page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(url);
 await page.waitForSelector(".uslm-section");
 
-const state = () =>
-  page.evaluate(() => {
+/** The source, and the XML and text check for it once the checks worker has returned them. */
+const state = async () => {
+  await page.waitForFunction(() => window.__editor.settled, null, { timeout: 10000 });
+  return page.evaluate(() => {
     const e = window.__editor;
     return { source: e.cm.state.doc.toString(), xml: e.current.xml, ok: e.current.check.ok };
   });
+};
+
+/** Waits until the problems panel shows the checks for the current text (they run in a worker). */
+const settle = () => page.waitForFunction(() => window.__editor.settled, null, { timeout: 10000 });
 
 let s = await state();
 ok(s.ok, "sample passes the text check on load");
@@ -65,7 +71,8 @@ await page.evaluate(() => {
   const at = cm.state.doc.toString().indexOf("(b) Exception");
   cm.dispatch({ changes: { from: at, insert: "(2A) “State” includes a territory.\n" } });
 });
-ok((await page.locator(".uslm-paragraph", { hasText: "“State” includes a territory." }).count()) === 1, "a source edit appears in the WYSIWYG view");
+await page.locator(".uslm-paragraph", { hasText: "“State” includes a territory." }).waitFor({ timeout: 5000 });
+ok((await page.locator(".uslm-paragraph", { hasText: "“State” includes a territory." }).count()) === 1, "a source edit appears in the WYSIWYG view on the next frame");
 s = await state();
 ok(s.xml.includes('identifier="/us/usc/t1/s7/a/2A"'), "(2A) is read as an inserted paragraph");
 
@@ -76,26 +83,30 @@ await page.evaluate(() => {
   const at = cm.state.doc.toString().indexOf("(3) the governments");
   cm.dispatch({ changes: { from: at, insert: '(2B) the "Library";\n' } });
 });
+await settle();
 const quoteRow = page.locator('#diagnostics li[data-code="straight-quotes"]').first();
 ok((await quoteRow.count()) === 1, "a straight quotation mark is listed in the problems panel");
 ok((await page.locator(".cm-lint-marker").count()) > 0, "and marked in the source gutter");
 await quoteRow.locator(".problem-fix").click();
 s = await state();
 ok(s.source.includes('(2B) the “Library";'), "its quick fix curls the mark in the source");
+await settle();
 await page.locator('#diagnostics li[data-code="straight-quotes"] .problem-fix').first().click();
 s = await state();
 ok(s.source.includes("(2B) the “Library”;"), "and the second one");
 ok(s.ok, "text check still passes after the fixes");
 
 // Load an example from usc01.xml.
-await page.selectOption("#example", { index: 3 });
-await page.waitForSelector(".uslm-section");
+await page.fill("#open-section", "1/3");
+await page.click("#open-form button");
+await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 3 "));
 s = await state();
 ok(s.ok, "a usc01.xml example passes the text check");
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
-await page.selectOption("#example", { index: 0 });
+await page.fill("#open-section", "Sample: a definitions section");
+await page.click("#open-form button");
 await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("§ 7. Definitions"));
 await page.evaluate(() => {
   const cm = window.__editor.cm;
@@ -103,7 +114,12 @@ await page.evaluate(() => {
   cm.dispatch({ selection: { anchor: at + 4 } });
   cm.focus();
 });
-await page.click('#toolbar button[data-command="sibling"]');
+ok(await page.locator('[data-pane="xml"]').isHidden(), "the XML pane starts hidden");
+ok(await page.locator("#toolbar").isHidden(), "and so does the toolbar");
+ok((await page.locator("#menubar details[open]").count()) === 0, "every menu starts closed");
+await page.click("#menubar summary:text('Insert')");
+await page.click('#insert-menu button[data-command="sibling"]');
+ok((await page.locator("#menubar details[open]").count()) === 0, "a menu closes after its command runs");
 s = await state();
 ok(/\(3\) the governments of the territories\.\n\(c\) \n\(Pub\. L\./.test(s.source), "New provision adds (c) after (b)'s paragraphs");
 await page.keyboard.type("Effective date.—This section takes effect on enactment.");
@@ -121,6 +137,10 @@ ok(s.source.includes("(1) the first case.\n(A) "), "Ctrl+] indents the next para
 await page.keyboard.press("Control+[");
 s = await state();
 ok(s.source.includes("(1) the first case.\n(2) "), "Ctrl+[ outdents it back to (2)");
+await page.click("#menubar summary:text('View')");
+await page.check('[data-view="toolbar"]');
+await page.keyboard.press("Escape");
+ok(await page.locator("#toolbar").isVisible(), "View › Toolbar shows the toolbar");
 await page.click('#toolbar button[data-command="indent"]');
 await page.click('#toolbar button[data-command="indent"]');
 ok(await page.locator("#flash").isVisible(), "a command that cannot apply says why");
@@ -133,6 +153,15 @@ s = await state();
 ok(!s.source.includes("Footnote text."), "a command is one undo step");
 
 // Open a section from the library printed into public/sections (npm run sections).
+// One box opens examples and sections; its suggestions follow what is typed.
+await page.fill("#open-section", "1/");
+await page.waitForFunction(() => document.querySelectorAll("#open-sections option").length > 30);
+ok(await page.evaluate(() => [...document.querySelectorAll("#open-sections option")].some((o) => o.value === "1/7")), "typing 1/ suggests Title 1's sections");
+await page.fill("#open-section", "");
+await page.click("#menubar summary:text('View')");
+await page.check('[data-view="xml"]');
+await page.keyboard.press("Escape");
+ok(await page.locator('[data-pane="xml"]').isVisible(), "View › USLM XML shows the XML pane");
 if (await page.locator("#open-form").isVisible()) {
   await page.fill("#open-section", "1 U.S.C. 106a");
   await page.click("#open-form button");
@@ -163,6 +192,10 @@ if (await page.locator("#open-form").isVisible()) {
 const build = page.locator("#build-commit");
 ok(/^[0-9a-f]{7}$/.test(await build.textContent()) && /\/commit\/[0-9a-f]{40}$/.test(await build.getAttribute("href")), "the footer names the build's commit and links to it");
 ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershowitz"), "and carries the copyright line");
+
+await settle();
+const t = await page.evaluate(() => window.__editor.timings);
+ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent("#timings")).startsWith("Render"), "the footer reports render and check timings");
 
 ok(errors.length === 0, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
 await browser.close();

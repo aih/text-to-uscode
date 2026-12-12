@@ -20,8 +20,13 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
-- The **toolbar** above the panes runs these commands at the cursor of the pane
-  last used. Each is one edit to the typed text and one undo step.
+- The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
+  blank section, downloads the typed text or the XML, and sets the title number
+  used in identifiers. Edit has Undo, Redo and Find and replace. View shows or
+  hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
+  start hidden. Below 700 px wide the panes stack.
+- **Insert** (and the toolbar, from View) runs these commands at the cursor of
+  the pane last used. Each is one edit to the typed text and one undo step.
 
   | Command | Keys | Edit |
   | --- | --- | --- |
@@ -37,7 +42,11 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   a level override before it (`{subsection}(i)` after a subparagraph). Indent and
   Outdent apply to a provision without subdivisions. A command that cannot apply
   says why in a message.
-- **USLM XML** is the parser's output.
+- **USLM XML** is the parser's output. It, the text check and the problems
+  panel are computed in a Web Worker after each edit; the main thread parses
+  only the section the edit is in and rebuilds the As printed view. The line
+  beside the badges gives both times for the last edit. Edits typed in the
+  source render once per animation frame.
 - The last line carries the copyright and the commit the page was built from,
   linked to that commit on GitHub (`GITHUB_SHA` in the Pages workflow, else
   `git rev-parse HEAD`, injected by `vite.config.ts`).
@@ -45,19 +54,36 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   reports validation against USLM 2.1.0 with libxml2 compiled to WebAssembly
   (xmllint-wasm). It starts 0.9 seconds after the last edit and takes a few
   seconds, most of it compiling the schema.
-- The **Example** menu loads the sample section or any of the 39 sections of
-  Title 1 (`fixtures/usc01.xml`, OLRC's USLM 2.0.12 sample), printed to typed text.
-- The **Title** and **Section** fields open any section of the US Code. The
-  section field takes a number (`1983`), a title and section (`42/1983`),
-  a citation (`42 U.S.C. 1983`, `42 USC § 1983`) or a choice from its suggestions, which list each
-  section's number and heading. A hyphen matches OLRC's en dash (`45a-1`). The
-  address keeps the open section (`#t16/s45f`), so a section can be linked. The
-  sections come from a library that the deploy prints from OLRC's current release
-  point (`scripts/fetch-release.sh`, then `npm run sections` per title file). The
-  current release points are USLM 1; printed from USLM 1, a section's cross
-  references and dates become plain text, and the line under the fields names
-  what was kept as plain text. If OLRC cannot be reached, the library holds
-  Title 1 from `fixtures/usc01.xml`.
+- The **Open** box opens examples and sections of the US Code. It takes a title
+  and section (`42/1983`), a citation (`42 U.S.C. 1983`, `42 USC § 1983`), a
+  section number in the title last opened (`1983`), or an example's name. Its
+  suggestions follow what is typed: the examples and the titles while the box is
+  empty, then the sections of the title typed (`42/`), each with its heading. A
+  hyphen matches OLRC's en dash (`45a-1`). The address keeps the open section
+  (`#t16/s45f`), so a section can be linked. The sections come from a library
+  that the deploy prints from OLRC's current release point
+  (`scripts/fetch-release.sh`, then `npm run sections` per title file); titles
+  with no printable sections (5a and 11a) are left out. The current release
+  points are USLM 1; printed from USLM 1, a section's cross references and dates
+  become plain text, and the line beside the box names what was kept as plain
+  text. Where no library is deployed (`npm run dev` without `npm run sections`),
+  the box opens Title 1 from `fixtures/usc01.xml`.
+
+## Timings
+
+`node e2e/timings.mjs URL OUT FILE…` types one character in the middle of each
+file nine times and records the medians in `docs/verification/timings.json`:
+
+| Document | Characters | Edit to updated view | Parse | View | Worker | Edit to checks shown |
+| --- | --- | --- | --- | --- | --- | --- |
+| Title 1, 39 sections | 34,654 | 8.6 ms | 0.4 ms | 6.7 ms | 7.4 ms | 19.1 ms |
+| 49 U.S.C. 13902 | 20,473 | 7.5 ms | 1.3 ms | 4.9 ms | 7.8 ms | 19.2 ms |
+| 49 U.S.C. 5309, the largest sample section | 57,505 | 26.9 ms | 4.2 ms | 20.2 ms | 19.0 ms | 47.2 ms |
+| Title 49, 200 sections | 808,236 | 197.8 ms | 7.2 ms | 189.2 ms | 138.2 ms | 380.9 ms |
+
+Headless Chromium in a cloud container. The 16 ms budget is met up to about
+35,000 characters in one document and missed on the largest section, where the
+time is in rebuilding the As printed view rather than in parsing.
 
 ## The text check
 

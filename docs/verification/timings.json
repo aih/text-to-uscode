@@ -1,0 +1,52 @@
+{
+  "generated": "2026-12-12T21:53:03.055Z",
+  "budgetMs": 16,
+  "rows": [
+    {
+      "file": "Title 1, all 39 sections (fixtures/usc01.xml)",
+      "chars": 34654,
+      "pieces": 39,
+      "parsedPerKey": 1,
+      "keystrokeMs": 8.6,
+      "parseMs": 0.4,
+      "viewMs": 6.7,
+      "checksMs": 7.4,
+      "settledMs": 19.1
+    },
+    {
+      "file": "Title 49 sample, 20th largest section (49 U.S.C. 13902)",
+      "chars": 20473,
+      "pieces": 1,
+      "parsedPerKey": 1,
+      "keystrokeMs": 7.5,
+      "parseMs": 1.3,
+      "viewMs": 4.9,
+      "checksMs": 7.8,
+      "settledMs": 19.2
+    },
+    {
+      "file": "Title 49 sample, largest section (49 U.S.C. 5309)",
+      "chars": 57505,
+      "pieces": 1,
+      "parsedPerKey": 1,
+      "keystrokeMs": 26.9,
+      "parseMs": 4.2,
+      "viewMs": 20.2,
+      "checksMs": 19,
+      "settledMs": 47.2
+    },
+    {
+      "file": "Title 49 sample, first 200 sections in one document",
+      "chars": 808236,
+      "pieces": 200,
+      "parsedPerKey": 1,
+      "keystrokeMs": 197.8,
+      "parseMs": 7.2,
+      "viewMs": 189.2,
+      "checksMs": 138.2,
+      "settledMs": 380.9
+    }
+  ],
+  "browser": "Chromium (Playwright), headless, cloud container",
+  "regenerate": "npm run build && npm run preview & then node e2e/timings.mjs http://localhost:4173/ docs/verification/timings.json FILE\u2026 with typed text printed by npm run sections from the USLM 2 samples"
+}

@@ -8,34 +8,74 @@
   <body>
     <header>
       <h1>Text to USLM 2</h1>
-      <label>Example <select id="example"></select></label>
-      <form id="open-form" hidden>
-        <label>Title <select id="open-title"></select></label>
-        <label>Section <input id="open-section" list="open-sections" placeholder="1983, 42/1983 or 42 U.S.C. 1983" size="28" title="A section number, title/section (42/1983) or a citation (42 U.S.C. 1983)" autocomplete="off" /></label>
+      <nav id="menubar" class="menubar" aria-label="Menus">
+        <details class="menu">
+          <summary>File</summary>
+          <div class="menu-panel" role="menu">
+            <button type="button" role="menuitem" data-action="new">New blank section</button>
+            <button type="button" role="menuitem" data-action="open">Open a section or example…</button>
+            <button type="button" role="menuitem" data-action="save-text">Download typed text</button>
+            <button type="button" role="menuitem" data-action="save-xml">Download USLM XML</button>
+            <label class="menu-field">Title number for identifiers <input id="title" value="1" size="4" /></label>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Edit</summary>
+          <div class="menu-panel" role="menu">
+            <button type="button" role="menuitem" data-action="undo">Undo</button>
+            <button type="button" role="menuitem" data-action="redo">Redo</button>
+            <button type="button" role="menuitem" data-action="find">Find and replace</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Insert</summary>
+          <div class="menu-panel" role="menu" id="insert-menu"></div>
+        </details>
+        <details class="menu">
+          <summary>View</summary>
+          <div class="menu-panel" role="menu">
+            <label class="menu-check"><input type="checkbox" data-view="source" checked /> Typed text</label>
+            <label class="menu-check"><input type="checkbox" data-view="wysiwyg" checked /> As printed</label>
+            <label class="menu-check"><input type="checkbox" data-view="xml" /> USLM XML</label>
+            <label class="menu-check"><input type="checkbox" data-view="toolbar" /> Toolbar</label>
+            <label class="menu-check"><input type="checkbox" data-view="problems" checked /> Checks and problems</label>
+          </div>
+        </details>
+        <details class="menu">
+          <summary>Help</summary>
+          <div class="menu-panel" role="menu">
+            <a role="menuitem" href="https://github.com/aih/text-to-uscode/blob/main/docs/surface-syntax.md" target="_blank" rel="noopener">Typed text syntax</a>
+            <a role="menuitem" href="https://github.com/aih/text-to-uscode#the-page" target="_blank" rel="noopener">Using the page</a>
+          </div>
+        </details>
+      </nav>
+      <form id="open-form" role="search">
+        <label for="open-section" class="visually-hidden">Open a section or example</label>
+        <input id="open-section" list="open-sections" placeholder="Open: 42/1983, 42 U.S.C. 1983 or an example" autocomplete="off" title="Type a title and section (42/1983), a citation (42 U.S.C. 1983), a section number in the open title, or pick an example" />
         <datalist id="open-sections"></datalist>
         <button type="submit">Open</button>
-        <span id="open-status" role="status"></span>
       </form>
-      <label>Title number <input id="title" value="1" size="4" /></label>
+      <span id="open-status" role="status"></span>
     </header>
-    <div id="toolbar" role="toolbar" aria-label="Structure and inline commands"></div>
+    <div id="toolbar" role="toolbar" aria-label="Structure and inline commands" hidden></div>
     <main>
-      <section class="pane">
+      <section class="pane" data-pane="source">
         <h2>Typed text</h2>
         <div id="source"></div>
       </section>
-      <section class="pane">
+      <section class="pane" data-pane="wysiwyg">
         <h2>As printed (editable)</h2>
         <div id="wysiwyg" class="uslm"></div>
       </section>
-      <section class="pane">
+      <section class="pane" data-pane="xml" hidden>
         <h2>USLM XML</h2>
         <pre id="xml"></pre>
       </section>
     </main>
-    <footer>
+    <footer data-pane="problems">
       <span id="check" class="badge"></span>
       <span id="schema" class="badge"></span>
+      <span id="timings" class="timings"></span>
       <div id="flash" hidden></div>
       <h2 class="problems-title">Problems: <span id="problem-count"></span></h2>
       <ul id="diagnostics"></ul>

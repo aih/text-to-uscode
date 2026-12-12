@@ -41,6 +41,8 @@ export interface ProvisionInfo {
 export interface ParseOptions {
   /** Title number for `@identifier`: `1` gives `/us/usc/t1/s2`. Omit for no identifiers. */
   title?: string;
+  /** Sections before this input in the whole document, for footnote ids (incremental parsing). */
+  sectionBase?: number;
 }
 
 export interface ParseResult {
@@ -54,9 +56,9 @@ export interface ParseResult {
 /** Longest heading recognised before `.—`, in code units. */
 export const HEADING_MAX = 300;
 
-const SECTION_RE = /^(\[?§(?!§)\s*([^\s]+?)\.)( |$)/;
+export const SECTION_RE = /^(\[?§(?!§)\s*([^\s]+?)\.)( |$)/;
 /** `§§ 10, 10a.`, `§§ 19 to 19c.`: a range of sections, usually repealed or omitted together. */
-const SECTIONS_RE = /^(\[?§§\s*(\d[^\s,]*?)((?:,? (?:and |to |through )?\d[^\s,]*?)*)\.)( |$)/;
+export const SECTIONS_RE = /^(\[?§§\s*(\d[^\s,]*?)((?:,? (?:and |to |through )?\d[^\s,]*?)*)\.)( |$)/;
 /** `(a) `; `(*l*) ` for an italic designator, as OLRC sets (l) and (o) apart from (1) and (0). */
 const DESIGNATOR_RE = /^\((\*?)([A-Za-z0-9]+)\1\)([ \u00a0\u2009\u202f]?)/;
 const OVERRIDE_RE = /^\{([a-z]+)\}/;
@@ -140,7 +142,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       // Footnote ids are xs:ID: unique in a document, so they name the section.
       const num = stack[0].element.children[0];
       const v = num && num.kind === "element" ? (num.attrs.value ?? `${num.attrs.startValue}-${num.attrs.endValue}`) : "";
-      linkFootnotes(footnotes, `fn-s${v.replace(/[^A-Za-z0-9]/g, "_")}-${sections.length}-`);
+      linkFootnotes(footnotes, `fn-s${v.replace(/[^A-Za-z0-9]/g, "_")}-${sections.length + (options.sectionBase ?? 0)}-`);
     }
     footnotes = newFootnoteTable();
     stack = [];
