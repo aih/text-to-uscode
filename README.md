@@ -45,8 +45,8 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
 - The **Example** menu loads the sample section or any of the 39 sections of
   Title 1 (`fixtures/usc01.xml`, OLRC's USLM 2.0.12 sample), printed to typed text.
 - The **Title** and **Section** fields open any section of the US Code. The
-  section field takes a number (`45f`), a citation (`16 U.S.C. 45f`,
-  `42 USC § 1983`, `16/45f`) or a choice from its suggestions, which list each
+  section field takes a number (`1983`), a title and section (`42/1983`),
+  a citation (`42 U.S.C. 1983`, `42 USC § 1983`) or a choice from its suggestions, which list each
   section's number and heading. A hyphen matches OLRC's en dash (`45a-1`). The
   address keeps the open section (`#t16/s45f`), so a section can be linked. The
   sections come from a library that the deploy prints from OLRC's current release

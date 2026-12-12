@@ -363,7 +363,7 @@ $<HTMLFormElement>("open-form").onsubmit = (ev) => {
   ev.preventDefault();
   const c = readCitation(openSection.value);
   if (!c) {
-    openStatus.textContent = "Type a section number, such as 45f, or a citation, such as 16 U.S.C. 45f.";
+    openStatus.textContent = "Type a section number (1983), a title and section (42/1983) or a citation (42 U.S.C. 1983).";
     return;
   }
   const [title, number] = c;

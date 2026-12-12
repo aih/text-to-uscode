@@ -141,6 +141,10 @@ if (await page.locator("#open-form").isVisible()) {
   ok(/^§\s*106a\./.test(s.source), "a citation typed in the picker opens that section");
   ok(s.ok, "and it passes the text check");
   ok(page.url().endsWith("#t1/s106a"), "the address names the open section");
+  await page.fill("#open-section", "1/7");
+  await page.click("#open-form button");
+  await page.waitForFunction(() => document.getElementById("open-status").textContent.startsWith("1 U.S.C. 7 "));
+  ok(page.url().endsWith("#t1/s7"), "title/section (1/7) opens that section");
   await page.fill("#open-section", "999");
   await page.click("#open-form button");
   await page.waitForFunction(() => document.getElementById("open-status").textContent.includes("no section 999"));
