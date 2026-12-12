@@ -1,0 +1,46 @@
+{
+  "generated": "2026-12-12T23:26:43.614Z",
+  "budgetMs": 16,
+  "rows": [
+    {
+      "file": "usc42, 20th largest section (s1395y).txt",
+      "chars": 169733,
+      "pieces": 1,
+      "parsedPerKey": 1,
+      "keystrokeMs": 17.3,
+      "parseMs": 9.7,
+      "viewMs": 5.1,
+      "checksMs": 46.4,
+      "settledMs": 62.6
+    },
+    {
+      "file": "usc42, largest section (s1395ww).txt",
+      "chars": 844321,
+      "pieces": 1,
+      "parsedPerKey": 1,
+      "keystrokeMs": 65.3,
+      "parseMs": 39,
+      "viewMs": 22.3,
+      "checksMs": 277.4,
+      "settledMs": 386.8
+    },
+    {
+      "file": "usc42, first 1000 sections.txt",
+      "chars": 6724417,
+      "pieces": 1000,
+      "parsedPerKey": 1,
+      "keystrokeMs": 51.1,
+      "parseMs": 35,
+      "viewMs": 5.8,
+      "checksMs": 665.7,
+      "settledMs": 928.2
+    },
+    {
+      "file": "usc42, all 8482 sections.txt",
+      "chars": 55603191,
+      "failed": "page.evaluate: Target crashed "
+    }
+  ],
+  "release": "119-154",
+  "source": "OLRC usc42.xml (USLM 1), GitHub Actions ubuntu runner, headless Chromium"
+}

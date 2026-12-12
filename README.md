@@ -142,6 +142,24 @@ source ranges are stored relative to its first one, so a node that only moved
 in the source is the same node, and its DOM is not redrawn. Before that (PR 8)
 the view took 20.2 ms on 49 U.S.C. 5309 and 189.2 ms on 200 sections.
 
+Title 42 from OLRC's current release (119-154), measured in CI by the `Timings`
+workflow (`.github/workflows/timings.yml`) with `scripts/title-texts.ts`, which
+prints a title's sections as typed text; results in
+`docs/verification/timings-42.json`:
+
+| Document | Characters | Edit to updated view | Parse | View | Worker | Edit to checks shown |
+| --- | --- | --- | --- | --- | --- | --- |
+| 42 U.S.C. 1395y, the 20th largest section | 169,733 | 17.3 ms | 9.7 ms | 5.1 ms | 46.4 ms | 62.6 ms |
+| 42 U.S.C. 1395ww, the largest section | 844,321 | 65.3 ms | 39.0 ms | 22.3 ms | 277.4 ms | 386.8 ms |
+| Title 42, first 1,000 sections | 6,724,417 | 51.1 ms | 35.0 ms | 5.8 ms | 665.7 ms | 928.2 ms |
+| Title 42, all 8,482 sections | 55,603,191 | — | — | — | — | — |
+
+The whole of Title 42 in one document crashes the Chromium renderer with an
+8 GB heap. A GitHub runner is slower than the container above: 49 U.S.C. 13902
+there is about 1.5 times its time here. Parse time per keystroke grows with the
+size of the document even when one section is parsed again (`sectionCuts`,
+piece keys and the shift of later pieces in `src/core/incremental.ts`).
+
 ## The text check
 
 `src/core/check.ts`. The parser returns, with the XML, the input range of every
