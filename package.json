@@ -14,6 +14,7 @@
     "validate:native": "bash scripts/validate-native.sh"
   },
   "dependencies": {
+    "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@xmldom/xmldom": "^0.9.12",

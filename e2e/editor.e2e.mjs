@@ -69,6 +69,24 @@ ok((await page.locator(".uslm-paragraph", { hasText: "“State” includes a ter
 s = await state();
 ok(s.xml.includes('identifier="/us/usc/t1/s7/a/2A"'), "(2A) is read as an inserted paragraph");
 
+// Drafting checks: a problem in the source shows in the panel, and its quick fix edits the source.
+ok((await page.locator("#problem-count").textContent()).length > 0, "the problems panel shows a count");
+await page.evaluate(() => {
+  const cm = window.__editor.cm;
+  const at = cm.state.doc.toString().indexOf("(3) the governments");
+  cm.dispatch({ changes: { from: at, insert: '(2B) the "Library";\n' } });
+});
+const quoteRow = page.locator('#diagnostics li[data-code="straight-quotes"]').first();
+ok((await quoteRow.count()) === 1, "a straight quotation mark is listed in the problems panel");
+ok((await page.locator(".cm-lint-marker").count()) > 0, "and marked in the source gutter");
+await quoteRow.locator(".problem-fix").click();
+s = await state();
+ok(s.source.includes('(2B) the “Library";'), "its quick fix curls the mark in the source");
+await page.locator('#diagnostics li[data-code="straight-quotes"] .problem-fix').first().click();
+s = await state();
+ok(s.source.includes("(2B) the “Library”;"), "and the second one");
+ok(s.ok, "text check still passes after the fixes");
+
 // Load an example from usc01.xml.
 await page.selectOption("#example", { index: 3 });
 await page.waitForSelector(".uslm-section");
