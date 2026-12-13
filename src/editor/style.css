@@ -86,6 +86,10 @@
   min-height: 0;
 }
 
+.uslm-editor main[data-panes="4"] {
+  grid-template-columns: 1fr 1.2fr 1fr 1.2fr;
+}
+
 .uslm-editor main[data-panes="2"] {
   grid-template-columns: 1fr 1.2fr;
 }
@@ -237,7 +241,8 @@
 
 .uslm-editor [data-el="source"],
 .uslm-editor [data-el="wysiwyg"],
-.uslm-editor [data-el="xml"] {
+.uslm-editor [data-el="xml"],
+.uslm-editor [data-el="changes"] {
   flex: 1;
   overflow: auto;
   margin: 0;
@@ -662,4 +667,305 @@
 
 .uslm-editor .uslm-line {
   display: block;
+}
+
+/* Bills and resolutions: the preface and long title centred, units centred, no indent for the measure's own wrappers. */
+.uslm-editor .uslm-bill,
+.uslm-editor .uslm-resolution,
+.uslm-editor .uslm-box.uslm-preface,
+.uslm-editor .uslm-box.uslm-main,
+.uslm-editor .uslm-box.uslm-longTitle,
+.uslm-editor .uslm-box.uslm-action,
+.uslm-editor .uslm-box.uslm-preamble,
+.uslm-editor .uslm-box.uslm-division,
+.uslm-editor .uslm-box.uslm-title,
+.uslm-editor .uslm-box.uslm-subtitle,
+.uslm-editor .uslm-box.uslm-part,
+.uslm-editor .uslm-box.uslm-subpart,
+.uslm-editor .uslm-box.uslm-chapter,
+.uslm-editor .uslm-box.uslm-subchapter,
+.uslm-editor .uslm-box.uslm-appropriations,
+.uslm-editor .uslm-box.uslm-preface .uslm-box,
+.uslm-editor .uslm-box.uslm-main > .uslm-box {
+  padding-left: 0;
+}
+
+.uslm-editor .uslm-preface > .uslm-tb,
+.uslm-editor .uslm-tb.uslm-docTitle {
+  text-align: center;
+}
+
+.uslm-editor .uslm-tb.uslm-docNumber,
+.uslm-editor .uslm-tb.uslm-docTitle {
+  font-weight: 700;
+}
+
+.uslm-editor .uslm-preface > .uslm-type,
+.uslm-editor .uslm-preface > .uslm-docNumber {
+  display: inline-block;
+  font-weight: 700;
+}
+
+.uslm-editor .uslm-preface {
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.uslm-editor .uslm-action > .uslm-tb {
+  text-align: left;
+}
+
+.uslm-editor .uslm-tb.uslm-docTitle {
+  margin-top: 1rem;
+  font-size: 1.15rem;
+}
+
+.uslm-editor .uslm-tb.uslm-officialTitle,
+.uslm-editor .uslm-tb.uslm-enactingFormula,
+.uslm-editor .uslm-tb.uslm-resolvingClause,
+.uslm-editor .uslm-tb.uslm-recital {
+  margin: 0.5rem 0;
+}
+
+.uslm-editor .uslm-tb.uslm-enactingFormula,
+.uslm-editor .uslm-tb.uslm-resolvingClause,
+.uslm-editor .uslm-tb.uslm-recital {
+  text-indent: 1.5em;
+}
+
+.uslm-editor .uslm-box.uslm-division > .uslm-num,
+.uslm-editor .uslm-box.uslm-division > .uslm-heading,
+.uslm-editor .uslm-box.uslm-title > .uslm-num,
+.uslm-editor .uslm-box.uslm-title > .uslm-heading,
+.uslm-editor .uslm-box.uslm-subtitle > .uslm-num,
+.uslm-editor .uslm-box.uslm-subtitle > .uslm-heading,
+.uslm-editor .uslm-box.uslm-part > .uslm-num,
+.uslm-editor .uslm-box.uslm-part > .uslm-heading,
+.uslm-editor .uslm-box.uslm-chapter > .uslm-num,
+.uslm-editor .uslm-box.uslm-chapter > .uslm-heading,
+.uslm-editor .uslm-box.uslm-subchapter > .uslm-num,
+.uslm-editor .uslm-box.uslm-subchapter > .uslm-heading {
+  font-variant: normal;
+  font-weight: 700;
+}
+
+.uslm-editor .uslm-box.uslm-division,
+.uslm-editor .uslm-box.uslm-title,
+.uslm-editor .uslm-box.uslm-subtitle,
+.uslm-editor .uslm-box.uslm-part,
+.uslm-editor .uslm-box.uslm-chapter,
+.uslm-editor .uslm-box.uslm-subchapter {
+  margin-top: 1rem;
+}
+
+.uslm-editor .uslm-box.uslm-division > .uslm-num:first-child,
+.uslm-editor .uslm-box.uslm-title > .uslm-num:first-child,
+.uslm-editor .uslm-box.uslm-subtitle > .uslm-num:first-child,
+.uslm-editor .uslm-box.uslm-part > .uslm-num:first-child,
+.uslm-editor .uslm-box.uslm-chapter > .uslm-num:first-child,
+.uslm-editor .uslm-box.uslm-subchapter > .uslm-num:first-child {
+  margin-left: 30%;
+}
+
+.uslm-editor .uslm-box.uslm-quotedContent {
+  padding-left: 1.5em;
+  border-left: 2px solid #c9c9c9;
+}
+
+.uslm-editor .uslm-box.uslm-toc {
+  padding-left: 1.5em;
+}
+
+.uslm-editor .uslm-box.uslm-referenceItem > .uslm-tb {
+  display: inline;
+}
+
+.uslm-editor .uslm-tb .uslm-amendingAction {
+  text-decoration: underline dotted;
+}
+
+.uslm-editor .uslm-tb .uslm-quotedText {
+  background: rgb(255 230 150 / 0.35);
+}
+
+.uslm-editor .uslm-tb .uslm-proviso > .uslm-i:first-child {
+  font-style: italic;
+}
+
+/* A line that holds a block (a table of contents, a quoted block) still runs in after its designator and heading. */
+.uslm-editor .uslm-box:not(.uslm-section) > .uslm-num + .uslm-box.uslm-content,
+.uslm-editor .uslm-box:not(.uslm-section) > .uslm-heading + .uslm-box.uslm-content,
+.uslm-editor .uslm-box:not(.uslm-section) > .uslm-num + .uslm-box.uslm-chapeau,
+.uslm-editor .uslm-box:not(.uslm-section) > .uslm-heading + .uslm-box.uslm-chapeau {
+  display: inline;
+  padding-left: 0;
+}
+
+.uslm-editor .uslm-box.uslm-content > .uslm-tb:first-child,
+.uslm-editor .uslm-box.uslm-chapeau > .uslm-tb:first-child {
+  display: inline;
+}
+
+/* Appropriations headings: major in capitals and centred, intermediate centred, small run in. */
+.uslm-editor .uslm-box.uslm-appropriations > .uslm-heading {
+  display: block;
+  text-align: center;
+  font-variant: normal;
+  margin: 0.6rem 0 0.3rem;
+}
+
+.uslm-editor .uslm-box.uslm-appropriations > .uslm-heading + .uslm-content {
+  display: block;
+  text-indent: 1.5em;
+}
+
+/* A measure's section with no heading runs its text in: `Sec. 101. In addition …`. */
+.uslm-editor .uslm-section > .uslm-num + .uslm-content,
+.uslm-editor .uslm-section > .uslm-num + .uslm-chapeau {
+  display: inline;
+  margin-top: 0;
+}
+
+/* `Resolved, That …` and `Be it enacted …, That …`: the clause runs into the first section's text. */
+.uslm-editor .uslm-tb.uslm-resolvingClause:has(+ .uslm-section > :is(.uslm-chapeau, .uslm-content):first-child),
+.uslm-editor .uslm-tb.uslm-enactingFormula:has(+ .uslm-section > :is(.uslm-chapeau, .uslm-content):first-child) {
+  display: inline;
+}
+
+.uslm-editor .uslm-resolvingClause + .uslm-section:not(:has(> .uslm-num)),
+.uslm-editor .uslm-enactingFormula + .uslm-section:not(:has(> .uslm-num)) {
+  display: inline;
+}
+
+.uslm-editor .uslm-resolvingClause + .uslm-section:not(:has(> .uslm-num)) > .uslm-tb:first-child,
+.uslm-editor .uslm-enactingFormula + .uslm-section:not(:has(> .uslm-num)) > .uslm-tb:first-child {
+  display: inline;
+}
+
+.uslm-editor .open-choice {
+  margin-left: 0.4rem;
+  font: inherit;
+}
+
+/* An amendment's title amendment: the instruction, the new official title and the closing mark run as one line. */
+.uslm-editor .uslm-box.uslm-officialTitleAmendment {
+  padding-left: 0;
+}
+
+.uslm-editor .uslm-box.uslm-officialTitleAmendment > * {
+  display: inline;
+}
+
+/* The Changes pane: each instruction's outcome, then the amended text as a redline. */
+.uslm-editor .changes {
+  padding: 0.5rem 0.75rem 2rem;
+  font-size: 0.95rem;
+}
+
+.uslm-editor .changes h3 {
+  font-size: 0.95rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.uslm-editor .changes-note {
+  color: var(--muted);
+}
+
+.uslm-editor .changes-outcomes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.uslm-editor .changes-go {
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.15rem 0;
+  min-height: 24px;
+  cursor: pointer;
+  color: var(--ok);
+}
+
+.uslm-editor .changes-outcomes .bad .changes-go {
+  color: var(--bad);
+}
+
+.uslm-editor .changes-go:hover {
+  text-decoration: underline;
+}
+
+.uslm-editor .changes-tools {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.uslm-editor .redline {
+  font-family: "Times New Roman", Times, serif;
+  line-height: 1.45;
+  border-top: 1px solid var(--rule);
+}
+
+.uslm-editor .redline .rl {
+  margin: 0.25rem 0;
+}
+
+.uslm-editor .redline ins {
+  color: var(--ok);
+  text-decoration: underline;
+}
+
+.uslm-editor .redline del {
+  color: var(--bad);
+  text-decoration: line-through;
+}
+
+.uslm-editor .redline .rl-USLMCentered,
+.uslm-editor .redline .rl-USLMDocTitle,
+.uslm-editor .redline .rl-USLMUnit,
+.uslm-editor .redline .rl-USLMNoteHeading {
+  text-align: center;
+}
+
+.uslm-editor .redline .rl-USLMNote,
+.uslm-editor .redline .rl-USLMNoteHeading {
+  font-size: 0.85rem;
+}
+
+.uslm-editor .redline .rl-sc {
+  font-variant: small-caps;
+}
+
+.uslm-editor .redline .rl-USLMLevel1 {
+  padding-left: 1rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel2 {
+  padding-left: 2rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel3 {
+  padding-left: 3rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel4 {
+  padding-left: 4rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel5 {
+  padding-left: 5rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel6 {
+  padding-left: 6rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel7 {
+  padding-left: 7rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel8 {
+  padding-left: 8rem;
 }

@@ -12,6 +12,8 @@
  * that on generated documents and on the samples.
  */
 
+import { detectKind } from "./bill.js";
+import { parseMeasure } from "./document.js";
 import { type ParseOptions, type ParseResult, type ProvisionInfo, SECTION_RE, SECTIONS_RE, parse } from "./parse.js";
 import type { Span, XElement, XNode } from "./tree.js";
 
@@ -76,6 +78,16 @@ export class IncrementalParser {
   origins: { local: XElement; by: number }[] = [];
 
   parse(input: string, options: ParseOptions = {}): ParseResult {
+    // A bill or resolution is parsed whole: its sections are not cut at `§` lines.
+    if (options.mode !== "code" && detectKind(input) !== "code") {
+      const kind = detectKind(input);
+      const r = parseMeasure(input, kind as Exclude<typeof kind, "code">, options);
+      this.cache.clear();
+      this.placed.clear();
+      this.last = { pieces: 1, parsed: 1 };
+      this.origins = r.sections.map((local) => ({ local, by: 0 }));
+      return r;
+    }
     if (options.title !== this.title) {
       this.cache.clear();
       this.placed.clear();

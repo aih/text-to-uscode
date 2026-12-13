@@ -32,7 +32,7 @@
  */
 
 import { type Level, isLevel } from "./designators.js";
-import { type Rule, type StackEntry, placeForced, resolve } from "./resolver.js";
+import { type Rule, type StackEntry, formsOf, placeForced, resolve } from "./resolver.js";
 import { type FootnoteTable, leadingFootnotes, linkFootnotes, newFootnoteTable, parseInline } from "./inline.js";
 import { NOTE_LINE_RE, topicFor } from "./notes.js";
 
@@ -51,6 +51,8 @@ export interface ProvisionInfo {
   alternatives: { level: Level; rule: Rule }[];
   /** Range of the provision's line in the input, newline excluded. */
   line: Span;
+  /** In a quoted block of a bill: text quoted for insertion, not a provision of the bill. */
+  quoted?: boolean;
 }
 
 export interface ParseOptions {
@@ -58,6 +60,17 @@ export interface ParseOptions {
   title?: string;
   /** Sections before this input in the whole document, for footnote ids (incremental parsing). */
   sectionBase?: number;
+  /**
+   * `bill`: the sections of a bill or resolution (`bill.ts` reads the lines around them).
+   * Section lines are `SECTION 1.`, `SEC. 2.` and `Sec. 101.`; a line ending in
+   * `following:` or holding an unclosed `“`, followed by lines that open with `“`,
+   * starts a quoted block (`quotedContent`).
+   */
+  mode?: "code" | "bill";
+  /** In bill mode, the `@identifier` sections are numbered under: `/us/bill/119/hr/1/tI`. */
+  identifierBase?: string;
+  /** Internal: the input is the inside of a quoted block, `“` to the closing `”`. */
+  quoted?: { level?: Level };
 }
 
 export interface ParseResult {
@@ -82,6 +95,14 @@ const CREDIT_RE = /^\(.*\)$/;
 /** A section heading that begins with one of these words gives the section's `@status`. */
 export const STATUS_RE = /^(Repealed|Omitted|Transferred|Renumbered)\b/;
 const CREDIT_HINT_RE = /Stat\.|Pub\. L\.|R\.S\.|ch\. \d/;
+/** A bill's section line: `SECTION 1. `, `SEC. 2. `, `Sec. 101. `, `SEC. __. ` for a number not yet given. */
+export const BILL_SECTION_RE = /^((?:SECTION|SEC\.|Sec\.) (\d+[A-Za-z]*(?:–\d+[A-Za-z]*)?|_+)\.)( |$)/;
+/** The last line of a quoted block: the closing `”` and what follows it on the line. */
+const QUOTE_END_RE = /”([^“”‘’]{0,12})$/;
+/** A line that introduces a quoted block on the lines after it. */
+const QUOTE_LEAD_RE = /(?:following|follows):$/;
+/** An instruction naming the level of what it inserts: `after subparagraph (D)`. */
+const QUOTE_LEVEL_RE = /\b(?:after|before) (subsection|paragraph|subparagraph|clause|subclause|item|subitem|subsubitem) \(/;
 
 /** Code units XML 1.0 cannot carry, and unpaired surrogates. */
 const INVALID_XML_RE =
@@ -121,6 +142,9 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   /** The table the last lines of a note built, while table lines follow one another. */
   let table: { element: XElement; cols: XElement; head: XElement | null; body: XElement | null } | null = null;
   const inline = (text: string, at: number): Line => parseInline(text, at, tokens, footnotes);
+  const billMode = options.mode === "bill" || !!options.quoted;
+  /** In a quoted block, the `quotedContent` that holds everything parsed. */
+  const quotedRoot = options.quoted ? el("quotedContent", {}) : null;
 
   const block = (name: string, lines: Line[]): XElement =>
     lines.length === 1 ? el(name, {}, lines[0]) : el(name, {}, lines.map((l) => el("p", {}, l)));
@@ -135,7 +159,11 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
 
   const close = (f: Frame) => {
     closeContinuation(f);
-    if (f.body.length > 0) {
+    if (f.element === quotedRoot && f.body.length > 0) {
+      // Text of the block outside any provision: the quotedContent's own mixed content.
+      f.element.children.push(...(f.body.length === 1 ? f.body[0] : f.body.map((l) => el("p", {}, l))));
+      f.body = [];
+    } else if (f.body.length > 0) {
       // Body lines after children can only arrive through an unusual sequence; they
       // become a continuation so that no text is dropped.
       f.element.children.push(block(f.hasChildren ? "continuation" : "content", f.body));
@@ -172,14 +200,20 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   };
 
   const openSection = (element: XElement, designator: string) => {
-    sections.push(element);
+    if (quotedRoot) quotedRoot.children.push(element);
+    else sections.push(element);
     stack = [
       { entry: { level: "section", designator }, element, body: [], hasChildren: false, continuation: null, continuationLines: [] },
     ];
   };
 
   const ensureSection = (at: Span) => {
-    if (stack.length === 0 && !credit) {
+    if (stack.length === 0 && !credit && quotedRoot) {
+      stack = [{ entry: { level: "section", designator: "" }, element: quotedRoot, body: [], hasChildren: false, continuation: null, continuationLines: [] }];
+    } else if (stack.length === 0 && !credit && options.mode === "bill") {
+      // A bill's text before its first section line (a resolution's "That …"): a section with no number.
+      openSection(el("section", {}), "");
+    } else if (stack.length === 0 && !credit) {
       diagnostics.push({
         severity: "warning",
         code: "no-section",
@@ -209,7 +243,17 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     lines.push([start, input.length]);
   }
 
-  for (const [lineStart, lineEnd] of lines) {
+  /** A quoted block that starts at `start` and takes the lines from the next one on. */
+  let pending: { start: number; level?: Level } | null = null;
+
+  lines: for (let li = 0; li < lines.length; li++) {
+    if (pending) {
+      li = takeQuotedBlock(pending, li);
+      pending = null;
+      continue;
+    }
+    const lineStart = lines[li][0];
+    let lineEnd = lines[li][1];
     let pos = lineStart;
     const indent = /^[ \t]+/.exec(input.slice(lineStart, lineEnd));
     if (indent) {
@@ -217,35 +261,70 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
       pos += indent[0].length;
     }
     if (pos === lineEnd) continue;
-    const text = input.slice(pos, lineEnd);
+    let text = input.slice(pos, lineEnd);
+    // A quoted block on the following lines: after `the following:`, or from a `“` this line leaves open.
+    if (options.mode === "bill" && !options.quoted && li + 1 < lines.length && /^[ \t]*“/.test(input.slice(lines[li + 1][0], lines[li + 1][1]))) {
+      const open = unclosedQuote(text);
+      const level = QUOTE_LEVEL_RE.exec(text)?.[1] as Level | undefined;
+      if (open >= 0) {
+        pending = { start: pos + open, level };
+        lineEnd = pos + open;
+        text = text.slice(0, open);
+      } else if (QUOTE_LEAD_RE.test(text)) {
+        pending = { start: lines[li + 1][0], level };
+      }
+      if (pending && pos === lineEnd) continue;
+    }
     const span: Span = [lineStart, lineEnd];
 
     // Section line.
-    const sm = SECTION_RE.exec(text);
-    const rm = sm ? null : SECTIONS_RE.exec(text);
-    if (sm || rm) {
+    const q = options.quoted && text.startsWith("“") ? "“" : "";
+    const tq = text.slice(q.length);
+    const codeForms = options.mode !== "bill" || !!options.quoted;
+    const sm = codeForms ? SECTION_RE.exec(tq) : null;
+    const rm = sm || !codeForms ? null : SECTIONS_RE.exec(tq);
+    const bm = sm || rm || !billMode ? null : BILL_SECTION_RE.exec(tq);
+    if (sm || rm || bm) {
       closeSection();
       let value: string;
       let numText: string;
       let numAttrs: Record<string, string>;
-      if (sm) {
+      if (bm) {
+        value = bm[2];
+        numText = q + bm[1] + (bm[3] === " " ? " " : "");
+        numAttrs = /^_+$/.test(value) ? {} : { value };
+      } else if (sm) {
         value = sm[2];
-        numText = sm[1] + (sm[3] === " " ? " " : "");
+        numText = q + sm[1] + (sm[3] === " " ? " " : "");
         numAttrs = { value };
       } else {
         const words = rm![3].split(/[\s,]+/).filter((w) => w && !["and", "to", "through"].includes(w));
         const end = words.length ? words[words.length - 1] : rm![2];
         value = `${rm![2]}...${end}`;
-        numText = rm![1] + (rm![4] === " " ? " " : "");
+        numText = q + rm![1] + (rm![4] === " " ? " " : "");
         numAttrs = { startValue: rm![2], endValue: end };
       }
-      const attrs: Record<string, string> = options.title ? { identifier: `/us/usc/t${options.title}/s${value}` } : {};
+      const attrs: Record<string, string> = options.quoted
+        ? {}
+        : bm
+          ? options.identifierBase && numAttrs.value
+            ? { identifier: `${options.identifierBase}/s${value}` }
+            : {}
+          : options.title
+            ? { identifier: `/us/usc/t${options.title}/s${value}` }
+            : {};
       const section = el("section", attrs, [el("num", numAttrs, [txt(numText, [pos, pos + numText.length])])]);
       const rest = text.slice(numText.length);
+      if (bm && /[a-z]/.test(rest)) {
+        // `Sec. 101. In addition to …`: the section's text follows its number.
+        openSection(section, value);
+        stack[0].body.push(inline(rest, pos + numText.length));
+        continue;
+      }
       if (rest.length > 0) {
         const hs = pos + numText.length;
         section.children.push(el("heading", {}, inline(rest, hs)));
-        const st = STATUS_RE.exec(rest);
+        const st = bm ? null : STATUS_RE.exec(rest);
         if (st) section.attrs.status = st[1].toLowerCase();
       }
       openSection(section, value);
@@ -253,7 +332,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     }
 
     // Note line.
-    const nm = NOTE_LINE_RE.exec(text);
+    const nm = billMode ? null : NOTE_LINE_RE.exec(text);
     if (nm) {
       ensureSection(span);
       if (!notes) {
@@ -352,7 +431,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     }
 
     // Source credit.
-    if (CREDIT_RE.test(text) && CREDIT_HINT_RE.test(text) && !DESIGNATOR_RE.test(text)) {
+    if (!billMode && CREDIT_RE.test(text) && CREDIT_HINT_RE.test(text) && !DESIGNATOR_RE.test(text)) {
       ensureSection(span);
       if (credit) {
         diagnostics.push({ severity: "warning", code: "second-credit", message: "A second source credit line in one section", span });
@@ -419,8 +498,10 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
     let forced: Level | null = null;
     let rest = text;
     let at = pos;
+    /** In a quoted block, the `“` that opens a quoted provision's line, which is part of its num. */
+    const ql = (s: string) => (options.quoted && s.startsWith("“") ? 1 : 0);
     const om = OVERRIDE_RE.exec(rest);
-    if (om && DESIGNATOR_RE.test(rest.slice(om[0].length))) {
+    if (om && DESIGNATOR_RE.test(rest.slice(om[0].length + ql(rest.slice(om[0].length))))) {
       if (isLevel(om[1])) {
         forced = om[1];
         tokens.push({ kind: "override", span: [at, at + om[0].length] });
@@ -430,20 +511,26 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
         diagnostics.push({ severity: "error", code: "unknown-level", message: `{${om[1]}} is not a level`, span });
       }
     }
-    const dm = forced || !om ? DESIGNATOR_RE.exec(rest) : null;
-    if (dm) {
+    let lq = forced || !om ? ql(rest) : 0;
+    let dm = forced || !om ? DESIGNATOR_RE.exec(rest.slice(lq)) : null;
+    while (dm) {
       const d = dm[2];
       const entries = stack.map((f) => f.entry);
       let level: Level;
       let parentIndex: number;
       let rule: Rule;
       let alternatives: { level: Level; rule: Rule }[] = [];
-      if (forced) {
-        level = forced;
-        parentIndex = placeForced(entries, forced);
-        rule = "override";
+      const firstQuoted = !!quotedRoot && stack.length === 1 && stack[0].element === quotedRoot && !stack[0].hasChildren;
+      const told = firstQuoted && options.quoted?.level && formsOf(d).includes(options.quoted.level) ? options.quoted.level : null;
+      const r0 = forced || told ? null : resolve(entries, d);
+      // A quoted block's first provision whose form fits no reading from the block's root: its shallowest form.
+      const guess = !forced && !told && !r0 && quotedRoot ? (formsOf(d)[0] ?? null) : null;
+      if (forced || told || guess) {
+        level = (forced ?? told ?? guess)!;
+        parentIndex = placeForced(entries, level);
+        rule = forced ? "override" : "child";
       } else {
-        const r = resolve(entries, d);
+        const r = r0;
         if (r) {
           ({ level, parentIndex, rule, alternatives } = r);
           if (rule === "gap") {
@@ -469,30 +556,34 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
             message: `(${d}) fits no open level; kept as text`,
             span,
           });
-          appendBody(stack, inline(text, pos));
-          continue;
+          appendBody(stack, inline(rest, at));
+          continue lines;
         }
       }
 
       popTo(parentIndex);
       const parent = stack[parentIndex];
       closeContinuation(parent);
-      if (!parent.hasChildren && parent.body.length > 0) {
+      if (!parent.hasChildren && parent.body.length > 0 && parent.element === quotedRoot) {
+        parent.element.children.push(...(parent.body.length === 1 ? parent.body[0] : parent.body.map((l) => el("p", {}, l))));
+        parent.body = [];
+      } else if (!parent.hasChildren && parent.body.length > 0) {
         parent.element.children.push(block("chapeau", parent.body));
         parent.body = [];
       }
       parent.hasChildren = true;
 
-      const numText = dm[0];
+      const numText = rest.slice(0, lq) + dm[0];
+      const a0 = at + lq;
       // Footnotes written straight after the designator are part of the num, as OLRC writes them.
       const lead = leadingFootnotes(rest.slice(numText.length));
       const numNodes: XNode[] = dm[1]
         ? (() => {
-            tokens.push({ kind: "italic", span: [at + 1, at + 2] }, { kind: "italic", span: [at + 2 + d.length, at + 3 + d.length] });
+            tokens.push({ kind: "italic", span: [a0 + 1, a0 + 2] }, { kind: "italic", span: [a0 + 2 + d.length, a0 + 3 + d.length] });
             return [
-              txt("(", [at, at + 1]),
-              el("i", {}, [txt(d, [at + 2, at + 2 + d.length])]),
-              txt(numText.slice(3 + d.length), [at + 3 + d.length, at + numText.length]),
+              txt(rest.slice(0, lq + 1), [at, a0 + 1]),
+              el("i", {}, [txt(d, [a0 + 2, a0 + 2 + d.length])]),
+              txt(numText.slice(lq + 3 + d.length), [a0 + 3 + d.length, at + numText.length]),
             ];
           })()
         : [txt(numText, [at, at + numText.length])];
@@ -516,6 +607,16 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
 
       const after = rest.slice(numText.length + lead);
       const afterAt = at + numText.length + lead;
+      // `(a)(1) Text`: a designator followed at once by its first subdivision's starts both on one line.
+      const runIn = !dm[3] && !lead ? DESIGNATOR_RE.exec(after) : null;
+      if (runIn && resolve([...entries.slice(0, parentIndex + 1), { level, designator: d }], runIn[2])?.rule === "child") {
+        rest = after;
+        at = afterAt;
+        lq = 0;
+        forced = null;
+        dm = runIn;
+        continue;
+      }
       const h = after.indexOf(".—");
       if (h > 0 && h <= HEADING_MAX) {
         element.children.push(
@@ -525,11 +626,21 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
           ]),
         );
         const body = after.slice(h + 2);
+        // `(a) Heading.—(1) Text`: the first subdivision runs in after the heading.
+        const headed = DESIGNATOR_RE.exec(body);
+        if (headed && resolve([...entries.slice(0, parentIndex + 1), { level, designator: d }], headed[2])?.rule === "child") {
+          rest = body;
+          at = afterAt + h + 2;
+          lq = 0;
+          forced = null;
+          dm = headed;
+          continue;
+        }
         if (body.length) frame.body.push(inline(body, afterAt + h + 2));
       } else if (after.length) {
         frame.body.push(inline(after, afterAt));
       }
-      continue;
+      continue lines;
     }
 
     // Plain body line.
@@ -537,7 +648,73 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   }
 
   closeSection();
-  return { input, sections, tokens, diagnostics, provisions };
+  if (pending) takeQuotedBlock(pending, lines.length);
+  return { input, sections: quotedRoot ? [quotedRoot] : sections, tokens, diagnostics, provisions };
+
+  /**
+   * Parse the quoted block that starts at `p.start`, from line `from` on, into the
+   * innermost open provision; returns the index of its last line.
+   */
+  function takeQuotedBlock(p: { start: number; level?: Level }, from: number): number {
+    let last = from - 1;
+    let end = -1;
+    let after = "";
+    for (let k = from; k < lines.length; k++) {
+      const body = input.slice(lines[k][0], lines[k][1]).replace(/^[ \t]+/, "");
+      if (!body.startsWith("“") && !(k === from && p.start < lines[from][0])) break;
+      last = k;
+      const m = QUOTE_END_RE.exec(body);
+      if (m) {
+        end = lines[k][1] - m[1].length;
+        after = m[1];
+        break;
+      }
+    }
+    if (last < from) {
+      // The block is the end of the line that opened it, with no line after it.
+      last = from - 1;
+    }
+    const lastEnd = last >= 0 ? lines[last][1] : input.length;
+    if (end < 0) {
+      end = Math.max(lastEnd, p.start);
+      diagnostics.push({ severity: "warning", code: "quote-unclosed", message: "This quoted block has no closing ” on its last line", span: [p.start, end] });
+    }
+    for (let k = tokens.length - 1; k >= 0; k--) {
+      const t = tokens[k];
+      if (t.kind === "newline" && t.span[0] >= p.start && t.span[1] <= end) tokens.splice(k, 1);
+    }
+    const nodes: XNode[] = [];
+    if (end > p.start) {
+      const sub = parse(input.slice(p.start, end), { mode: "bill", quoted: { level: p.level } });
+      const by = p.start;
+      const shift = (s: Span): Span => [s[0] + by, s[1] + by];
+      const move = (n: XNode): void => {
+        if (n.kind === "text") {
+          (n as { span: Span }).span = shift(n.span);
+          if (n.pieces) n.pieces = n.pieces.map(shift);
+        } else n.children.forEach(move);
+      };
+      sub.sections.forEach(move);
+      tokens.push(...sub.tokens.map((t) => ({ kind: t.kind, span: shift(t.span) })));
+      diagnostics.push(...sub.diagnostics.map((d) => ({ ...d, span: shift(d.span) })));
+      provisions.push(...sub.provisions.map((pr) => ({ ...pr, line: shift(pr.line), quoted: true })));
+      nodes.push(sub.sections[0]);
+    }
+    if (after.length) nodes.push(el("inline", { role: "after-quoted-block" }, inline(after, end)));
+    if (stack.length === 0) ensureSection([p.start, end]);
+    const top = stack[stack.length - 1];
+    const lines_ = top.continuation ? top.continuationLines : top.body;
+    // The block belongs to the line that introduced it: the same `content` holds both.
+    if (lines_.length) lines_[lines_.length - 1].push(...nodes);
+    else lines_.push(nodes);
+    return last;
+  }
+}
+
+/** Index of the last `“` in `text` that no `”` after it closes, or -1. */
+function unclosedQuote(text: string): number {
+  const open = text.lastIndexOf("“");
+  return open >= 0 && text.indexOf("”", open) < 0 ? open : -1;
 }
 
 function appendBody(stack: Frame[], line: Line) {

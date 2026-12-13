@@ -22,6 +22,40 @@ The [user guide](docs/user-guide.md) describes the page for a drafter; Help › 
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
+- **Word**: File › Download Word document writes the typed text as a `.docx`
+  (`src/core/docx.ts`, with [docx](https://docx.js.org/)): one paragraph a typed line, the
+  markup tokens left out and their meaning kept as Word formatting and a
+  paragraph style per level (`USLM Level 1` … `USLM Level 8`), lines numbered on
+  each page, and a custom XML part (`customXml/item1.xml`, namespace
+  `urn:aih:text-to-uscode:draft:1`) holding the typed text, its SHA-256, the USLM
+  document and each paragraph's source ranges. The file is read back after it is
+  written and every paragraph compared. File › Open a file… reads a `.docx` with
+  the editor's own reader (`src/core/ooxml.ts`, fflate and xmldom) and
+  `src/core/docx-import.ts`: the editor's own file gives back its typed text,
+  with edits made in Word merged into the typed lines; another file is read a
+  paragraph to a line with list labels written in; tracked changes are accepted
+  or rejected on request; comments are dropped and listed; text boxes are
+  refused. Each import is checked by printing the typed text's lines as Word
+  paragraphs and comparing them with the paragraphs read. The tests read the
+  exported files with [mammoth](https://github.com/mwilliamson/mammoth.js) as a
+  second reader.
+- **Bills and resolutions**: a text that begins like a measure (`119th CONGRESS`,
+  `H. R. 2347`, `A BILL`, `SEC. 1.`, `Resolved,`) is written as a USLM `<bill>` or
+  `<resolution>` with its preface, long title, enacting or resolving clause,
+  divisions to subchapters, table of contents, amending instructions and quoted
+  blocks, and appropriations headings and provisos (`src/core/bill.ts`; syntax in
+  [docs/surface-syntax.md](docs/surface-syntax.md#bills-and-resolutions)).
+- **Changes**: View › Changes the instructions make carries out a bill's
+  instructions on the sections of the Code they amend, and an amendment's on
+  its measure, and shows each amended text as a redline; the amended text
+  downloads as a Word file with tracked changes (`src/core/execute.ts`,
+  `src/core/redline.ts`).
+- **Amendments**: a text that begins `AMENDMENT TO H.R. 9001` is written as a USLM
+  `<amendment>`, its instructions as `<amendmentInstruction>` with the inserted
+  text as `<amendmentContent>` (`src/core/amendment.ts`). **File › Open the
+  measure being amended…** reads the measure from a GPO PDF print, text, Word or
+  XML, and the checks test each page and line, struck phrase and named provision
+  against it ([docs/surface-syntax.md](docs/surface-syntax.md#amendments)).
 - The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
   blank section, opens a typed-text or USLM XML file (Ctrl+O), downloads the typed text, the XML or a PDF under the section's name (`usc-t42-s1983.xml`), and prints. Edit has Undo, Redo and Find and replace. View shows or
   hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
@@ -262,6 +296,52 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A document longer than 2,000,000 characters (`DOC_WARN`) | Warning | — |
 | An element under a parent OLRC never puts it under, or a status OLRC does not use (the US Code profile) | Note | — |
 
+A measure (a bill or resolution, `src/core/bill.ts`) gets these checks as well:
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| A section number used twice in the measure | Error | — |
+| A section number lower than the one before it | Warning | — |
+| A section number more than one above the one before it under the same parent | Note | — |
+| `SEC. __.`: a section with no number yet | Note | — |
+| A section with no heading where others have one | Note | — |
+| A table of contents that lists a section the measure lacks, lacks a section the measure has, or gives a heading that differs from the section's | Warning | — |
+| An enacting clause in other words than 1 U.S.C. 101's | Note | 1 U.S.C. 101's wording |
+| A long title that does not begin with a verb (`To`, `Making`, `Recognizing`, …), or a bill's that does not end with a period | Note | — |
+
+An amendment (`src/core/amendment.ts`) gets these:
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| An instruction whose page and line come before the previous instruction's | Warning | — |
+| `through page N, line M` before the instruction's own place | Error | — |
+| A title amendment that strikes and inserts in place of restating the title | Warning | — |
+| An instruction with a page and line while no print of the measure is open | Note | — |
+| A page and line the print of the measure does not have | Error | — |
+| Struck text that is not on the line named | Warning | — |
+| Struck text that begins more than once on the line named, with no occurrence given | Warning | — |
+| A division, title, section or lower provision the measure does not have | Warning | — |
+
+The text inserted by an instruction is checked as a bill's sections are.
+
+Instructions are also carried out (`src/core/execute.ts`): a bill's against the
+sections of the Code the editor has looked up, an amendment's against the
+measure's text when it is open.
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| Struck or anchoring words that are not in the provision named | Warning | — |
+| Struck words that appear more than once there, with no occurrence given | Warning | — |
+| A provision the law or the measure does not have | Warning | — |
+| A section of the Code the section library does not hold | Note | — |
+| An instruction in a form the editor does not carry out | Note | — |
+| A quoted block with nothing after its closing `”` | Warning | — |
+
+
+In a section that holds an amending instruction or a quoted block, references
+are not checked: they name provisions of the law being amended. Text inside a
+quoted block is not checked for balance.
+
 A reference followed by `of section`, `of title`, `of such` and similar words is
 to another provision and is not checked; references and quotation marks in the
 source credit and the notes are not checked. On enacted law, which is the
@@ -295,6 +375,42 @@ now have quoted text that holds whole provisions or quoted text wrapped in an
 Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
 they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
 
+### Bills from GovInfo
+
+GovInfo publishes USLM for enrolled measures from the 117th Congress on
+(`https://www.govinfo.gov/bulkdata/json/BILLS/uslm/{congress}`). On 2026-12-13 it
+listed 957 files for the 117th, 118th and 119th Congresses, all enrolled; there
+are no simple resolutions (`hres`, `sres`) in USLM. `scripts/fetch-bills.ts`
+downloads the 944 files of 2 MB or less, and `scripts/bills-report.ts` prints
+each to typed text (`printBill`), parses it, writes it to Word and imports it
+again. GPO's sample H.R. 2157 of the 116th Congress, from `aih/statutes-at-large`,
+is in the set as well.
+
+| Type | Files | All four |
+| --- | --- | --- |
+| `hr` | 495 | 412 |
+| `s` | 325 | 277 |
+| `hconres` | 45 | 43 |
+| `hjres` | 36 | 35 |
+| `sconres` | 29 | 25 |
+| `sjres` | 15 | 15 |
+| All | 945 | 807 (85.4%) |
+
+Each file is counted for the text check on the printed text (945), the words
+kept (915: the text of the source's preface and main equals the parsed text,
+white space aside), the structure kept (810: divisions to subclauses, sections,
+quoted blocks, tables of contents and appropriations headings, with their
+designators, in document order) and the Word round trip (945: the file reads
+back as written and imports as the same text). 824 print without flattening an
+element, the enrolled dateline and signatures aside, which the syntax leaves
+out. Of the 138 that lose words or structure, 44 have a quoted block whose
+provisions the parser places differently, 30 lose words (most of them text in a
+quoted block after a provision, which GPO prints without a quotation mark), 27
+have a table of contents the parser does not find (inserted by an amendment, or
+under a lead other than `table of contents …:`), 15 have a designator read at
+the other level (`(i)` as a clause or a subsection) and 22 other differences
+(`docs/verification/bills-docx.json`).
+
 ## Build log
 
 `BUILDLOG.md` records, for each piece of work, when it was asked for, when its
@@ -309,6 +425,8 @@ npm test                    vitest: resolver, parser, check, properties, corpus,
 npm run typecheck
 npm run sections -- fixtures/usc01.xml && npm run build && npm run preview &   npm run e2e    browser checks with Playwright
 npm run corpus -- FILE [--title N] [--out FILE]     round-trip report for a USLM 2 file
+npm run bills:fetch -- [--congress 117,118,119]   GovInfo's USLM bills into data/bills
+npm run bills -- DIR|FILE… [--out FILE]     printed, parsed, Word and back, per bill
 npm run sections -- [--append] [--release LABEL] FILE…   print title files to public/sections for the picker
 bash scripts/fetch-release.sh [--label-only] [DIR]     OLRC's current all-titles XML zip into DIR (default data/release)
 npm run validate:native     the rebuilt usc01.xml sections against the full schema with system xmllint
@@ -330,9 +448,12 @@ bash scripts/currency.sh [DIR]     a newer USLM schema in usgpo/uslm, or a USLM 
   inputs built from markup fragments, Unicode and binary strings; inputs with
   characters XML cannot carry are reported instead. On 1,500 generated
   sections, printing and parsing again gives the same tree wherever the print is
-  exact.
+  exact. On 300 generated bills, resolutions and amendments the check passes,
+  and on 60 the text written to Word imports as the same text.
 - `tests/corpus.test.ts`: the `usc01.xml` round trip; `usc16.xml` and
   `usc49.xml` when `USLM2_SAMPLES` is set.
+- `tests/bills-corpus.test.ts`: GovInfo's H.R. 4250 (117th) and GPO's H.R. 2157
+  (116th), printed to typed text, parsed, written to Word and imported.
 - `tests/schema.test.ts`: the rebuilt `usc01.xml` sections and a typed section
   validate against USLM 2.1.0; a section with both `content` and subsections
   does not.
@@ -392,6 +513,23 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
 
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
+- Measures: bills, resolutions, appropriations and amendments to a measure are
+  typed, checked and carried out. Instructions that name a place by page and
+  line are carried out one strike or insert at a time; `through page N, line M`
+  ranges and instructions in other forms are listed as not carried out.
+- An enrolled measure's dateline and signatures have no form in the syntax and
+  are left out when GovInfo's USLM is printed. A table of contents inserted by
+  an amendment (`adding at the end the following:` and the items), text in a
+  quoted block after a provision that GPO prints without a quotation mark and a
+  designator GPO reads at the other level are where the 138 bills that do not
+  round-trip differ (Bills from GovInfo, above).
+- A print is read from the PDF's text layer: the margin line numbers and the
+  words beside them. GPO's `‘‘ ’’` are read as `“ ”` and a word hyphenated at a
+  line end is joined.
+- A Word file the editor did not write gives back no markup that has no Word
+  formatting: `{intermediate} `, `{clause}`, `^ ` and the like are lost, and the
+  lines are read as the parser reads any typed line.
+  A measure is parsed whole on each edit, not section by section.
 - The syntax covers sections and ranges of sections, the subsection-to-subsubitem
   ladder, headings, chapeaux, content, continuations, source credits, notes,
   italics, footnotes, inline quoted content and tables in notes. Tables outside

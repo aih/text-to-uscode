@@ -87,3 +87,44 @@ describe("print and parse agree", () => {
     expect(exact).toBeGreaterThan(300);
   });
 });
+
+/** Pieces of bills, resolutions and amendments: preface lines, units, sections, quoted blocks, run-in designators. */
+const billPiece = fc.oneof(
+  fc.constantFrom("119th CONGRESS\n", "1st Session\n", "H. R. 1\n", "A BILL\n", "To amend title 1.\n", "Be it enacted by the Senate and House of Representatives of the United States of America in Congress assembled,\n"),
+  fc.constantFrom("SECTION 1. SHORT TITLE.\n", "SEC. 2. ", "SEC. __. ", "Sec. 101. ", "TITLE I—", "TITLE II\n", "DIVISION A—X\n", "AGRICULTURAL PROGRAMS\n", "{intermediate} Office\n", "*Provided*, That "),
+  fc.constantFrom("(a) ", "(a)(1) ", "(b) Heading.—(1) ", "(A) ", "(i) ", "is amended by striking “x” and inserting the following:\n", "“(c) Text.\n", "“(d) End.”.\n", "”", "“"),
+  fc.constantFrom("AMENDMENT TO H.R. 1\n", "Page 2, line 3, strike “a”.\n", "At the end of section 2, add the following:\n", "Amend the title so as to read: “A bill to x.”.\n"),
+  fc.constantFrom("Resolved, That ", "Whereas x;\n", " ", "\t", "\n", "*", "\\", "{", "}"),
+  fc.string({ maxLength: 10 }),
+);
+const measure = fc.array(billPiece, { maxLength: 30 }).map((ps) => ps.join(""));
+
+describe("measures", () => {
+  it("pass the text check for any input", () => {
+    fc.assert(
+      fc.property(measure, (input) => {
+        fc.pre(!INVALID.test(input));
+        for (const kind of ["bill", "resolution", "amendment"] as const) {
+          const out = compile(input, { kind });
+          expect(out.check.ok, `${kind}: ${out.check.failure?.reason} in ${JSON.stringify(input)}`).toBe(true);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("come back from Word as the same typed text", async () => {
+    const { toDocx } = await import("../src/core/docx.js");
+    const { fromDocx } = await import("../src/core/docx-import.js");
+    await fc.assert(
+      fc.asyncProperty(measure, async (input) => {
+        fc.pre(!INVALID.test(input) && !/\r/.test(input));
+        const d = await toDocx(input, { kind: "auto" });
+        expect(d.check.ok, d.check.failure).toBe(true);
+        const back = await fromDocx(d.bytes);
+        expect(back.ok && back.text).toBe(input);
+      }),
+      { numRuns: 60 },
+    );
+  }, 120_000);
+});

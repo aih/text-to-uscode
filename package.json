@@ -33,7 +33,9 @@
     "a11y": "node e2e/a11y.mjs http://localhost:4173/",
     "topics": "vite-node scripts/note-topics.ts",
     "certificates": "vite-node scripts/certificates.ts",
-    "profile": "vite-node scripts/profile.ts"
+    "profile": "vite-node scripts/profile.ts",
+    "bills:fetch": "vite-node scripts/fetch-bills.ts --",
+    "bills": "vite-node scripts/bills-report.ts --"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",
@@ -44,7 +46,10 @@
     "@pdf-lib/fontkit": "^1.1.1",
     "@xmldom/xmldom": "^0.9.12",
     "codemirror": "^6.0.2",
+    "docx": "^9.16.2",
+    "fflate": "^0.8.4",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.3",
     "prosemirror-keymap": "^1.2.3",
@@ -58,6 +63,7 @@
     "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
     "fast-check": "^4.11.0",
+    "mammoth": "^1.13.1",
     "playwright": "^1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

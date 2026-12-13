@@ -37,6 +37,14 @@ export interface Block {
   table?: { head: boolean; cells: Run[][] }[];
 }
 
+/** The levels above the section in a measure. */
+const UNITS = new Set(["division", "title", "subtitle", "part", "subpart", "chapter", "subchapter", "appropriations"]);
+const isMeasure = (e: Element) => ["bill", "resolution", "amendment", "amendments"].includes(name(e));
+/** A content or chapeau holding a quoted block of provisions. */
+const blockQuote = (q: Element) => name(q) === "quotedContent" && elements(q).some((k) => LEVELS.has(name(k)) || UNITS.has(name(k)) || name(k) === "p");
+/** A line that holds blocks: a quoted block of provisions or a table of contents. */
+const quotesBlock = (e: Element) => elements(e).some((k) => blockQuote(k) || name(k) === "toc");
+
 const LEVELS = new Set(["section", "subsection", "paragraph", "subparagraph", "clause", "subclause", "item", "subitem", "subsubitem"]);
 const BODY = 11;
 const NOTE = 9.5;
@@ -96,7 +104,13 @@ export function pdfBlocks(xml: string): Block[] {
       const head: Run[] = [];
       if (num) runs(num, { face: "bold" }, head);
       if (heading) runs(heading, { face: "bold" }, head);
-      blocks.push({ runs: head, level: 0, size: BODY + 1, before: blocks.length ? 18 : 0, section });
+      const body = kids.find((k) => name(k) !== "num" && name(k) !== "heading");
+      // A measure's section with no heading (`Sec. 101. In addition …`, `Resolved, That …`) runs its text in.
+      if (!heading && body && (name(body) === "content" || name(body) === "chapeau") && !quotesBlock(body)) {
+        runs(body, plain, head);
+        kids.splice(kids.indexOf(body), 1);
+      }
+      if (head.some((r) => r.text.trim())) blocks.push({ runs: head, level: 0, size: BODY + 1, before: blocks.length ? 18 : 0, section });
     } else {
       if (num) runs(num, { face: "bold" }, lead);
       if (heading) runs(heading, plain, lead);
@@ -104,7 +118,7 @@ export function pdfBlocks(xml: string): Block[] {
     while (i < kids.length && (name(kids[i]) === "num" || name(kids[i]) === "heading")) i++;
     const labelled = i;
     const first = kids[i];
-    if (first && (name(first) === "chapeau" || name(first) === "content") && name(e) !== "section") {
+    if (first && (name(first) === "chapeau" || name(first) === "content") && name(e) !== "section" && !quotesBlock(first)) {
       runs(first, plain, lead);
       i++;
     }
@@ -112,11 +126,12 @@ export function pdfBlocks(xml: string): Block[] {
     if (name(e) !== "section" && lead.length && rest.length && LEVELS.has(name(rest[0])) && i === labelled) {
       level(rest[0], depth + 1, { runs: lead, depth: carried?.depth ?? depth });
       rest.shift();
-    } else if (lead.length) blocks.push({ runs: lead, level: carried?.depth ?? depth, size: BODY, before: 4, section });
+    } else if (lead.length && !(rest[0] && quotesBlock(rest[0]))) blocks.push({ runs: lead, level: carried?.depth ?? depth, size: BODY, before: 4, section });
     for (const k of rest) {
       const n = name(k);
       footnotes.push(...Array.from(k.getElementsByTagName("footnote")));
       if (LEVELS.has(n)) level(k, depth + 1);
+      else if (quotesBlock(k)) flow(k, depth, lead.splice(0));
       else if (n === "chapeau" || n === "content" || n === "continuation") blocks.push({ runs: runs(k, plain), level: n === "continuation" ? Math.max(0, depth) : depth, size: BODY, before: 4, section });
       else if (n === "sourceCredit") blocks.push({ runs: runs(k, plain), level: 0, size: BODY - 1, before: 8, section });
       else if (n === "notes") notes(k);
@@ -163,9 +178,102 @@ export function pdfBlocks(xml: string): Block[] {
     if (rows.length) blocks.push({ runs: [], table: rows, level: 0, size: NOTE - 1, before: 4, section });
   };
 
+  /**
+   * A line holding a quoted block (an instruction's words, the quoted provisions, the words after):
+   * the words before run on from `lead`, each quoted provision is set one step in, the words after
+   * are a line of their own.
+   */
+  const flow = (e: Element, depth: number, lead: Run[]) => {
+    let line = lead;
+    const push = () => {
+      if (line.some((r) => r.text.trim())) blocks.push({ runs: line, level: depth, size: BODY, before: 4, section });
+      line = [];
+    };
+    let quoted = -1;
+    for (const c of Array.from(e.childNodes)) {
+      if (c.nodeType === 1 && name(c as Element) === "toc") {
+        push();
+        for (const item of elements(c)) blocks.push({ runs: runs(item, plain), level: depth + 1, size: BODY - 1, before: 2, section });
+        continue;
+      }
+      // `.` after a quoted block closes its last line.
+      if (quoted >= 0 && c.nodeType === 1 && (c as Element).getAttribute("role") === "after-quoted-block") {
+        blocks[quoted].runs.push(...runs(c, plain));
+        quoted = -1;
+        continue;
+      }
+      if (c.nodeType === 3 && !(c.nodeValue ?? "").trim()) continue;
+      quoted = -1;
+      if (c.nodeType === 1 && blockQuote(c as Element)) {
+        push();
+        // Words before the first quoted provision (`“on account of—`) are a line of their own.
+        line = [];
+        for (const q of Array.from(c.childNodes)) {
+          if (q.nodeType === 3) {
+            const t = (q.nodeValue ?? "").replace(/\s+/g, " ");
+            if (t.trim()) blocks.push({ runs: [{ text: t, face: "regular" }], level: depth + 1, size: BODY, before: 4, section });
+            continue;
+          }
+          if (q.nodeType !== 1) continue;
+          const qe = q as Element;
+          if (LEVELS.has(name(qe))) level(qe, depth + 1);
+          else if (UNITS.has(name(qe))) unit(qe, depth + 1);
+          else blocks.push({ runs: runs(qe, plain), level: depth + 1, size: BODY, before: 4, section });
+        }
+        quoted = blocks.length - 1;
+        continue;
+      }
+      const wrap = e.cloneNode(false) as Element;
+      wrap.appendChild(c.cloneNode(true));
+      runs(wrap, plain, line);
+    }
+    push();
+  };
+
+  /** A division, title, subtitle, part or chapter of a measure: its number and heading centred. */
+  const unit = (e: Element, depth = 0) => {
+    const kids = elements(e);
+    const head = kids.filter((k) => name(k) === "num" || name(k) === "heading").map((k) => text(k)).join("").trim();
+    if (head) blocks.push({ runs: [{ text: head, face: "bold" }], level: depth, size: BODY, align: depth ? undefined : "center", before: 14, section });
+    for (const k of kids) if (name(k) !== "num" && name(k) !== "heading") top(k, depth);
+  };
+
+  const centred = (e: Element, face: Face, size = BODY, before = 6) => {
+    const r = runs(e, { face });
+    if (r.some((x) => x.text.trim())) blocks.push({ runs: r, level: 0, size, align: "center", before, section });
+  };
+
+  /** Everything of a measure outside its sections, and the sections. */
+  const top = (e: Element, depth = 0) => {
+    const n = name(e);
+    if (n === "section") level(e, depth);
+    else if (n === "meta" || n === "footnote") return;
+    else if (UNITS.has(n)) unit(e, depth);
+    else if (n === "congress" || n === "session" || n === "currentChamber") centred(e, "regular", BODY - 1, 2);
+    else if (n === "type" && name(e.nextSibling as Element ?? e) === "docNumber") return;
+    else if (n === "type") centred(e, "bold", BODY + 2, 8);
+    else if (n === "docNumber") {
+      const prev = e.previousSibling as Element | null;
+      const r = [...(prev && prev.nodeType === 1 && name(prev) === "type" ? runs(prev, { face: "bold" }) : []), ...runs(e, { face: "bold" })];
+      blocks.push({ runs: r, level: 0, size: BODY + 2, align: "center", before: 8, section });
+    }
+    else if (n === "docTitle") centred(e, "bold", BODY + 2, 16);
+    else if (n === "officialTitle") blocks.push({ runs: runs(e, plain), level: 0, size: BODY, before: 8, section });
+    else if (n === "action") for (const k of elements(e)) blocks.push({ runs: runs(k, plain), level: 0, size: BODY - 1, before: 6, section });
+    else if (n === "enactingFormula" || n === "resolvingClause" || n === "recital") blocks.push({ runs: runs(e, plain), level: 0, size: BODY, before: 8, firstLine: 18, section });
+    else if (n === "referenceItem") blocks.push({ runs: runs(e, plain), level: depth + 1, size: BODY - 1, before: 2, section });
+    else if (n === "content" || n === "chapeau" || n === "continuation" || n === "p") {
+      if (quotesBlock(e)) flow(e, depth, []);
+      else if (elements(e).some((k) => name(k) === "toc" || name(k) === "p")) {
+        for (const c of Array.from(e.childNodes)) if (c.nodeType === 1) top(c as Element, depth);
+      } else blocks.push({ runs: runs(e, plain), level: depth, size: BODY, before: 4, section });
+    } else for (const k of elements(e)) top(k, depth);
+  };
+
   const walk = (n: Node) => {
     for (const e of elements(n)) {
       if (name(e) === "section") level(e, 0);
+      else if (isMeasure(e)) top(e);
       else if (name(e) !== "meta") walk(e);
     }
   };

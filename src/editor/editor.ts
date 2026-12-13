@@ -24,10 +24,16 @@ import { DOC_MAX, type DraftingDiagnostic, draftingChecks } from "../core/drafti
 import { IncrementalParser } from "../core/incremental.js";
 import { compile } from "../core/index.js";
 import type { ParseResult } from "../core/parse.js";
+import { AMENDMENT_SAMPLE, APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE, SECTION_SAMPLE } from "../core/samples.js";
 import type { CheckedVersion } from "./checked.js";
 import { problemsOf } from "../core/problems.js";
 import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
+import { type BillInfo, billSections } from "../core/bill.js";
+import { amendmentInfoOf, billInfoOf, wholeDocument as documentOf } from "../core/document.js";
+import { type AmendmentTarget, amendmentTarget, setAmendmentTarget } from "../core/amendment.js";
+import { type Execution, executeAmendment, executeBill, lawCitations, lawSource, setLaw } from "../core/execute.js";
+import { type GetDocument, readPrint } from "../core/printlines.js";
 import { serializeDocument, serializeSections } from "../core/serialize.js";
 import { codeSections, parseXml } from "../core/xml.js";
 import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
@@ -45,26 +51,18 @@ const schemaRaw = import.meta.glob("../../schema/uslm-2.1.0/*.xsd", { query: "?r
 const schemaFiles: Record<string, string> = {};
 for (const f of SCHEMA_FILES) schemaFiles[f] = schemaRaw[`../../schema/uslm-2.1.0/${f}`];
 
-export const SAMPLE = [
-  "§ 7. Definitions",
-  "In this section—",
-  "(a) In general.—The term—",
-  "(1) “agency” means—",
-  "(A) an Executive agency; and",
-  "(B) a military department,",
-  "^ and includes any office thereof; and",
-  "(2) “person” has the meaning given in section 1.",
-  "(b) Exception.—This section does not apply to—",
-  "(1) the Congress;",
-  "(2) the courts of the United States; or",
-  "(3) the governments of the territories.",
-  "(Pub. L. 118–1, § 2, Jan. 1, 2024, 137 Stat. 1.)",
-].join("\n");
+export const SAMPLE = SECTION_SAMPLE;
 
 
 // Examples: every code section of usc01.xml, printed to typed text.
 /** Examples by the label the open box lists them under. */
-const examples = new Map<string, string>([["Sample: a definitions section", SAMPLE]]);
+const examples = new Map<string, string>([
+  ["Sample: a definitions section", SAMPLE],
+  ["Sample: a bill that amends the law", BILL_SAMPLE],
+  ["Sample: a simple resolution", RESOLUTION_SAMPLE],
+  ["Sample: an appropriations bill", APPROPRIATIONS_SAMPLE],
+  ["Sample: an amendment to the sample bill", AMENDMENT_SAMPLE],
+]);
 /** Title 1's sections from the bundled fixtures/usc01.xml, by number: the library when no other is deployed. */
 const bundled = new Map<string, { heading: string; text: string; unsupported: string[] }>();
 for (const s of codeSections(parseXml(usc01))) {
@@ -75,7 +73,7 @@ for (const s of codeSections(parseXml(usc01))) {
 }
 
 /** Where the panes start: the XML pane and the toolbar hidden. */
-const DEFAULT_PANES: Record<PaneName, boolean> = { source: true, wysiwyg: true, xml: false, toolbar: false, problems: true };
+const DEFAULT_PANES: Record<PaneName, boolean> = { source: true, wysiwyg: true, xml: false, changes: false, toolbar: false, problems: true };
 
 /**
  * Mounts the editor in `root` and returns its API. The element's contents are
@@ -131,8 +129,11 @@ async function emitSave() {
 }
 function documentXml() {
   flushRender();
-  return serializeDocument(current.parse.sections, titleNow());
+  return wholeDocument(current.parse, titleNow());
 }
+/** The parse as a whole USLM document: a `<uscDoc>` of sections, or a bill or resolution with its `meta`. */
+const wholeDocument = documentOf;
+const billOf = (parse: ParseResult): BillInfo | undefined => billInfoOf(parse);
 const fromXml = options.xml !== undefined ? fromUslm(options.xml) : null;
 const initialText = options.text ?? fromXml?.text ?? (options.sample === false ? "" : SAMPLE);
 $<HTMLInputElement>("title").value = options.title ?? fromXml?.title ?? "1";
@@ -252,8 +253,18 @@ function showEditing() {
   const title = $<HTMLInputElement>("title").value.trim();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const box = $("editing");
-  box.querySelector<HTMLElement>(".editing-name")!.textContent = named?.name ? ` — ${named.name}` : "";
-  const sections = current.parse.sections;
+  const bill = billOf(current.parse);
+  const amendment = amendmentInfoOf(current.parse);
+  // A measure's identifiers come from its preface, so the title field is hidden and the measure is named instead.
+  box.querySelector<HTMLElement>(".editing-title")!.hidden = !!(bill || amendment);
+  box.querySelector<HTMLElement>(".editing-name")!.textContent = bill ? billLabels(bill).head : amendment ? amendmentLabels(amendment).head : named?.name ? ` — ${named.name}` : "";
+  if (amendment) {
+    const k = amendment.instructions.filter((i) => i.span[0] <= cm.state.selection.main.head).length;
+    const n = amendment.instructions.length;
+    box.querySelector<HTMLElement>(".editing-section")!.textContent = n ? `Instruction ${Math.max(k, 1)} of ${n}` : "No instruction";
+    return;
+  }
+  const sections = bill ? billSections(current.parse.sections[0]) : current.parse.sections;
   const at =
     lastView === "pm" && document.activeElement?.closest('[data-el="wysiwyg"]')
       ? (srcOf(pm.state.doc, pm.state.selection.head) ?? cm.state.selection.main.head)
@@ -367,6 +378,8 @@ function render() {
 
   showEditing();
   requestChecks(text, title);
+  lookUpLaw(text);
+  scheduleChanges();
   const t3 = performance.now();
   scheduleValidation(title);
   timings = { ...timings, parse: t1 - t0, view: t2 - t1, total: t3 - t0, sections: parser.last.pieces, parsed: parser.last.parsed };
@@ -503,11 +516,11 @@ function scheduleValidation(title: string) {
   schemaBadge.textContent = "Schema check: waiting";
   clearTimeout(validationTimer);
   const run = ++validationRun;
-  const sections = current.parse.sections;
+  const parsed = current.parse;
   validationTimer = setTimeout(async () => {
     schemaBadge.textContent = "Schema check: running (USLM 2.1.0)";
     try {
-      const r = await validateWith(validateXML as never, schemaFiles, serializeDocument(sections, title));
+      const r = await validateWith(validateXML as never, schemaFiles, wholeDocument(parsed, title));
       if (run !== validationRun) return;
       schemaBadge.className = "badge " + (r.valid ? "ok" : "bad");
       schemaBadge.textContent = r.valid
@@ -686,8 +699,9 @@ if (openForm) openForm.onsubmit = (ev) => {
   openSectionOf(title ?? openTitleNum, number);
 };
 
-if (options.library) {
-  library.load().then(async (ok) => {
+const libraryReady: Promise<unknown> = !options.library
+  ? Promise.resolve()
+  : library.load().then(async (ok) => {
     if (destroyed) return;
     hasLibrary = ok;
     suggested = "";
@@ -695,7 +709,6 @@ if (options.library) {
     const m = options.hash ? /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash) : null;
     if (m && !options.text && !options.xml) await openSectionOf(m[1].toLowerCase(), decodeURIComponent(m[2]), false);
   });
-}
 
 // The toolbar is one tab stop; the arrow keys, Home and End move along it.
 const toolbarEl = $("toolbar");
@@ -739,6 +752,10 @@ listen(document, "keydown", (e) => {
 /** The running head's two halves and a base for file names, from the title and the sections. */
 function pageLabels() {
   flushRender();
+  const bill = billOf(current.parse);
+  if (bill) return billLabels(bill);
+  const amendment = amendmentInfoOf(current.parse);
+  if (amendment) return amendmentLabels(amendment);
   const title = titleNow();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const head = `Title ${title}${named?.name ? `—${named.name}` : ""}`;
@@ -752,6 +769,32 @@ function pageLabels() {
   const file = `usc-t${title}` + (labels.length ? `-s${value(labels[0])}` + (labels.length > 1 ? `-${value(labels[labels.length - 1])}` : "") : "");
   return { head, section, file: file.replace(/[^\w.-]+/g, "_"), title: `${title} U.S.C. ${labels.map(value).join(", ")}`.trim() };
 }
+
+/** A measure's running head and file name: `119th Congress, H.R. 2347` and `BILLS-119hr2347`. */
+function billLabels(bill: BillInfo, root: XElement = current.parse.sections[0]) {
+  const find = (e: XElement, name: string): XElement | undefined => {
+    for (const c of e.children) {
+      if (c.kind !== "element" || c.name === "quotedContent") continue;
+      if (c.name === name) return c;
+      const r = find(c, name);
+      if (r) return r;
+    }
+  };
+  const number = (plain(find(root, "dc:type")) + plain(find(root, "docNumber"))).trim() || (bill.kind === "resolution" ? "Resolution" : "Bill");
+  const congress = bill.congress ? `${bill.congress}${ordinal(Number(bill.congress))} Congress` : "";
+  const head = [congress, number].filter(Boolean).join(", ");
+  const n = billSections(root).length;
+  const file = `BILLS-${bill.congress ?? "0"}${bill.type ?? (bill.kind === "resolution" ? "hres" : "hr")}${bill.number ?? "0"}`;
+  return { head, section: `${n} section${n === 1 ? "" : "s"}`, file: file.replace(/[^\w.-]+/g, "_"), title: number };
+}
+/** An amendment's running head and file name: `Amendment to H.R. 2347` and `amendment-to-hr2347`. */
+function amendmentLabels(a: NonNullable<ReturnType<typeof amendmentInfoOf>>) {
+  const head = `${a.degree === "second" ? "Amendment to the amendment" : "Amendment"}${a.target ? ` to ${a.target}` : ""}${a.number ? ` (SA ${a.number})` : ""}`;
+  const n = a.instructions.length;
+  const file = `amendment${a.target ? `-to-${a.target.replace(/[ .]/g, "").toLowerCase()}` : ""}${a.number ? `-sa${a.number}` : ""}`;
+  return { head, section: `${n} instruction${n === 1 ? "" : "s"}`, file, title: head };
+}
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 
 async function printNow() {
   const l = pageLabels();
@@ -774,6 +817,26 @@ async function downloadPdf() {
   }
 }
 
+/** The typed text as a Word document: one paragraph a line, numbered lines, the typed text in a custom XML part. */
+async function docxNow(): Promise<Uint8Array> {
+  flushRender();
+  const { toDocx } = await import("../core/docx.js");
+  const r = await toDocx(cm.state.doc.toString(), { title: titleNow(), name: pageLabels().title });
+  if (!r.check.ok) throw new Error(`the Word file did not read back as written: ${r.check.failure}`);
+  return r.bytes;
+}
+
+async function downloadDocx() {
+  say("Making the Word document.");
+  try {
+    const bytes = await docxNow();
+    download(`${pageLabels().file}.docx`, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    say("Word document downloaded.");
+  } catch (e) {
+    flash(`The Word document could not be made: ${(e as Error).message}`);
+  }
+}
+
 function download(name: string, text: string | Uint8Array, type: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text as BlobPart], { type }));
@@ -784,6 +847,10 @@ function download(name: string, text: string | Uint8Array, type: string) {
 
 /** Opens a typed-text file, or a USLM 2 file (`.xml`, or text that starts with `<`). */
 async function openFile(file: File) {
+  if (/\.docx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    await openDocx(file.name, new Uint8Array(await file.arrayBuffer()));
+    return;
+  }
   const text = await file.text();
   loads++;
   if (/\.xml$/i.test(file.name) || /^\s*</.test(text)) {
@@ -805,8 +872,258 @@ async function openFile(file: File) {
   }
   say(openStatus.textContent ?? "");
 }
-const filePicker = Object.assign(document.createElement("input"), { type: "file", accept: ".txt,.xml,text/plain,application/xml,text/xml", hidden: true });
+/**
+ * Opens a Word document. A file with tracked changes first asks, in the open box's status line, whether
+ * to accept or reject them; the status then says what the import changed.
+ */
+async function openDocx(name: string, bytes: Uint8Array, trackedChanges?: "accept" | "reject") {
+  const ticket = ++loads;
+  openStatus.textContent = `Reading ${name}…`;
+  const { fromDocx } = await import("../core/docx-import.js");
+  const r = await fromDocx(bytes, { trackedChanges, title: titleNow() });
+  if (ticket !== loads) return;
+  if (!r.ok && "needs" in r) {
+    openStatus.textContent = `${name} has ${r.insertions} tracked insertion${r.insertions === 1 ? "" : "s"} and ${r.deletions} deletion${r.deletions === 1 ? "" : "s"}. `;
+    for (const [label, how] of [["Accept all", "accept"], ["Reject all", "reject"], ["Cancel", ""]] as const) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "open-choice";
+      b.textContent = label;
+      b.onclick = () => {
+        if (how) void openDocx(name, bytes, how);
+        else {
+          openStatus.textContent = `${name} was not opened.`;
+          say(openStatus.textContent);
+        }
+      };
+      openStatus.append(b);
+    }
+    say(`${openStatus.firstChild?.textContent ?? ""}Accept all, Reject all or Cancel.`);
+    (openStatus.querySelector("button") as HTMLButtonElement | null)?.focus();
+    return;
+  }
+  if (!r.ok) {
+    flash(`${name}: ${r.error}`);
+    return;
+  }
+  const rep = r.report;
+  const parts: string[] = [];
+  if (rep.source === "own") parts.push("the typed text it was saved from");
+  else if (rep.source === "own-edited") parts.push(`the typed text it was saved from, with ${rep.edited} paragraph${rep.edited === 1 ? "" : "s"} edited, ${rep.added} added and ${rep.removed} removed in Word`);
+  else parts.push(`${rep.paragraphs} paragraph${rep.paragraphs === 1 ? "" : "s"}, one line each`);
+  if (rep.labels.length) parts.push(`list labels written into ${rep.labels.length} line${rep.labels.length === 1 ? "" : "s"} (${rep.labels.slice(0, 3).map(([l, t]) => `${t} on line ${l}`).join(", ")}${rep.labels.length > 3 ? ", …" : ""})`);
+  if (rep.tracked.applied) parts.push(`tracked changes ${rep.tracked.applied === "accept" ? "accepted" : "rejected"}`);
+  if (rep.comments.length) parts.push(`${rep.comments.length} comment${rep.comments.length === 1 ? "" : "s"} dropped`);
+  if (rep.trimmed.length) parts.push(`spaces at the start of ${rep.trimmed.length} line${rep.trimmed.length === 1 ? "" : "s"} dropped`);
+  if (rep.empty) parts.push(`${rep.empty} empty paragraph${rep.empty === 1 ? "" : "s"} skipped`);
+  const checked = r.check.ok ? "" : ` The text check against the Word paragraphs failed: ${r.check.failure}.`;
+  load(r.text, `Opened ${name}: ${parts.join("; ")}.${checked}`, r.title);
+  say(openStatus.textContent ?? "");
+}
+
+/**
+ * Opens the measure an amendment amends: a PDF print gives page and line places, typed text (or a Word file
+ * or USLM XML printed to typed text) gives structural places. The checks run against it from then on.
+ */
+async function openTarget(file: File) {
+  const name = file.name;
+  try {
+    let target: AmendmentTarget;
+    if (/\.pdf$/i.test(name) || file.type === "application/pdf") {
+      const pdfjs = await import("pdfjs-dist");
+      const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      const print = await readPrint(new Uint8Array(await file.arrayBuffer()), pdfjs.getDocument as unknown as GetDocument);
+      const lines = [...print.pages.values()].reduce((n, p) => n + p.size, 0);
+      if (!lines) throw new Error("it has no numbered lines");
+      target = { print, label: print.measure ?? name };
+      openStatus.textContent = `Amendments are checked against ${name}: ${print.pages.size} pages, ${lines} numbered lines${print.measure ? ` of ${print.measure}` : ""}.`;
+    } else {
+      let text: string;
+      if (/\.docx$/i.test(name)) {
+        const { fromDocx } = await import("../core/docx-import.js");
+        const r = await fromDocx(new Uint8Array(await file.arrayBuffer()), { trackedChanges: "accept" });
+        if (!r.ok) throw new Error("error" in r ? r.error : "it could not be read");
+        text = r.text;
+      } else {
+        text = await file.text();
+        if (/^\s*</.test(text)) text = fromUslm(text).text;
+      }
+      const c = compile(text, {});
+      if (c.kind === "code" || c.kind === "amendment") throw new Error("it is not a bill or resolution");
+      const label = (c.bill && `${c.bill.type ? billLabels(c.bill, c.parse.sections[0]).title : name}`) || name;
+      target = { measure: c.parse, label };
+      openStatus.textContent = `Amendments are checked against ${name} (${label}): structural places only; open its PDF print for page and line places.`;
+    }
+    setAmendmentTarget(target);
+    checks?.postMessage({ target });
+    say(openStatus.textContent ?? "");
+    scheduleRender(true);
+  } catch (e) {
+    flash(`${name} could not be used as the measure being amended: ${(e as Error).message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The law a bill amends, and the changes the instructions make.
+
+/** Sections of the Code by `title/section`: their typed text, or null when the library does not hold them. */
+const lawCache = new Map<string, string | null>();
+const lawPending = new Set<string>();
+
+async function lawText(title: string, section: string): Promise<string | null> {
+  await libraryReady;
+  if (!hasLibrary) return title === "1" ? (bundled.get(section)?.text ?? null) : null;
+  try {
+    return (await library.open(title, section)).text;
+  } catch {
+    return null;
+  }
+}
+
+/** Looks up the sections a bill's instructions amend; the checks and the Changes pane use them once they arrive. */
+function lookUpLaw(text: string) {
+  if (!billOf(current.parse)) return;
+  for (const [title, section] of lawCitations(text)) {
+    const key = `${title}/${section}`;
+    if (lawCache.has(key) || lawPending.has(key)) continue;
+    lawPending.add(key);
+    void lawText(title, section).then((t) => {
+      lawPending.delete(key);
+      if (destroyed) return;
+      lawCache.set(key, t);
+      const all = Object.fromEntries(lawCache);
+      setLaw(all);
+      checks?.postMessage({ law: all });
+      if (!lawPending.size) scheduleRender(true);
+    });
+  }
+}
+
+/** What the instructions in the editor do: to the Code for a bill, to the measure for an amendment. */
+function changesNow(): Execution | string {
+  flushRender();
+  const text = cm.state.doc.toString();
+  const amendment = amendmentInfoOf(current.parse);
+  if (amendment) {
+    const t = amendmentTarget();
+    if (!t.measure) return "Open the measure this amends as typed text, a Word file or USLM XML (File › Open the measure being amended…) to see the changes it makes.";
+    return executeAmendment(text, t.measure.input, t.print, t.label ?? "The measure");
+  }
+  if (!billOf(current.parse)) return "The changes a bill’s instructions make to the Code, or an amendment’s to its measure, are shown here.";
+  if (!lawCitations(text).length) return "No instruction in this measure names a section of the Code (26 U.S.C. 104(a), or section 7 of title 1, United States Code).";
+  return executeBill(text, lawSource);
+}
+
+let changesTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleChanges(now = false) {
+  if (!panes.changes) return;
+  clearTimeout(changesTimer);
+  changesTimer = setTimeout(() => void showChanges(), now ? 0 : 300);
+}
+
+async function showChanges() {
+  if (destroyed || !panes.changes) return;
+  const box = $("changes");
+  const r = changesNow();
+  if (typeof r === "string") {
+    box.replaceChildren(Object.assign(document.createElement("p"), { className: "changes-note", textContent: r }));
+    return;
+  }
+  const { redline, redlineHtml } = await import("../core/redline.js");
+  const parts: HTMLElement[] = [];
+  const outcomeList = (list: Execution["outcomes"]) => {
+    const ul = document.createElement("ul");
+    ul.className = "changes-outcomes";
+    for (const o of list) {
+      const li = document.createElement("li");
+      li.className = o.ok ? "ok" : "bad";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "changes-go";
+      b.textContent = (o.ok ? "Done: " : "Not done: ") + o.message;
+      b.title = "Select the instruction in the typed text";
+      b.onclick = () => {
+        cm.dispatch({ selection: { anchor: o.span[0], head: o.span[1] }, scrollIntoView: true });
+        cm.focus();
+      };
+      li.append(b);
+      ul.append(li);
+    }
+    return ul;
+  };
+  const loose = r.outcomes.filter((o) => !r.amended.some((a) => a.key === o.target));
+  if (loose.length) {
+    const sec = document.createElement("section");
+    sec.append(Object.assign(document.createElement("h3"), { textContent: "Not looked up" }), outcomeList(loose));
+    parts.push(sec);
+  }
+  for (const a of r.amended) {
+    const sec = document.createElement("section");
+    sec.className = "changes-target";
+    const mine = r.outcomes.filter((o) => o.target === a.key);
+    const red = redline(a.before, a.after, { title: a.title ?? "1", kind: a.kind === "code" ? "code" : "auto" });
+    const { changed, added, removed } = red.stats;
+    const sum = a.before === a.after ? "no change" : [changed && `${changed} line${changed === 1 ? "" : "s"} changed`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(", ");
+    sec.append(Object.assign(document.createElement("h3"), { textContent: `${a.label} (${sum})` }), outcomeList(mine));
+    const doc = document.createElement("div");
+    doc.className = "redline";
+    doc.innerHTML = redlineHtml(red.paragraphs);
+    const tools = document.createElement("p");
+    tools.className = "changes-tools";
+    const word = Object.assign(document.createElement("button"), { type: "button", textContent: "Download as Word, tracked" });
+    word.onclick = () => void downloadRedline([a]);
+    const open = Object.assign(document.createElement("button"), { type: "button", textContent: "Open the text as amended" });
+    open.onclick = () => load(a.after, `Opened ${a.label} as the instructions amend it.`, a.title);
+    tools.append(word, open);
+    sec.append(tools, doc);
+    parts.push(sec);
+  }
+  box.replaceChildren(...parts);
+}
+
+/** The changes as one Word file, tracked: each amended text under its own heading. */
+async function redlineNow(only?: Execution["amended"]): Promise<Uint8Array> {
+  const r = changesNow();
+  if (typeof r === "string") throw new Error(r);
+  const { redline, redlineDocx } = await import("../core/redline.js");
+  const paragraphs = (only ?? r.amended).flatMap((a) => [
+    { style: "USLMUnit", runs: [{ text: a.label, style: { bold: true } }] },
+    ...redline(a.before, a.after, { title: a.title ?? "1", kind: a.kind === "code" ? "code" : "auto" }).paragraphs,
+  ]);
+  if (!paragraphs.length) throw new Error("the instructions change nothing that is open");
+  return redlineDocx(paragraphs, { name: `Changes made by ${pageLabels().title}`, lineNumbers: false });
+}
+
+async function downloadRedline(only?: Execution["amended"]) {
+  say("Making the Word file of the changes.");
+  try {
+    const bytes = await redlineNow(only);
+    const one = only?.length === 1 && only[0].kind === "code" ? only[0].key.split("/") : null;
+    const name = one ? `usc-t${one[0]}-s${one[1]}-changes` : `${pageLabels().file}-changes`;
+    download(`${name}.docx`, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    say("Word file of the changes downloaded.");
+  } catch (e) {
+    flash(`The changes could not be written: ${(e as Error).message}`);
+  }
+}
+const targetPicker = Object.assign(document.createElement("input"), { type: "file", accept: ".pdf,.txt,.docx,.xml,application/pdf", hidden: true });
+targetPicker.setAttribute("aria-hidden", "true");
+targetPicker.dataset.el = "target-picker";
+root.append(targetPicker);
+targetPicker.addEventListener("change", () => {
+  const f = targetPicker.files?.[0];
+  targetPicker.value = "";
+  if (f) void openTarget(f);
+});
+
+const filePicker = Object.assign(document.createElement("input"), {
+  type: "file",
+  accept: ".txt,.xml,.docx,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  hidden: true,
+});
 filePicker.setAttribute("aria-hidden", "true");
+filePicker.dataset.el = "file-picker";
 root.append(filePicker);
 filePicker.addEventListener("change", () => {
   const f = filePicker.files?.[0];
@@ -818,10 +1135,11 @@ const actions: Record<string, () => void> = {
   new: () => load("§ 1. Heading\n(a) ", "New section.", undefined),
   open: () => openSection.focus(),
   "open-file": () => filePicker.click(),
+  "open-target": () => targetPicker.click(),
   "save-text": () => download(`${pageLabels().file}.txt`, cm.state.doc.toString(), "text/plain"),
   "save-xml": () => {
     flushRender();
-    download(`${pageLabels().file}.xml`, serializeDocument(current.parse.sections, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
+    download(`${pageLabels().file}.xml`, wholeDocument(current.parse, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
   },
   undo: () => undo(cm),
   redo: () => redo(cm),
@@ -829,6 +1147,8 @@ const actions: Record<string, () => void> = {
   save: () => void emitSave(),
   print: () => void printNow().catch((e) => flash(`Printing failed: ${(e as Error).message}`)),
   "save-pdf": () => void downloadPdf(),
+  "save-docx": () => void downloadDocx(),
+  "save-redline": () => void downloadRedline(),
 };
 for (const b of root.querySelectorAll<HTMLElement>('[data-el="menubar"] [data-action]')) {
   b.addEventListener("click", () => {
@@ -843,6 +1163,7 @@ const viewTargets: Record<PaneName, HTMLElement> = {
   source: root.querySelector('[data-pane="source"]')!,
   wysiwyg: root.querySelector('[data-pane="wysiwyg"]')!,
   xml: root.querySelector('[data-pane="xml"]')!,
+  changes: root.querySelector('[data-pane="changes"]')!,
   toolbar: $("toolbar"),
   problems: root.querySelector('[data-pane="problems"]')!,
 };
@@ -851,6 +1172,7 @@ function applyView() {
   for (const box of root.querySelectorAll<HTMLInputElement>("[data-view]")) box.checked = panes[box.dataset.view as PaneName];
   const shown = root.querySelectorAll("main > .pane:not([hidden])").length;
   root.querySelector("main")!.dataset.panes = String(shown);
+  scheduleChanges(true);
 }
 for (const box of root.querySelectorAll<HTMLInputElement>("[data-view]")) {
   box.addEventListener("change", () => {
@@ -879,6 +1201,8 @@ const api: UslmEditor = {
   },
   getDocument: documentXml,
   toPdf: pdfNow,
+  toDocx: docxNow,
+  toRedlineDocx: redlineNow,
   print: printNow,
   getTitle: titleNow,
   setTitle(title) {

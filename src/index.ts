@@ -10,3 +10,5 @@ export { fromUslm, toUslm } from "./core/api.js";
 export type { FromUslmResult, ToUslmResult, UslmProblem } from "./core/api.js";
 export { pdfBlocks, toPdf } from "./core/pdf.js";
 export type { Block, PdfFonts, PdfOptions, Run } from "./core/pdf.js";
+export { toDocx, fromDocx, detectKind } from "./core.js";
+export type { DocxOptions, DocxResult, DocxImportOptions, DocxImportReport, DocxImportResult, DocumentKind } from "./core.js";

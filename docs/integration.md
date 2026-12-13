@@ -73,7 +73,7 @@ the element needs one (`height: 70vh`, a grid row, a flex child with
 | `editor.setText(text, { title?, status? })` | Replaces the text (one undo step) |
 | `editor.loadXml(xml, { title?, status? })` | Replaces the text with the XML printed as typed text; returns `{ unsupported }`, the elements the typed text cannot express yet (they are kept as plain text) |
 | `editor.getXml()` | The sections as USLM 2 XML |
-| `editor.getDocument()` | A whole USLM 2 document (`<uscDoc>`) holding the sections |
+| `editor.getDocument()` | A whole USLM 2 document: `<uscDoc>` holding the sections, or for a bill or resolution the `<bill>` or `<resolution>` with its `meta` |
 | `editor.toPdf()` | `Promise<Uint8Array>`: the sections as a PDF in the printed Code's layout, with the Tinos faces embedded |
 | `editor.print()` | Opens the browser's print dialog for the As printed view, with a running head and page numbers; resolves when the dialog closes |
 | `editor.check()` | `{ text, xml, ok, failure?, problems }`, computed now |
@@ -118,10 +118,39 @@ if (!r.ok) return reply.code(422).send({ error: r.failure });
 await db.save(id, { text: body.text, uslm: r.document });
 ```
 
-`toUslm(text, { title })` returns `{ xml, document, ok, failure?, problems,
-sections }`. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
+`toUslm(text, { title, kind? })` returns `{ xml, kind, document, ok, failure?,
+problems, sections }`. `kind` is `code`, `bill`, `resolution` or `amendment`, read
+from the text's first lines unless given; for a measure `document` is the
+`<bill>`, `<resolution>` or `<amendment>` and `sections` counts its own sections. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
 Both run in Node 18 or later; schema validation (`editor.validate`) runs in the
 browser only.
+
+`toDocx(text, { title?, kind?, name?, lineNumbers? })` returns
+`Promise<{ bytes, paragraphs, check }>`: the `.docx`, each paragraph's text, and
+whether the file read back as written. `fromDocx(bytes, { trackedChanges? })`
+returns `{ ok: true, text, title?, report, check }`, or
+`{ ok: false, needs: "tracked-changes", insertions, deletions, comments }` when
+the file has tracked changes and `trackedChanges` (`"accept"` or `"reject"`) was
+not given, or `{ ok: false, error }`. `editor.toDocx()` gives the editor's text as
+a `.docx`. All three run in Node 18 or later.
+
+`executeBill(text, law)` carries out a bill's instructions on the sections of the
+Code they amend; `law(title, section)` returns a section's typed text, `null`
+when there is none, or `undefined` to leave it unchecked. `lawCitations(text)`
+lists the `[title, section]` pairs to look up. `executeAmendment(text, measure,
+print?, label?)` carries out an amendment's instructions on the measure's typed
+text, placing a page-and-line instruction by the measure's print. Both return
+`{ amended, outcomes }`: for each text, `{ key, label, kind, before, after }`,
+and for each instruction, `{ span, ok, code, message, target }`.
+`redline(before, after, { title })` gives the paragraphs with words struck and
+inserted marked; `redlineHtml(paragraphs)` writes them with `<del>` and `<ins>`,
+and `redlineDocx(paragraphs, { author?, date? })` as a `.docx` with tracked
+changes. `editor.toRedlineDocx()` gives the editor's changes as that file.
+
+`printBill(root)` prints a USLM bill or resolution (the root `Element` of GPO's
+file, as `@xmldom/xmldom` or the browser's `DOMParser` gives it) as typed text,
+and returns `{ text, kind, unsupported }`: `unsupported` names the elements
+written as plain lines, or left out, because the syntax has no form for them.
 
 `toPdf(xml, { head?, title?, fonts? })` returns the bytes of a PDF. `head` is
 the left of the running head (`Title 42—The Public Health and Welfare`);

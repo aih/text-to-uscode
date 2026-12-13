@@ -126,6 +126,133 @@ await page.fill('[data-el="title"]', "1");
 }
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
+// A bill from the Open box: the measure's XML, both checks, and typing into a quoted block.
+for (const [name, start, root] of [
+  ["Sample: a bill that amends the law", "119th CONGRESS", "<bill "],
+  ["Sample: a simple resolution", "119th CONGRESS", "<resolution "],
+  ["Sample: an appropriations bill", "119th CONGRESS", "<bill "],
+]) {
+  await page.fill('[data-el="open-section"]', name);
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction((s) => window.__editor.cm.state.doc.toString().startsWith(s), start);
+  s = await state();
+  ok(s.ok && s.xml.startsWith(root), `${name}: ${root.trim()}> passes the text check`);
+  await page.waitForFunction(() => /passed|failed/.test(document.querySelector('[data-el="schema"]').textContent), null, { timeout: 30000 });
+  ok((await page.textContent('[data-el="schema"]')).includes("passed"), `${name}: schema check passes`);
+  ok(/119th Congress, H\. (R|RES)\. 900\d/.test(await page.textContent('[data-el="editing"]')), `${name}: the location line names the measure`);
+}
+await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+await page.click('[data-el="open-form"] button');
+await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+await page.locator(".uslm-quotedContent .uslm-content", { hasText: "personal physical injuries" }).click();
+await page.keyboard.press("End");
+await page.keyboard.type(" or illness,");
+s = await state();
+ok(s.source.includes("“(A) personal physical injuries or physical sickness, or or illness,"), "typing in a quoted block in the As printed view edits the source");
+ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays inside the quoted subparagraph");
+
+
+// Word: download the bill, edit it as Word would, open it again; a file with tracked changes asks first.
+{
+  const { strFromU8, strToU8, unzipSync, zipSync } = await import("fflate");
+  const { readFileSync } = await import("node:fs");
+  await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+  const original = await page.evaluate(() => window.__uslmEditor.getText());
+  await page.click('[data-el="menubar"] summary:text("File")');
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="save-docx"]')]);
+  ok(dl.suggestedFilename() === "BILLS-119hr9001.docx", `File › Download Word document names the file for the bill (${dl.suggestedFilename()})`);
+  const bytes = readFileSync(await dl.path());
+  const files = unzipSync(new Uint8Array(bytes));
+  files["word/document.xml"] = strToU8(strFromU8(files["word/document.xml"]).replace("Effective Date", "Date of Effect"));
+  await page.locator('[data-el="file-picker"]').setInputFiles({ name: "edited.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(files)) });
+  await page.waitForFunction(() => /Opened edited\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
+  const after = await page.evaluate(() => window.__uslmEditor.getText());
+  ok(after === original.replace("Effective Date", "Date of Effect"), "an edited Word file opens as the typed text with the edit applied");
+  ok(/1 paragraph edited, 0 added and 0 removed in Word/.test(await page.textContent('[data-el="open-status"]')), "and the status line says what changed");
+  // Tracked changes: Accept all.
+  const tracked = unzipSync(new Uint8Array(bytes));
+  delete tracked["customXml/item1.xml"];
+  tracked["word/document.xml"] = strToU8(
+    strFromU8(tracked["word/document.xml"]).replace(/<w:t xml:space="preserve">Effective Date<\/w:t>/, '<w:t xml:space="preserve">Effective </w:t></w:r><w:del w:id="1" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:delText>Date</w:delText></w:r></w:del><w:ins w:id="2" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:t>Time</w:t></w:r></w:ins><w:r><w:t></w:t>'),
+  );
+  await page.locator('[data-el="file-picker"]').setInputFiles({ name: "tracked.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(tracked)) });
+  await page.waitForSelector(".open-choice");
+  ok(/1 tracked insertion and 1 deletion/.test(await page.textContent('[data-el="open-status"]')), "a file with tracked changes asks before opening");
+  await page.click('.open-choice:text("Accept all")');
+  await page.waitForFunction(() => /Opened tracked\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
+  ok((await page.evaluate(() => window.__uslmEditor.getText())).includes("Effective Time"), "Accept all opens it with the insertion kept and the deletion dropped");
+}
+
+
+// An amendment: the sample against the sample bill's typed text, then page and line places against a GPO print.
+{
+  const { readFileSync } = await import("node:fs");
+  await page.fill('[data-el="open-section"]', "Sample: an amendment to the sample bill");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("AMENDMENT TO H.R. 9001"));
+  s = await state();
+  ok(s.ok && s.xml.startsWith("<amendment "), "the amendment sample passes the text check");
+  await page.waitForFunction(() => /passed|failed/.test(document.querySelector('[data-el="schema"]').textContent), null, { timeout: 30000 });
+  ok((await page.textContent('[data-el="schema"]')).includes("passed"), "and the schema check");
+  ok(/Amendment to H\.R\. 9001/.test(await page.textContent('[data-el="editing"]')), "the location line names the amendment");
+  const typed = "AMENDMENT TO H.R. 2347\nOFFERED BY MS. SPONSOR OF OHIO\nPage 2, line 9, strike “physical”.";
+  await page.evaluate((t) => window.__uslmEditor.setText(t), typed);
+  await page.locator('[data-el="target-picker"]').setInputFiles("fixtures/bills/BILLS-119hr2347ih.pdf");
+  await page.waitForFunction(() => /checked against BILLS-119hr2347ih\.pdf/.test(document.querySelector('[data-el="open-status"]').textContent), null, { timeout: 20000 });
+  ok(/4 pages, \d+ numbered lines of H\. R\. 2347/.test(await page.textContent('[data-el="open-status"]')), "File › Open the measure being amended… reads a GPO print's numbered lines");
+  await settle();
+  await page.waitForFunction(() => /begins 2 times on page 2, line 9/.test(document.querySelector('[data-el="diagnostics"]').textContent), null, { timeout: 10000 });
+  ok(true, "a struck word that begins twice on the cited line is reported");
+}
+
+// Carrying out instructions: a bill against Title 1, then the sample amendment against the sample bill's text.
+{
+  const { readFileSync } = await import("node:fs");
+  const bill = [
+    "SEC. 2. MARRIAGE.",
+    "Section 7 of title 1, United States Code, is amended—",
+    "(1) in subsection (b), by striking “the Commonwealth of Puerto Rico” and inserting “the Commonwealth of Puerto Rico, Guam”; and",
+    "(2) by adding at the end the following:",
+    "“(d) Nothing in this section affects any other law.”.",
+    "SEC. 3. WORDS.",
+    "Section 1 of title 1, United States Code, is amended by striking “zebra”.",
+  ].join("\n");
+  await page.evaluate((t) => window.__uslmEditor.setText(t), bill);
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.check('[data-view="changes"]');
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.waitForSelector('[data-pane="changes"] .changes-target');
+  const pane = await page.textContent('[data-el="changes"]');
+  ok(/1 U\.S\.C\. 7 \(1 line changed, 1 added\)/.test(pane), "View › Changes shows 1 U.S.C. 7 with a line changed and one added");
+  ok(/Not done: “zebra” does not appear in 1 U\.S\.C\. 1/.test(pane), "and says which instruction was not carried out");
+  ok((await page.innerHTML('[data-pane="changes"] .redline')).includes("Puerto Rico, <ins>Guam, </ins>or"), "the redline marks the inserted words");
+  await page.waitForFunction(() => /“zebra” does not appear in 1 U\.S\.C\. 1/.test(document.querySelector('[data-el="diagnostics"]').textContent), null, { timeout: 10000 });
+  ok(true, "the problems panel reports the struck text the law does not hold");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-pane="changes"] .changes-tools button:text("Download as Word, tracked")')]);
+  const word = readFileSync(await dl.path());
+  const xml = (await import("fflate")).strFromU8((await import("fflate")).unzipSync(new Uint8Array(word))["word/document.xml"]);
+  ok(/<w:ins [^>]*><w:r>(?:<w:rPr\/>)?<w:t xml:space="preserve">Guam, <\/w:t>/.test(xml) || xml.includes(">Guam, </w:t>"), `the Word file of the changes holds the insertion as a tracked change (${dl.suggestedFilename()})`);
+  ok(/<w:pPr>.*?<w:rPr><w:ins /.test(xml), "and the added paragraph's mark is tracked");
+
+  await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+  const SAMPLE_BILL = await page.evaluate(() => window.__uslmEditor.getText());
+  await page.fill('[data-el="open-section"]', "Sample: an amendment to the sample bill");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("AMENDMENT TO H.R. 9001"));
+  await page.locator('[data-el="target-picker"]').setInputFiles({ name: "hr9001.txt", mimeType: "text/plain", buffer: Buffer.from(SAMPLE_BILL) });
+  await page.waitForFunction(() => /checked against hr9001\.txt/.test(document.querySelector('[data-el="open-status"]').textContent), null, { timeout: 10000 });
+  await page.waitForFunction(() => /H\. ?R\. 9001 \(/.test(document.querySelector('[data-el="changes"]').textContent), null, { timeout: 10000 });
+  const am = await page.textContent('[data-el="changes"]');
+  ok(/Done: H\. ?R\. 9001, section 101\(a\): struck/.test(am) && /replaced the official title/.test(am), "the amendment's instructions are carried out on the measure's text");
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.uncheck('[data-view="changes"]');
+  await page.click('[data-el="menubar"] summary:text("View")');
+}
+
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
 await page.fill('[data-el="open-section"]', "Sample: a definitions section");
 await page.click('[data-el="open-form"] button');
@@ -325,7 +452,7 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
   const fp = await browser.newPage();
   await fp.goto(url);
   await fp.waitForSelector(".uslm-section");
-  const input = fp.locator('input[type="file"]');
+  const input = fp.locator('[data-el="file-picker"]');
   await input.setInputFiles({ name: "draft.txt", mimeType: "text/plain", buffer: Buffer.from("§ 9. Opened from a file\n(a) One.\n(b) Two.") });
   await fp.waitForFunction(() => window.__uslmEditor.getText().startsWith("§ 9."));
   ok((await fp.textContent('[data-el="open-status"]')) === "Opened draft.txt.", "File › Open a file… opens a typed-text file");

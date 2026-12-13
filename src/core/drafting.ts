@@ -7,6 +7,11 @@
  * characters is an edit to the same characters of the input.
  */
 
+import { type AmendmentParseResult, amendmentChecks, isAmendmentRoot } from "./amendment.js";
+import { billChecks, billSections, hasAmendment, isBillRoot, outsideSections } from "./bill.js";
+import { el } from "./tree.js";
+import { amendmentTarget } from "./amendment.js";
+import { executeAmendment, executeBill, lawCitations, lawSource, outcomeFindings } from "./execute.js";
 import { profileFindings } from "./profile.js";
 import { LEVELS, type Level, isLevel } from "./designators.js";
 import { TOPICS } from "./notes.js";
@@ -94,19 +99,47 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
       span: [0, eol < 0 ? n : eol],
     });
   }
-  for (const section of result.sections) {
+  const bill = isBillRoot(result.sections[0]);
+  for (const section of bill ? billSections(result.sections[0]) : result.sections) {
     structure(section, out);
-    references(section, out);
+    // A bill's instructions name provisions of the law they amend, not of the bill.
+    if (!bill || !hasAmendment(section)) references(section, out);
     for (const t of texts(section)) characters(t, out);
     balance(section, out);
     notes(section, out);
   }
+  if (bill) {
+    for (const t of texts(result.sections[0])) if (!billSections(result.sections[0]).length || outsideSections(result.sections[0], t)) characters(t, out);
+    const root = result.sections[0];
+    if (isAmendmentRoot(root)) {
+      out.push(...amendmentChecks(root, (result as AmendmentParseResult).amendment));
+      // Sections an instruction inserts are checked as a bill's sections are.
+      for (const c of inserted(root)) out.push(...billChecks(el("bill", {}, c.children)));
+      // Carried out against the measure, when its text is open. Page-and-line places are checked against the print above.
+      const t = amendmentTarget();
+      if (t.measure) {
+        const placed = new Set((result as AmendmentParseResult).amendment.instructions.filter((i) => i.at).map((i) => i.span[0]));
+        const r = executeAmendment(result.input, t.measure.input, t.print, t.label ?? "The measure");
+        out.push(...outcomeFindings(r.outcomes.filter((o) => !(t.print && placed.has(o.span[0])))));
+      }
+    } else {
+      out.push(...billChecks(root));
+      // Carried out against the sections of the Code the editor has looked up.
+      if (lawCitations(result.input).some(([title, section]) => lawSource(title, section) !== undefined)) out.push(...outcomeFindings(executeBill(result.input, lawSource).outcomes));
+    }
+  }
   ambiguity(result, out);
-  for (const f of profileFindings(result.sections)) {
+  for (const f of bill ? [] : profileFindings(result.sections)) {
     const t = texts(f.element)[0];
     if (t) out.push({ severity: "info", code: "profile", message: f.message, span: t.span });
   }
   return out.sort((a, b) => a.span[0] - b.span[0]);
+}
+
+/** The amendmentContent elements of an amendment. */
+function inserted(e: XElement, out: XElement[] = []): XElement[] {
+  for (const c of e.children) if (c.kind === "element") (c.name === "amendmentContent" ? out.push(c) : inserted(c, out));
+  return out;
 }
 
 function structure(e: XElement, out: DraftingDiagnostic[]) {
@@ -421,11 +454,21 @@ const LINE_ELEMENTS = new Set(["content", "chapeau", "continuation", "p", "headi
 /** Curly quotation marks and parentheses that do not pair up within one typed line. */
 function balance(section: XElement, out: DraftingDiagnostic[]) {
   const lines: XText[][] = [];
+  // A quoted block's lines open with “ and only its last closes; the block is read as a whole elsewhere.
+  const quoted = new Set<XText>();
+  const mark = (e: XElement) => {
+    for (const c of e.children) {
+      if (c.kind !== "element") continue;
+      if (c.name === "quotedContent") texts(c).forEach((t) => quoted.add(t));
+      else mark(c);
+    }
+  };
+  mark(section);
   const walk = (e: XElement) => {
     // Notes quote amended text that opens in one paragraph and closes in a later one.
-    if (e.name === "notes") return;
+    if (e.name === "notes" || e.name === "quotedContent") return;
     if (LINE_ELEMENTS.has(e.name) && !e.children.some((c) => c.kind === "element" && c.name === "p")) {
-      lines.push(texts(e));
+      lines.push(texts(e).filter((t) => !quoted.has(t)));
       return;
     }
     for (const c of e.children) if (c.kind === "element") walk(c);

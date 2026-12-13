@@ -27,7 +27,7 @@ export const schema = new Schema({
       toDOM: (n) => [
         "div",
         {
-          class: `uslm-box uslm-${n.attrs.tag.replace("xhtml:", "")}${n.attrs.status ? " is-" + n.attrs.status : ""}${n.attrs.note ? " is-ambiguous" : ""}`,
+          class: `uslm-box uslm-${n.attrs.tag.replace(/^[A-Za-z]+:/, "")}${n.attrs.status ? " is-" + n.attrs.status : ""}${n.attrs.note ? " is-ambiguous" : ""}`,
           "data-depth": String(n.attrs.depth),
           "data-identifier": n.attrs.identifier,
           title: n.attrs.note || null,
@@ -39,7 +39,7 @@ export const schema = new Schema({
       content: "text*",
       marks: "_",
       attrs: { tag: { default: "content" }, segs: { default: [] } },
-      toDOM: (n) => ["div", { class: `uslm-tb uslm-${n.attrs.tag.replace("xhtml:", "")}` }, 0],
+      toDOM: (n) => ["div", { class: `uslm-tb uslm-${n.attrs.tag.replace(/^[A-Za-z]+:/, "")}` }, 0],
     },
     text: {},
   },
@@ -54,7 +54,7 @@ export const schema = new Schema({
 });
 
 /** Elements that sit inside a line of text. */
-const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote", "quotedContent", "br"]);
+const INLINE = new Set(["inline", "i", "b", "sup", "sub", "ref", "date", "term", "shortTitle", "span", "footnote", "quotedContent", "br", "amendingAction", "quotedText", "proviso"]);
 
 /** Text, or an inline element holding only such; a footnote's own num counts as inline. */
 function inlineOk(n: XNode, parent: string): boolean {
@@ -157,7 +157,19 @@ export function toDoc(
 
   const box = (e: XElement): PMNode => {
     const kids: PMNode[] = [];
+    // Text beside a block (an instruction's words around a quoted block): each run of inline nodes is a textblock.
+    const mixed = e.children.some((c) => c.kind === "text" && /\S/.test(c.text));
+    let run: XNode[] = [];
+    const flush = () => {
+      if (run.some((n) => n.kind === "element" || /\S/.test(n.text))) kids.push(textblock({ kind: "element", name: e.name, attrs: {}, children: run }));
+      run = [];
+    };
     for (const c of e.children) {
+      if (mixed && inlineOk(c, e.name)) {
+        run.push(c);
+        continue;
+      }
+      if (mixed) flush();
       if (c.kind !== "element") continue;
       if (c.name === "note") kids.push(box(c));
       else if (isTextLike(c)) kids.push(textblock(c));
@@ -166,6 +178,7 @@ export function toDoc(
         for (const p of c.children) kids.push(textblock(p as XElement, c.name));
       } else kids.push(box(c));
     }
+    if (mixed) flush();
     const depth = e.name === "section" ? 0 : isLevel(e.name) ? depthOf(e.name) : 0;
     const attrs = { tag: e.name, identifier: e.attrs.identifier ?? "", status: e.attrs.status ?? e.attrs.role ?? "", depth, note: notes.get(e) ?? "" };
     const key = `b\u0000${JSON.stringify(attrs)}\u0000${kids.map(idOf).join(",")}`;
