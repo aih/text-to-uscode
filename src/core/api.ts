@@ -4,6 +4,7 @@
  * convert and check what its users save.
  */
 
+import { type DocumentKind, billSections, serializeBillDocument } from "./bill.js";
 import { draftingChecks } from "./drafting.js";
 import { compile } from "./index.js";
 import { printSection } from "./print.js";
@@ -23,7 +24,9 @@ export interface UslmProblem {
 export interface ToUslmResult {
   /** The sections as USLM 2 XML, without a document wrapper. */
   xml: string;
-  /** A whole USLM 2 document (`<uscDoc>`) holding the sections. */
+  /** `code` for sections of the Code; `bill`, `resolution` or `amendment` for a measure. */
+  kind: DocumentKind;
+  /** A whole USLM 2 document: `<uscDoc>` holding the sections, or the `<bill>` or `<resolution>` with its `meta`. */
   document: string;
   /** True when the XML holds exactly the typed text: nothing added, dropped or moved. */
   ok: boolean;
@@ -31,21 +34,25 @@ export interface ToUslmResult {
   failure?: string;
   /** Parser findings and drafting checks, in text order. */
   problems: UslmProblem[];
-  /** Number of sections parsed. */
+  /** Number of sections parsed: the Code's sections, or the measure's own sections outside quoted blocks. */
   sections: number;
 }
 
-/** Typed text → USLM 2. `title` is the title number used in `@identifier`s (`42` gives `/us/usc/t42/…`). */
-export function toUslm(text: string, options: { title?: string } = {}): ToUslmResult {
+/**
+ * Typed text → USLM 2. `title` is the title number used in `@identifier`s (`42` gives `/us/usc/t42/…`).
+ * `kind` is read from the text's first lines unless given.
+ */
+export function toUslm(text: string, options: { title?: string; kind?: DocumentKind | "auto" } = {}): ToUslmResult {
   const title = options.title ?? "1";
-  const c = compile(text, { title });
+  const c = compile(text, { title, kind: options.kind });
   return {
     xml: c.xml,
-    document: serializeDocument(c.parse.sections, title),
+    kind: c.kind,
+    document: c.bill ? serializeBillDocument(c.parse.sections[0], c.bill) : serializeDocument(c.parse.sections, title),
     ok: c.check.ok,
     failure: c.check.failure?.reason,
     problems: problemsOf(c.parse, draftingChecks).map((d) => ({ severity: d.severity, code: d.code, message: d.message, from: d.span[0], to: d.span[1] })),
-    sections: c.parse.sections.length,
+    sections: c.bill ? billSections(c.parse.sections[0]).length : c.parse.sections.length,
   };
 }
 

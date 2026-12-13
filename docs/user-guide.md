@@ -98,6 +98,65 @@ separated by ` | `. See [surface-syntax.md](surface-syntax.md#notes).
 On a Mac, ⌘ takes the place of Ctrl. Each command is one edit and one undo step.
 **Edit** has Undo, Redo and Find and replace.
 
+## Drafting a bill or resolution
+
+A text that begins like a measure is read as one: a Congress line
+(`119th CONGRESS`), a measure number (`H. R. 2347`), `A BILL`, an enacting
+clause, `SECTION 1.` or `SEC. 2.`, a `TITLE I—` line, or `Resolved,`. The XML is
+then a `<bill>` or `<resolution>`, and the line under the menus names the
+measure (`119th Congress, H. R. 2347`) in place of the Title box. The Open box
+lists three examples: a bill that amends the law, a simple resolution and an
+appropriations bill.
+
+A bill is typed as it prints:
+
+```
+119th CONGRESS
+1st Session
+H. R. 2347
+IN THE HOUSE OF REPRESENTATIVES
+A BILL
+To amend the Internal Revenue Code of 1986 to …
+Be it enacted by the Senate and House of Representatives of the United States of America in Congress assembled,
+SECTION 1. SHORT TITLE.
+This Act may be cited as the “Example Act”.
+TITLE I—TAX PROVISIONS
+SEC. 101. EXCLUSION.
+(a) In General.—Section 104(a)(2) of the Internal Revenue Code of 1986 (26 U.S.C. 104(a)(2)) is amended by striking “physical” and inserting the following:
+“on account of—
+“(A) physical injuries, or
+“(B) any act described in section 2.”.
+```
+
+- `SEC. 101.` lines start sections; `DIVISION`, `TITLE`, `Subtitle`, `PART`,
+  `Subpart`, `CHAPTER` and `Subchapter` lines start the levels above them.
+  `SEC. __.` is a section whose number is still to be assigned.
+- After a line that ends `table of contents for this Act is as follows:`, the
+  `Sec. 1. …` and `TITLE I—…` lines are the table of contents.
+- Lines that begin `“` after a line ending `following:` are a quoted block: the
+  text being inserted into the law, read as that law's provisions. The block ends
+  at the line that ends `”.` (or `”;`, `”; and`).
+- In an instruction, `is amended`, `striking`, `inserting`, `adding` and
+  `redesignating` are marked as amending actions and `“…”` as quoted text. U.S.
+  Code citations (`26 U.S.C. 104(a)(2)`) and Public Law numbers become links in the XML.
+- In an appropriations bill, a line in capitals outside a section is a major
+  heading; `{intermediate} ` or `{small} ` before a line makes it a lower
+  heading. `*Provided*, That …` begins a proviso.
+
+The full syntax is in [surface-syntax.md](surface-syntax.md#bills-and-resolutions).
+
+The problems panel adds checks for measures: a section number repeated, out of
+order or skipped; a section with no number yet; sections with and without
+headings; a table of contents that lists a section the bill lacks, misses one it
+has, or gives a heading that differs from the section's; an enacting clause that
+differs from 1 U.S.C. 101 (with the standard wording as its fix); and a long
+title that does not begin with a verb or, in a bill, does not end with a period.
+References in an amending instruction name provisions of the law being amended,
+so they are not checked against the bill.
+
+Downloads of a measure are named for it (`BILLS-119hr2347.xml`, `.txt`, `.pdf`).
+The XML download is the whole measure with a `meta` block.
+
 ## Views
 
 **View** shows or hides each pane:

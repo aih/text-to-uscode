@@ -24,10 +24,12 @@ import { DOC_MAX, type DraftingDiagnostic, draftingChecks } from "../core/drafti
 import { IncrementalParser } from "../core/incremental.js";
 import { compile } from "../core/index.js";
 import type { ParseResult } from "../core/parse.js";
+import { APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE } from "../core/samples.js";
 import type { CheckedVersion } from "./checked.js";
 import { problemsOf } from "../core/problems.js";
 import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
+import { type BillInfo, type BillParseResult, billSections, isBillRoot, serializeBillDocument } from "../core/bill.js";
 import { serializeDocument, serializeSections } from "../core/serialize.js";
 import { codeSections, parseXml } from "../core/xml.js";
 import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
@@ -64,7 +66,12 @@ export const SAMPLE = [
 
 // Examples: every code section of usc01.xml, printed to typed text.
 /** Examples by the label the open box lists them under. */
-const examples = new Map<string, string>([["Sample: a definitions section", SAMPLE]]);
+const examples = new Map<string, string>([
+  ["Sample: a definitions section", SAMPLE],
+  ["Sample: a bill that amends the law", BILL_SAMPLE],
+  ["Sample: a simple resolution", RESOLUTION_SAMPLE],
+  ["Sample: an appropriations bill", APPROPRIATIONS_SAMPLE],
+]);
 /** Title 1's sections from the bundled fixtures/usc01.xml, by number: the library when no other is deployed. */
 const bundled = new Map<string, { heading: string; text: string; unsupported: string[] }>();
 for (const s of codeSections(parseXml(usc01))) {
@@ -131,8 +138,14 @@ async function emitSave() {
 }
 function documentXml() {
   flushRender();
-  return serializeDocument(current.parse.sections, titleNow());
+  return wholeDocument(current.parse, titleNow());
 }
+/** The parse as a whole USLM document: a `<uscDoc>` of sections, or a bill or resolution with its `meta`. */
+function wholeDocument(parse: ParseResult, title: string) {
+  const bill = billOf(parse);
+  return bill ? serializeBillDocument(parse.sections[0], bill) : serializeDocument(parse.sections, title);
+}
+const billOf = (parse: ParseResult): BillInfo | undefined => (isBillRoot(parse.sections[0]) ? (parse as BillParseResult).bill : undefined);
 const fromXml = options.xml !== undefined ? fromUslm(options.xml) : null;
 const initialText = options.text ?? fromXml?.text ?? (options.sample === false ? "" : SAMPLE);
 $<HTMLInputElement>("title").value = options.title ?? fromXml?.title ?? "1";
@@ -252,8 +265,11 @@ function showEditing() {
   const title = $<HTMLInputElement>("title").value.trim();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const box = $("editing");
-  box.querySelector<HTMLElement>(".editing-name")!.textContent = named?.name ? ` — ${named.name}` : "";
-  const sections = current.parse.sections;
+  const bill = billOf(current.parse);
+  // A measure's identifiers come from its preface, so the title field is hidden and the measure is named instead.
+  box.querySelector<HTMLElement>(".editing-title")!.hidden = !!bill;
+  box.querySelector<HTMLElement>(".editing-name")!.textContent = bill ? billLabels(bill).head : named?.name ? ` — ${named.name}` : "";
+  const sections = bill ? billSections(current.parse.sections[0]) : current.parse.sections;
   const at =
     lastView === "pm" && document.activeElement?.closest('[data-el="wysiwyg"]')
       ? (srcOf(pm.state.doc, pm.state.selection.head) ?? cm.state.selection.main.head)
@@ -503,11 +519,11 @@ function scheduleValidation(title: string) {
   schemaBadge.textContent = "Schema check: waiting";
   clearTimeout(validationTimer);
   const run = ++validationRun;
-  const sections = current.parse.sections;
+  const parsed = current.parse;
   validationTimer = setTimeout(async () => {
     schemaBadge.textContent = "Schema check: running (USLM 2.1.0)";
     try {
-      const r = await validateWith(validateXML as never, schemaFiles, serializeDocument(sections, title));
+      const r = await validateWith(validateXML as never, schemaFiles, wholeDocument(parsed, title));
       if (run !== validationRun) return;
       schemaBadge.className = "badge " + (r.valid ? "ok" : "bad");
       schemaBadge.textContent = r.valid
@@ -739,6 +755,8 @@ listen(document, "keydown", (e) => {
 /** The running head's two halves and a base for file names, from the title and the sections. */
 function pageLabels() {
   flushRender();
+  const bill = billOf(current.parse);
+  if (bill) return billLabels(bill);
   const title = titleNow();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const head = `Title ${title}${named?.name ? `—${named.name}` : ""}`;
@@ -752,6 +770,26 @@ function pageLabels() {
   const file = `usc-t${title}` + (labels.length ? `-s${value(labels[0])}` + (labels.length > 1 ? `-${value(labels[labels.length - 1])}` : "") : "");
   return { head, section, file: file.replace(/[^\w.-]+/g, "_"), title: `${title} U.S.C. ${labels.map(value).join(", ")}`.trim() };
 }
+
+/** A measure's running head and file name: `119th Congress, H.R. 2347` and `BILLS-119hr2347`. */
+function billLabels(bill: BillInfo) {
+  const root = current.parse.sections[0];
+  const find = (e: XElement, name: string): XElement | undefined => {
+    for (const c of e.children) {
+      if (c.kind !== "element" || c.name === "quotedContent") continue;
+      if (c.name === name) return c;
+      const r = find(c, name);
+      if (r) return r;
+    }
+  };
+  const number = (plain(find(root, "dc:type")) + plain(find(root, "docNumber"))).trim() || (bill.kind === "resolution" ? "Resolution" : "Bill");
+  const congress = bill.congress ? `${bill.congress}${ordinal(Number(bill.congress))} Congress` : "";
+  const head = [congress, number].filter(Boolean).join(", ");
+  const n = billSections(root).length;
+  const file = `BILLS-${bill.congress ?? "0"}${bill.type ?? (bill.kind === "resolution" ? "hres" : "hr")}${bill.number ?? "0"}`;
+  return { head, section: `${n} section${n === 1 ? "" : "s"}`, file: file.replace(/[^\w.-]+/g, "_"), title: number };
+}
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 
 async function printNow() {
   const l = pageLabels();
@@ -821,7 +859,7 @@ const actions: Record<string, () => void> = {
   "save-text": () => download(`${pageLabels().file}.txt`, cm.state.doc.toString(), "text/plain"),
   "save-xml": () => {
     flushRender();
-    download(`${pageLabels().file}.xml`, serializeDocument(current.parse.sections, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
+    download(`${pageLabels().file}.xml`, wholeDocument(current.parse, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
   },
   undo: () => undo(cm),
   redo: () => redo(cm),

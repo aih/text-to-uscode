@@ -22,6 +22,12 @@ The [user guide](docs/user-guide.md) describes the page for a drafter; Help › 
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
+- **Bills and resolutions**: a text that begins like a measure (`119th CONGRESS`,
+  `H. R. 2347`, `A BILL`, `SEC. 1.`, `Resolved,`) is written as a USLM `<bill>` or
+  `<resolution>` with its preface, long title, enacting or resolving clause,
+  divisions to subchapters, table of contents, amending instructions and quoted
+  blocks, and appropriations headings and provisos (`src/core/bill.ts`; syntax in
+  [docs/surface-syntax.md](docs/surface-syntax.md#bills-and-resolutions)).
 - The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
   blank section, opens a typed-text or USLM XML file (Ctrl+O), downloads the typed text, the XML or a PDF under the section's name (`usc-t42-s1983.xml`), and prints. Edit has Undo, Redo and Find and replace. View shows or
   hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
@@ -262,6 +268,23 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A document longer than 2,000,000 characters (`DOC_WARN`) | Warning | — |
 | An element under a parent OLRC never puts it under, or a status OLRC does not use (the US Code profile) | Note | — |
 
+A measure (a bill or resolution, `src/core/bill.ts`) gets these checks as well:
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| A section number used twice in the measure | Error | — |
+| A section number lower than the one before it | Warning | — |
+| A section number more than one above the one before it under the same parent | Note | — |
+| `SEC. __.`: a section with no number yet | Note | — |
+| A section with no heading where others have one | Note | — |
+| A table of contents that lists a section the measure lacks, lacks a section the measure has, or gives a heading that differs from the section's | Warning | — |
+| An enacting clause in other words than 1 U.S.C. 101's | Note | 1 U.S.C. 101's wording |
+| A long title that does not begin with a verb (`To`, `Making`, `Recognizing`, …), or a bill's that does not end with a period | Note | — |
+
+In a section that holds an amending instruction or a quoted block, references
+are not checked: they name provisions of the law being amended. Text inside a
+quoted block is not checked for balance.
+
 A reference followed by `of section`, `of title`, `of such` and similar words is
 to another provision and is not checked; references and quotation marks in the
 source credit and the notes are not checked. On enacted law, which is the
@@ -392,6 +415,10 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
 
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
+- Measures: bills, resolutions and appropriations are typed and checked;
+  amendments to a measure, Word import and export, and executing an
+  instruction against the law it amends are later stages of the plan.
+  A measure is parsed whole on each edit, not section by section.
 - The syntax covers sections and ranges of sections, the subsection-to-subsubitem
   ladder, headings, chapeaux, content, continuations, source credits, notes,
   italics, footnotes, inline quoted content and tables in notes. Tables outside

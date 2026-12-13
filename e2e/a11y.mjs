@@ -23,6 +23,7 @@ const states = [
   { name: "editor, all panes and toolbar", path: "", act: async (p) => p.evaluate(() => window.__uslmEditor.setPanes({ xml: true, toolbar: true })) },
   ...["File", "Edit", "Insert", "View", "Help"].map((m) => ({ name: `editor, ${m} menu open`, path: "", act: async (p) => p.click(`[data-el="menubar"] summary:text("${m}")`) })),
   { name: "editor, problems listed", path: "", act: async (p) => p.evaluate(() => window.__uslmEditor.setText('§ 1. H\n(a) The "x".\n(c) Gap.')) },
+  { name: "editor, a bill", path: "", act: async (p) => p.evaluate(() => { const o = document.querySelector('[data-el="open-section"]'); o.value = "Sample: a bill that amends the law"; o.form.requestSubmit(); }) },
   { name: "editor, read only", path: "", act: async (p) => p.evaluate(() => window.__uslmEditor.setReadOnly(true)) },
   { name: "embedded", path: "examples/embed.html", act: async (p) => p.click("#load") },
 ];

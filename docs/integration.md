@@ -73,7 +73,7 @@ the element needs one (`height: 70vh`, a grid row, a flex child with
 | `editor.setText(text, { title?, status? })` | Replaces the text (one undo step) |
 | `editor.loadXml(xml, { title?, status? })` | Replaces the text with the XML printed as typed text; returns `{ unsupported }`, the elements the typed text cannot express yet (they are kept as plain text) |
 | `editor.getXml()` | The sections as USLM 2 XML |
-| `editor.getDocument()` | A whole USLM 2 document (`<uscDoc>`) holding the sections |
+| `editor.getDocument()` | A whole USLM 2 document: `<uscDoc>` holding the sections, or for a bill or resolution the `<bill>` or `<resolution>` with its `meta` |
 | `editor.toPdf()` | `Promise<Uint8Array>`: the sections as a PDF in the printed Code's layout, with the Tinos faces embedded |
 | `editor.print()` | Opens the browser's print dialog for the As printed view, with a running head and page numbers; resolves when the dialog closes |
 | `editor.check()` | `{ text, xml, ok, failure?, problems }`, computed now |
@@ -118,8 +118,10 @@ if (!r.ok) return reply.code(422).send({ error: r.failure });
 await db.save(id, { text: body.text, uslm: r.document });
 ```
 
-`toUslm(text, { title })` returns `{ xml, document, ok, failure?, problems,
-sections }`. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
+`toUslm(text, { title, kind? })` returns `{ xml, kind, document, ok, failure?,
+problems, sections }`. `kind` is `code`, `bill` or `resolution`, read from the
+text's first lines unless given; for a measure `document` is the `<bill>` or
+`<resolution>` and `sections` counts its own sections. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
 Both run in Node 18 or later; schema validation (`editor.validate`) runs in the
 browser only.
 

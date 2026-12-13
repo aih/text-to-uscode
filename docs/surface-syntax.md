@@ -148,6 +148,104 @@ Name` and others in `src/core/notes.ts`; anything else → `miscellaneous`.
 `### {topic} Heading` gives another topic, and `### {topic}` alone is a note with
 no heading. A heading that begins with `{word} ` is written `\{word} …`.
 
+## Bills and resolutions
+
+A text whose first lines hold a Congress line (`119th CONGRESS`), a measure
+number (`H. R. 2347`), a document title (`A BILL`), an enacting clause, a
+`SECTION 1.` or `SEC. 2.` line, a division or title line, or a `Resolved,` clause
+is a measure (`detectKind` in `src/core/bill.ts`). It is written as a `<bill>` or
+a `<resolution>` instead of sections of the Code. `§` lines are not read in a
+measure.
+
+### Preface and long title
+
+| Line | XML |
+| --- | --- |
+| `119th CONGRESS` | `<preface><congress value="119">119th CONGRESS</congress>` |
+| `1st Session` | `<session value="1">1st Session</session>` |
+| `H. R. 2347` | `<dc:type>H. R. </dc:type><docNumber>2347</docNumber>`; also `S.`, `H. RES.`, `S. RES.`, `H. J. RES.`, `S. J. RES.`, `H. CON. RES.`, `S. CON. RES.` |
+| `IN THE HOUSE OF REPRESENTATIVES`, `IN THE SENATE OF THE UNITED STATES` | `<currentChamber>` |
+| `March 25, 2025` | `<action><date>` |
+| any other line before the document title | `<actionDescription>` in the same `<action>` |
+| `A BILL`, `AN ACT`, `JOINT RESOLUTION`, `CONCURRENT RESOLUTION`, `RESOLUTION` | `<main><longTitle><docTitle>` |
+| the line after it | `<officialTitle>` |
+| `Be it enacted by …,` | `<enactingFormula>`; text after `, That ` starts an unnumbered first section |
+| `Whereas …`, `Now, therefore, …` | `<preamble><recital>` |
+| `Resolved, ` or `Resolved by …, ` | `<resolvingClause>`; the rest of the line starts an unnumbered first section |
+
+The measure's identifier is `/us/bill/{congress}/{type}/{number}`, for example
+`/us/bill/119/hr/2347`; without a preface it is `/us/bill/0/hr/0`.
+
+### Sections and the levels above them
+
+| Line | XML |
+| --- | --- |
+| `SECTION 1. SHORT TITLE.`, `SEC. 2. DEFINITIONS.` | `<section identifier="…/s2"><num value="2">SEC. 2. </num><heading>DEFINITIONS.</heading>` |
+| `Sec. 101. In addition to …` (lower-case text after the number) | a section with no heading, the text as its content |
+| `SEC. __. HEADING.` | a section whose number is not yet assigned: no `@value`, no identifier |
+| `DIVISION A—…`, `TITLE I—…`, `Subtitle A—…`, `PART 1—…`, `Subpart A—…`, `CHAPTER 1—…`, `Subchapter A—…` | `<division>` … `<subchapter>` with `num` and `heading`; each one closes the units of its rank and below |
+
+Identifiers nest: `/us/bill/119/hr/2347/tI/s101/a`. Lines under a section are
+read as in a section of the Code: designators, headings, chapeaux, continuations.
+
+### Table of contents
+
+A line ending `table of contents … :` (`The table of contents for this Act is as
+follows:`) opens a table of contents. Each following line that begins `Sec. 1.`
+or with a unit's designator (`TITLE I—`) is one `<referenceItem>`, with a
+`<designator>` and a `<label>`; the table is placed in the content of the line
+that opened it. The table ends at the first other line, or at a line whose
+designator it already lists: `TITLE I—TAX PROVISIONS` after
+`Sec. 101. …` starts the title itself.
+
+### Amending instructions and quoted blocks
+
+In a line that reads like an instruction (`is amended`, `striking`, `inserting`,
+`adding`, `redesignating`, `repealed`), the editor marks:
+
+| Text | XML |
+| --- | --- |
+| `is amended to read as follows` | `<amendingAction type="substitute">` |
+| `is amended` | `<amendingAction type="amend">` |
+| `is repealed` | `<amendingAction type="repeal">` |
+| `striking`, `strike` | `<amendingAction type="delete">` |
+| `inserting`, `insert` | `<amendingAction type="insert">` |
+| `adding`, `add` | `<amendingAction type="add">` |
+| `redesignating`, `redesignate` | `<amendingAction type="redesignate">` |
+| `“…”` on one line | `“<quotedText>…</quotedText>”` |
+
+In any line, `26 U.S.C. 104(a)(2)` is `<ref href="/us/usc/t26/s104/a/2">`,
+`Public Law 115–123` and `Pub. L. 115–123` are `<ref href="/us/pl/115/123">`, and
+`“…”` after `cited as` or `cited as the` is `<shortTitle role="act">`.
+
+A quoted block is one or more lines that each begin with `“`, after a line that
+ends `following:` or `follows:`, or after a line that leaves a `“` open. It runs
+to the line that ends `”` followed by at most a few characters (`”.`, `”;
+and`). The block is parsed as provisions of the law being amended: designators
+keep their `“` (`<num value="A">“(A) </num>`), no element in it has an
+identifier, and its first provision takes the level the instruction names
+(`after subparagraph (D)` makes `“(E)` a subparagraph). The block is a
+`<quotedContent>` in the instruction's line, and the characters after the
+closing `”` are `<inline role="after-quoted-block">`. A block that reaches the
+end of the text without its closing `”` is reported as `quote-unclosed`.
+
+### Appropriations
+
+Outside a section, a line in capitals (`AGRICULTURAL PROGRAMS`) is a major
+heading, `<appropriations level="major"><heading>`. `{intermediate} Office of the
+Secretary` and `{small} …` give the other two levels; `{major} ` names the first
+explicitly. The lines that follow, up to the next heading, unit or section, are
+the heading's `<content>`. In such a content, `*Provided*, That …` and
+`*Provided further*, That …` each begin a `<proviso>` that runs to the next one or
+to the end of the line.
+
+### Documents
+
+`toUslm` and **File › Download USLM XML** write the `<bill>` or `<resolution>`
+with a `<meta>` block holding `dc:type` (`House Bill`), `docNumber`, `congress`
+and `session`, and the measure's identifier on the root. The text check reads
+the measure without `meta`, which holds no typed text.
+
 ## Markup tokens
 
 | Token | Example |
@@ -161,6 +259,7 @@ no heading. A heading that begins with `{word} ` is written `\{word} …`.
 | escape | the `\` before `*`, `[`, `]`, `{`, `}`, `\|` or `\` |
 | quoted content | the `{` and `}` around `“…”` |
 | note | `## ` or `### ` at the start of a note line, and `{topic} ` after it |
+| appropriations level | `{major} `, `{intermediate} ` or `{small} ` at the start of a line in a measure |
 | table | `\|= `, `\|^ ` or `\| ` at the start of a table line, each ` \| ` between cells, a ` \|` that ends a line, and `\n` in a cell |
 
 Consequences: a line cannot begin with a space or tab that is part of the text,
@@ -168,7 +267,7 @@ and a text node cannot contain a line break.
 
 ## Not yet in the syntax
 
-`ref` other than a footnote reference, `sup` outside a footnote, `b`, `list`,
+In sections of the Code: `ref` other than a footnote reference, `sup` outside a footnote, `b`, `list`,
 `quotedContent` that holds provisions or an `inline`, tables outside notes,
 a heading inside a content, and a `content` holding a single `p`. The printer flattens these to their text and names them; such
 sections do not round-trip (`docs/verification/`).

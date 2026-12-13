@@ -126,6 +126,31 @@ await page.fill('[data-el="title"]', "1");
 }
 if (shots) await page.screenshot({ path: `${shots}/02-usc01-example.png` });
 
+// A bill from the Open box: the measure's XML, both checks, and typing into a quoted block.
+for (const [name, start, root] of [
+  ["Sample: a bill that amends the law", "119th CONGRESS", "<bill "],
+  ["Sample: a simple resolution", "119th CONGRESS", "<resolution "],
+  ["Sample: an appropriations bill", "119th CONGRESS", "<bill "],
+]) {
+  await page.fill('[data-el="open-section"]', name);
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction((s) => window.__editor.cm.state.doc.toString().startsWith(s), start);
+  s = await state();
+  ok(s.ok && s.xml.startsWith(root), `${name}: ${root.trim()}> passes the text check`);
+  await page.waitForFunction(() => /passed|failed/.test(document.querySelector('[data-el="schema"]').textContent), null, { timeout: 30000 });
+  ok((await page.textContent('[data-el="schema"]')).includes("passed"), `${name}: schema check passes`);
+  ok(/119th Congress, H\. (R|RES)\. 900\d/.test(await page.textContent('[data-el="editing"]')), `${name}: the location line names the measure`);
+}
+await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+await page.click('[data-el="open-form"] button');
+await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+await page.locator(".uslm-quotedContent .uslm-content", { hasText: "personal physical injuries" }).click();
+await page.keyboard.press("End");
+await page.keyboard.type(" or illness,");
+s = await state();
+ok(s.source.includes("“(A) personal physical injuries or physical sickness, or or illness,"), "typing in a quoted block in the As printed view edits the source");
+ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays inside the quoted subparagraph");
+
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
 await page.fill('[data-el="open-section"]', "Sample: a definitions section");
 await page.click('[data-el="open-form"] button');
