@@ -26,6 +26,7 @@ export function markup(o: MarkupOptions): string {
       <div class="menu-panel">
         <button type="button" data-action="new">New blank section</button>
         <button type="button" data-action="open">Open a section or example…</button>
+        <button type="button" data-action="open-file">Open a file…</button>
         ${o.save ? '<button type="button" data-action="save">Save</button>' : ""}
         <button type="button" data-action="save-text">Download typed text</button>
         <button type="button" data-action="save-xml">Download USLM XML</button>
@@ -59,7 +60,7 @@ export function markup(o: MarkupOptions): string {
       <summary>Help</summary>
       <div class="menu-panel">
         <a href="https://github.com/aih/text-to-uscode/blob/main/docs/surface-syntax.md" target="_blank" rel="noopener">Typed text syntax</a>
-        <a href="https://github.com/aih/text-to-uscode#the-page" target="_blank" rel="noopener">Using the page</a>
+        <a href="https://github.com/aih/text-to-uscode/blob/main/docs/user-guide.md" target="_blank" rel="noopener">User guide</a>
       </div>
     </details>
   </nav>${o.menus ? "" : "-->"}

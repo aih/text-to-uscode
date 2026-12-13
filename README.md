@@ -11,6 +11,8 @@ the stage 1 prototype of the plan in
 
 Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.yml` on a push to `main` that changes a file the site is built from (`src/`, `public/`, `scripts/`, `fixtures/`, `package.json` and the like); a push that changes only documentation does not deploy. CI (`.github/workflows/ci.yml`) runs on a push or pull request under the same rule, with `tests/`, `e2e/` and `checker/` added. Locally: `npm install && npm run dev`, then open the address Vite prints.
 
+The [user guide](docs/user-guide.md) describes the page for a drafter; Help › User guide links to it.
+
 - **Typed text** ([CodeMirror](https://codemirror.net/)) is the document of record. The syntax is in
   [docs/surface-syntax.md](docs/surface-syntax.md).
 - **As printed** ([ProseMirror](https://prosemirror.net/)) shows the parsed USLM laid out as the Code prints
@@ -21,7 +23,7 @@ Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.ym
   designator with more than one reading is underlined; its tooltip lists the
   readings.
 - The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
-  blank section, downloads the typed text, the XML or a PDF, and prints. Edit has Undo, Redo and Find and replace. View shows or
+  blank section, opens a typed-text or USLM XML file (Ctrl+O), downloads the typed text, the XML or a PDF under the section's name (`usc-t42-s1983.xml`), and prints. Edit has Undo, Redo and Find and replace. View shows or
   hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
   start hidden. Below 700 px wide the panes stack.
 - **Insert** (and the toolbar, from View) runs these commands at the cursor of
