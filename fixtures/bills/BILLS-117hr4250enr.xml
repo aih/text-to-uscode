@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><?xml-stylesheet type="text/css" href="uslm.css"?><bill xmlns="http://schemas.gpo.gov/xml/uslm" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xml:lang="en" xsi:schemaLocation="http://schemas.gpo.gov/xml/uslm https://www.govinfo.gov/schemas/xml/uslm/uslm-2.0.10.xsd">
+<!--Disclaimer: Legislative measures that include compacts or other non-standard data structures will require additional modeling and may contain inconsistencies in the converted USLM XML.-->
+<meta><dc:title>117 HR 4250 ENR: To amend the State Department Basic Authorities Act of 1956 to provide for rewards for the arrest or conviction of certain foreign nationals who have committed genocide or war crimes, and for other purposes.</dc:title>
+<dc:type>House Bill</dc:type><docNumber>4250</docNumber><citableAs>117 HR 4250 ENR</citableAs>
+<citableAs>117hr4250enr</citableAs>
+<citableAs>117 H.R. 4250 ENR</citableAs>
+<dc:creator>United States House of Representatives</dc:creator><dc:publisher>United States Government Publishing Office</dc:publisher><dc:format>text/xml</dc:format><dc:language>EN</dc:language><dc:rights>Pursuant to Title 17 Section 105 of the United States Code, this file is not subject to copyright protection and is in the public domain.</dc:rights><docStage>ENR</docStage>
+<processedBy>GPO Locator to USLM Converter 3.11.8;Stage2.20220127</processedBy><processedDate>2022-12-17</processedDate>
+<congress>117</congress><session>2</session><publicPrivate>public</publicPrivate>
+</meta>
+<preface><dc:type>H. R.</dc:type><docNumber>4250</docNumber>
+
+<congress style="-uslm-lc:I665502" value="117">One Hundred Seventeenth Congress of the United States of America</congress><session style="-uslm-lc:I665503" value="2">A T T  H  E S  E  C  O  N  D S  E  S  S  I  O  N</session>
+<enrolledDateline style="-uslm-lc:I665504">Begun and held at the City of Washington on Monday, the third day of January, two thousand and twenty-two</enrolledDateline>
+</preface>
+<main>
+<longTitle>
+<docTitle class="centered fontsize18" style="-uslm-lc:I665505">An Act</docTitle>
+<officialTitle class="centered fontsize8" style="-uslm-lc:I665511">To amend the State Department Basic Authorities Act of 1956 to provide for rewards for the arrest or conviction of certain foreign nationals who have committed genocide or war crimes, and for other purposes.<?GPOvSpace 08?></officialTitle>
+</longTitle>
+<enactingFormula style="-uslm-lc:I650120">  Be it enacted by the Senate and House of Representa­tives of the United States of America in Congress assembled,</enactingFormula>
+<section id="d647e62" identifier="/us/bill/117/hr/4250/s1" style="-uslm-lc:I650146"><num value="1">SECTION 1. </num><heading>SHORT TITLE.</heading><content style="-uslm-lc:I650120">  This Act may be cited as the “<shortTitle role="act">War Crimes Rewards Expansion Act</shortTitle>”.</content></section>
+<section id="d647e72" identifier="/us/bill/117/hr/4250/s2" role="instruction" style="-uslm-lc:I650141"><num value="2">SEC. 2. </num><heading>DEPARTMENT OF STATE REWARDS PROGRAM.</heading><content class="indentUp0 firstIndent1 fontsize10" style="-uslm-lc:I650120">  Paragraph (10) of section 36(b) of the State Department Basic Authorities Act of 1956 (<ref href="/us/usc/t22/s2708/b">22 U.S.C. 2708(b)</ref>) <amendingAction type="amend">is amended</amendingAction> by <amendingAction type="delete">striking</amendingAction> “<quotedText>defined under the statute of such tribunal;</quotedText>” and <amendingAction type="insert">inserting</amendingAction> the following: <quotedContent>“defined under—<subparagraph class="indentUp2 firstIndent1 fontsize10" style="-uslm-lc:I650124"><num style="-uslm-lc:emspace2" value="A">“(A) </num><content>the statute of such country or tribunal, as the case may be; or</content></subparagraph><subparagraph class="indentUp2 firstIndent1 fontsize10" style="-uslm-lc:I650124"><num style="-uslm-lc:emspace2" value="B">“(B) </num><content>United States law;”</content></subparagraph></quotedContent>.</content></section>
+</main>
+<signatures>
+<signature><role style="-uslm-lc:I650114">Speaker of the House of Representatives.</role></signature>
+<signature><role style="-uslm-lc:I650114">Vice President of the United States and  President of the Senate.</role></signature>
+</signatures>
+</bill>

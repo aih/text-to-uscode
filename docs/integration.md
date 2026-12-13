@@ -147,6 +147,11 @@ inserted marked; `redlineHtml(paragraphs)` writes them with `<del>` and `<ins>`,
 and `redlineDocx(paragraphs, { author?, date? })` as a `.docx` with tracked
 changes. `editor.toRedlineDocx()` gives the editor's changes as that file.
 
+`printBill(root)` prints a USLM bill or resolution (the root `Element` of GPO's
+file, as `@xmldom/xmldom` or the browser's `DOMParser` gives it) as typed text,
+and returns `{ text, kind, unsupported }`: `unsupported` names the elements
+written as plain lines, or left out, because the syntax has no form for them.
+
 `toPdf(xml, { head?, title?, fonts? })` returns the bytes of a PDF. `head` is
 the left of the running head (`Title 42—The Public Health and Welfare`);
 `title` goes in the PDF's properties. `fonts` takes four TrueType, OpenType or

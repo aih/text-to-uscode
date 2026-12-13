@@ -33,7 +33,9 @@
     "a11y": "node e2e/a11y.mjs http://localhost:4173/",
     "topics": "vite-node scripts/note-topics.ts",
     "certificates": "vite-node scripts/certificates.ts",
-    "profile": "vite-node scripts/profile.ts"
+    "profile": "vite-node scripts/profile.ts",
+    "bills:fetch": "vite-node scripts/fetch-bills.ts --",
+    "bills": "vite-node scripts/bills-report.ts --"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",

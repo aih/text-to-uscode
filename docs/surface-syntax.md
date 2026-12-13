@@ -58,6 +58,10 @@ reading is reported as an alternative. A designator that skips positions at an
 open level (`(d)` after `(a)`) is accepted at that level with a warning. A
 designator no reading accepts is kept as body text with an error.
 
+A designator with no text after it runs into the next one on its line:
+`(a)(1) Text` is subsection (a) with paragraph (1) as its first child, and
+`(b) Heading.—(1) Text` is subsection (b) with a heading and paragraph (1).
+
 `@identifier` is the section's identifier followed by each designator on the
 way down: `/us/usc/t1/s7/a/1/A`. The title number comes from the page's Title
 field.
@@ -170,8 +174,9 @@ measure.
 | `A BILL`, `AN ACT`, `JOINT RESOLUTION`, `CONCURRENT RESOLUTION`, `RESOLUTION` | `<main><longTitle><docTitle>` |
 | the line after it | `<officialTitle>` |
 | `Be it enacted by …,` | `<enactingFormula>`; text after `, That ` starts an unnumbered first section |
+| `TITLE I` alone, then a line in capitals | the unit's `num`, then its `heading` |
 | `Whereas …`, `Now, therefore, …` | `<preamble><recital>` |
-| `Resolved, ` or `Resolved by …, ` | `<resolvingClause>`; the rest of the line starts an unnumbered first section |
+| `Resolved, ` or `Resolved by …, ` | `<resolvingClause>`; the rest of the line starts an unnumbered first section. `*Resolved by …,* That` and `*Be it enacted by …,* That` are the same clauses in italics |
 
 The measure's identifier is `/us/bill/{congress}/{type}/{number}`, for example
 `/us/bill/119/hr/2347`; without a preface it is `/us/bill/0/hr/0`.
@@ -191,7 +196,7 @@ read as in a section of the Code: designators, headings, chapeaux, continuations
 ### Table of contents
 
 A line ending `table of contents … :` (`The table of contents for this Act is as
-follows:`) opens a table of contents. Each following line that begins `Sec. 1.`
+follows:`), or a section headed `TABLE OF CONTENTS.`, opens a table of contents. Each following line that begins `Sec. 1.`
 or with a unit's designator (`TITLE I—`) is one `<referenceItem>`, with a
 `<designator>` and a `<label>`; the table is placed in the content of the line
 that opened it. The table ends at the first other line, or at a line whose

@@ -158,7 +158,8 @@ export function parseAmendment(input: string, options: ParseOptions = {}): Amend
     if (instruction) {
       indentToken(k);
       const nodes = inline(text, pos);
-      if (TITLE_AMENDMENT_RE.test(text)) {
+      // A title amendment comes last: the amendment's other text precedes it in the document.
+      if (TITLE_AMENDMENT_RE.test(text) && lines.slice(k + 1).every((_, j) => !lineText(k + 1 + j).text)) {
         titleAmendment = el("officialTitleAmendment", {}, titleParts(nodes));
         info.titleAmendment = { text, span: [pos, pos + text.length] };
         current = null;

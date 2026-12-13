@@ -11,5 +11,7 @@ export { executeAmendment, executeBill, lawCitations } from "./core/execute.js";
 export type { Amended, Execution, LawSource, Outcome } from "./core/execute.js";
 export { redline, redlineDocx, redlineHtml } from "./core/redline.js";
 export type { RedParagraph, RedRun, RedlineDocxOptions, RedlineStats } from "./core/redline.js";
+export { printBill } from "./core/print-bill.js";
+export type { BillPrint } from "./core/print-bill.js";
 export { detectKind } from "./core/bill.js";
 export type { DocumentKind } from "./core/bill.js";

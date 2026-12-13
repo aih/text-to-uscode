@@ -246,7 +246,7 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
   /** A quoted block that starts at `start` and takes the lines from the next one on. */
   let pending: { start: number; level?: Level } | null = null;
 
-  for (let li = 0; li < lines.length; li++) {
+  lines: for (let li = 0; li < lines.length; li++) {
     if (pending) {
       li = takeQuotedBlock(pending, li);
       pending = null;
@@ -511,9 +511,9 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
         diagnostics.push({ severity: "error", code: "unknown-level", message: `{${om[1]}} is not a level`, span });
       }
     }
-    const lq = forced || !om ? ql(rest) : 0;
-    const dm = forced || !om ? DESIGNATOR_RE.exec(rest.slice(lq)) : null;
-    if (dm) {
+    let lq = forced || !om ? ql(rest) : 0;
+    let dm = forced || !om ? DESIGNATOR_RE.exec(rest.slice(lq)) : null;
+    while (dm) {
       const d = dm[2];
       const entries = stack.map((f) => f.entry);
       let level: Level;
@@ -556,8 +556,8 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
             message: `(${d}) fits no open level; kept as text`,
             span,
           });
-          appendBody(stack, inline(text, pos));
-          continue;
+          appendBody(stack, inline(rest, at));
+          continue lines;
         }
       }
 
@@ -607,6 +607,16 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
 
       const after = rest.slice(numText.length + lead);
       const afterAt = at + numText.length + lead;
+      // `(a)(1) Text`: a designator followed at once by its first subdivision's starts both on one line.
+      const runIn = !dm[3] && !lead ? DESIGNATOR_RE.exec(after) : null;
+      if (runIn && resolve([...entries.slice(0, parentIndex + 1), { level, designator: d }], runIn[2])?.rule === "child") {
+        rest = after;
+        at = afterAt;
+        lq = 0;
+        forced = null;
+        dm = runIn;
+        continue;
+      }
       const h = after.indexOf(".—");
       if (h > 0 && h <= HEADING_MAX) {
         element.children.push(
@@ -616,11 +626,21 @@ export function parse(input: string, options: ParseOptions = {}): ParseResult {
           ]),
         );
         const body = after.slice(h + 2);
+        // `(a) Heading.—(1) Text`: the first subdivision runs in after the heading.
+        const headed = DESIGNATOR_RE.exec(body);
+        if (headed && resolve([...entries.slice(0, parentIndex + 1), { level, designator: d }], headed[2])?.rule === "child") {
+          rest = body;
+          at = afterAt + h + 2;
+          lq = 0;
+          forced = null;
+          dm = headed;
+          continue;
+        }
         if (body.length) frame.body.push(inline(body, afterAt + h + 2));
       } else if (after.length) {
         frame.body.push(inline(after, afterAt));
       }
-      continue;
+      continue lines;
     }
 
     // Plain body line.

@@ -375,6 +375,42 @@ now have quoted text that holds whole provisions or quoted text wrapped in an
 Reports: `docs/verification/`. `usc16.xml` and `usc49.xml` are not committed;
 they are in `aih/uscode-redesign` under `samples/uslm2/USLM2/`.
 
+### Bills from GovInfo
+
+GovInfo publishes USLM for enrolled measures from the 117th Congress on
+(`https://www.govinfo.gov/bulkdata/json/BILLS/uslm/{congress}`). On 2026-12-13 it
+listed 957 files for the 117th, 118th and 119th Congresses, all enrolled; there
+are no simple resolutions (`hres`, `sres`) in USLM. `scripts/fetch-bills.ts`
+downloads the 944 files of 2 MB or less, and `scripts/bills-report.ts` prints
+each to typed text (`printBill`), parses it, writes it to Word and imports it
+again. GPO's sample H.R. 2157 of the 116th Congress, from `aih/statutes-at-large`,
+is in the set as well.
+
+| Type | Files | All four |
+| --- | --- | --- |
+| `hr` | 495 | 412 |
+| `s` | 325 | 277 |
+| `hconres` | 45 | 43 |
+| `hjres` | 36 | 35 |
+| `sconres` | 29 | 25 |
+| `sjres` | 15 | 15 |
+| All | 945 | 807 (85.4%) |
+
+Each file is counted for the text check on the printed text (945), the words
+kept (915: the text of the source's preface and main equals the parsed text,
+white space aside), the structure kept (810: divisions to subclauses, sections,
+quoted blocks, tables of contents and appropriations headings, with their
+designators, in document order) and the Word round trip (945: the file reads
+back as written and imports as the same text). 824 print without flattening an
+element, the enrolled dateline and signatures aside, which the syntax leaves
+out. Of the 138 that lose words or structure, 44 have a quoted block whose
+provisions the parser places differently, 30 lose words (most of them text in a
+quoted block after a provision, which GPO prints without a quotation mark), 27
+have a table of contents the parser does not find (inserted by an amendment, or
+under a lead other than `table of contents …:`), 15 have a designator read at
+the other level (`(i)` as a clause or a subsection) and 22 other differences
+(`docs/verification/bills-docx.json`).
+
 ## Build log
 
 `BUILDLOG.md` records, for each piece of work, when it was asked for, when its
@@ -389,6 +425,8 @@ npm test                    vitest: resolver, parser, check, properties, corpus,
 npm run typecheck
 npm run sections -- fixtures/usc01.xml && npm run build && npm run preview &   npm run e2e    browser checks with Playwright
 npm run corpus -- FILE [--title N] [--out FILE]     round-trip report for a USLM 2 file
+npm run bills:fetch -- [--congress 117,118,119]   GovInfo's USLM bills into data/bills
+npm run bills -- DIR|FILE… [--out FILE]     printed, parsed, Word and back, per bill
 npm run sections -- [--append] [--release LABEL] FILE…   print title files to public/sections for the picker
 bash scripts/fetch-release.sh [--label-only] [DIR]     OLRC's current all-titles XML zip into DIR (default data/release)
 npm run validate:native     the rebuilt usc01.xml sections against the full schema with system xmllint
@@ -410,9 +448,12 @@ bash scripts/currency.sh [DIR]     a newer USLM schema in usgpo/uslm, or a USLM 
   inputs built from markup fragments, Unicode and binary strings; inputs with
   characters XML cannot carry are reported instead. On 1,500 generated
   sections, printing and parsing again gives the same tree wherever the print is
-  exact.
+  exact. On 300 generated bills, resolutions and amendments the check passes,
+  and on 60 the text written to Word imports as the same text.
 - `tests/corpus.test.ts`: the `usc01.xml` round trip; `usc16.xml` and
   `usc49.xml` when `USLM2_SAMPLES` is set.
+- `tests/bills-corpus.test.ts`: GovInfo's H.R. 4250 (117th) and GPO's H.R. 2157
+  (116th), printed to typed text, parsed, written to Word and imported.
 - `tests/schema.test.ts`: the rebuilt `usc01.xml` sections and a typed section
   validate against USLM 2.1.0; a section with both `content` and subsections
   does not.
@@ -476,6 +517,12 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
   typed, checked and carried out. Instructions that name a place by page and
   line are carried out one strike or insert at a time; `through page N, line M`
   ranges and instructions in other forms are listed as not carried out.
+- An enrolled measure's dateline and signatures have no form in the syntax and
+  are left out when GovInfo's USLM is printed. A table of contents inserted by
+  an amendment (`adding at the end the following:` and the items), text in a
+  quoted block after a provision that GPO prints without a quotation mark and a
+  designator GPO reads at the other level are where the 138 bills that do not
+  round-trip differ (Bills from GovInfo, above).
 - A print is read from the PDF's text layer: the margin line numbers and the
   words beside them. GPO's `‘‘ ’’` are read as `“ ”` and a word hyphenated at a
   line end is joined.

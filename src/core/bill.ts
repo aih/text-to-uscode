@@ -61,8 +61,9 @@ const NUMBER_RE = /^(H\. ?R\.|S\.|H\. ?RES\.|S\. ?RES\.|H\. ?J\. ?RES\.|S\. ?J\.
 const CHAMBER_RE = /^IN THE (?:HOUSE OF REPRESENTATIVES|SENATE OF THE UNITED STATES)$/;
 const DATE_RE = /^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}$/;
 export const DOC_TITLE_RE = /^(?:A BILL|AN ACT|JOINT RESOLUTION|CONCURRENT RESOLUTION|RESOLUTION)$/;
-const ENACT_RE = /^Be it enacted\b/;
-const RESOLVED_RE = /^Resolved(?: by [^,]{1,120})?, /;
+const ENACT_RE = /^\*?Be it enacted\b/;
+/** The clause may be in italics, as enrolled measures print it: `*Resolved by …,* That`. */
+const RESOLVED_RE = /^(?:Resolved(?: by [^,*]{1,120})?, |\*Resolved(?: by [^,*]{1,120})?,\* )/;
 const WHEREAS_RE = /^(?:Whereas\b|Now, therefore,)/;
 /** `TITLE I—GENERAL PROVISIONS`, `Subtitle A—Heading`, `TITLE II` with no heading. */
 export const UNIT_RE = /^(DIVISION|TITLE|Subtitle|PART|Subpart|CHAPTER|Subchapter) ([A-Z0-9]+[a-zA-Z0-9]*)(—|$)/;
@@ -71,7 +72,9 @@ const APPROP_RE = /^\{(major|intermediate|small)\} /;
 /** A line in capitals outside any section: an appropriations heading of the major level. */
 const APPROP_CAPS_RE = /^[A-Z][A-Z ,'’&—-]*[A-Z]$/;
 const TOC_LEAD_RE = /table of contents.*:$/i;
-const TOC_LINE_RE = /^(?:(Sec\. \d+[A-Za-z]*\.|Sec\. __\.) |(?:DIVISION|TITLE|Subtitle|PART|Subpart|CHAPTER|Subchapter) [A-Z0-9]+[a-zA-Z0-9]*—)/;
+/** A section headed `TABLE OF CONTENTS.` with its entries straight after. */
+const TOC_HEADING_RE = /^(?:SECTION|SEC\.) \d+[A-Za-z]*\. TABLE OF CONTENTS\.$/;
+const TOC_LINE_RE = /^(?:(Sec\. \d+[A-Za-z]*\.|Sec\. __\.) |(?:DIVISION|TITLE|Title|Subtitle|PART|Subpart|CHAPTER|Subchapter) [A-Z0-9]+[a-zA-Z0-9]*—)/;
 
 const UNITS: Record<string, { name: string; code: string; rank: number }> = {
   DIVISION: { name: "division", code: "d", rank: 0 },
@@ -196,18 +199,24 @@ export function parseBill(input: string, options: ParseOptions & { kind?: "bill"
   let approp: XElement | null = null;
   let toc: XElement | null = null;
 
+  /** A unit line with no heading: the next line in capitals is its heading. */
+  let headless: XElement | null = null;
   for (let k = 0; k < lines.length; k++) {
     const { pos, text } = lineText(k);
     const [lineStart, lineEnd] = lines[k];
     if (!text.length) {
-      if (run) continue; // a blank line inside a run is parse's to read
+      if (run) {
+        // A blank line inside a run is parse's to read, the run's last line too.
+        extend(lineStart, lineEnd);
+        continue;
+      }
       indentToken(k);
       continue;
     }
 
     if (phase !== "body") {
       let m: RegExpExecArray | null;
-      if (phase === "title" && longTitle && longTitle.children.length === 1 && !ENACT_RE.test(text) && !WHEREAS_RE.test(text) && !RESOLVED_RE.test(text)) {
+      if (phase === "title" && longTitle && longTitle.children.length === 1 && main.children[main.children.length - 1] === longTitle && !ENACT_RE.test(text) && !WHEREAS_RE.test(text) && !RESOLVED_RE.test(text)) {
         indentToken(k);
         longTitle.children.push(el("officialTitle", {}, inline(text, pos)));
         continue;
@@ -222,8 +231,8 @@ export function parseBill(input: string, options: ParseOptions & { kind?: "bill"
       if (ENACT_RE.test(text)) {
         indentToken(k);
         // `…assembled, That …`: the clause ends at its comma, and the text begins.
-        const that = text.indexOf(", That ");
-        const end = that >= 0 ? that + 2 : text.length;
+        const that = /,\*? That /.exec(text);
+        const end = that ? that.index + that[0].length - 5 : text.length;
         main.children.push(el("enactingFormula", {}, inline(text.slice(0, end), pos)));
         phase = "body";
         if (end < text.length) extend(pos + end, lineEnd);
@@ -245,7 +254,8 @@ export function parseBill(input: string, options: ParseOptions & { kind?: "bill"
         if (m[0].length < text.length) extend(pos + m[0].length, lineEnd);
         continue;
       }
-      if (phase === "preface" && !UNIT_RE.test(text) && !BILL_SECTION_RE.test(text)) {
+      // Preface lines come before the long title, the clauses and the preamble.
+      if (phase === "preface" && !main.children.length && !UNIT_RE.test(text) && !BILL_SECTION_RE.test(text)) {
         indentToken(k);
         if ((m = CONGRESS_RE.exec(text))) preface.children.push(el("congress", { value: m[1] }, inline(text, pos)));
         else if ((m = SESSION_RE.exec(text))) preface.children.push(el("session", { value: m[1] }, inline(text, pos)));
@@ -286,14 +296,24 @@ export function parseBill(input: string, options: ParseOptions & { kind?: "bill"
       }
       indentToken(k);
       const sm = /^(Sec\. (?:\d+[A-Za-z]*|__)\. )/.exec(text);
-      const um = sm ? null : /^((?:DIVISION|TITLE|Subtitle|PART|Subpart|CHAPTER|Subchapter) [A-Z0-9]+[a-zA-Z0-9]*—)/.exec(text);
+      const um = sm ? null : /^((?:DIVISION|TITLE|Title|Subtitle|PART|Subpart|CHAPTER|Subchapter) [A-Z0-9]+[a-zA-Z0-9]*—)/.exec(text);
       const d = (sm ?? um)![1];
-      const role = sm ? "section" : UNITS[d.split(" ")[0]].name;
+      const word = d.split(" ")[0];
+      const role = sm ? "section" : (UNITS[word] ?? UNITS[word.toUpperCase()]).name;
       const item = el("referenceItem", { role }, [el("designator", {}, [txt(d, [pos, pos + d.length])])]);
       if (d.length < text.length) item.children.push(el("label", {}, inline(text.slice(d.length), pos + d.length)));
       toc.children.push(item);
       continue;
     }
+
+    // `TITLE I` alone, then its heading in capitals on the next line, as appropriations Acts print it.
+    if (headless && !run && APPROP_CAPS_RE.test(text) && !BILL_SECTION_RE.test(text) && !UNIT_RE.test(text)) {
+      indentToken(k);
+      headless.children.push(el("heading", {}, inline(text, pos)));
+      headless = null;
+      continue;
+    }
+    headless = null;
 
     // An appropriations heading, and the paragraphs under it up to the next heading, level or section.
     const am = APPROP_RE.exec(text);
@@ -329,13 +349,14 @@ export function parseBill(input: string, options: ParseOptions & { kind?: "bill"
       const numText = um[0];
       const unit = el(u.name, { identifier: `${containerId()}/${u.code}${um[2]}` }, [el("num", { value: um[2] }, [txt(numText, [pos, pos + numText.length])])]);
       if (numText.length < text.length) unit.children.push(el("heading", {}, inline(text.slice(numText.length), pos + numText.length)));
+      else headless = unit;
       container().children.push(unit);
       units.push({ element: unit, rank: u.rank });
       continue;
     }
 
     extend(lineStart, lineEnd);
-    if (TOC_LEAD_RE.test(text)) {
+    if (TOC_LEAD_RE.test(text) || TOC_HEADING_RE.test(text)) {
       tocOpen = true;
       flush();
     }
