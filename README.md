@@ -208,7 +208,9 @@ matches with each run of whitespace read as one space. Of the sections printed
 in part, 3, 271 and 240 also keep their whole text. CI runs
 `python3 -m unittest discover -s checker` and the second checker over
 `fixtures/` on every push, and over every section of OLRC's current release in
-the `topics` job.
+the `topics` job: at release point 119-154, 60,493 of 60,493 certificates pass
+across 54 titles (USLM 1, read with each line break in running text as one
+space; Titles 5a, 11a, 28a and 50a hold no sections with an identifier).
 
 ## Drafting checks
 
