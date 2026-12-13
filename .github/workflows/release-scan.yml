@@ -1,8 +1,9 @@
 name: Release scan
 # OLRC's current release point, every title, on the 1st of January and July and
 # on demand: every note topic must be one the drafting check `note-topic`
-# accepts, and every section's certificate must pass the second checker. A
-# failure opens an issue.
+# accepts, every section's certificate must pass the second checker, no newer
+# USLM schema may be in usgpo/uslm, and no title may be in USLM 2 (the profile
+# is then measured on it). A failure opens an issue.
 on:
   schedule:
     - cron: "17 6 1 1,7 *"
@@ -38,6 +39,9 @@ jobs:
           set -o pipefail
           npm run --silent certificates -- - $(find data/release/xml -iname 'usc*.xml' | sort) --no-source \
             | python3 checker/certcheck.py - --out certificates.json
+      - id: currency
+        if: always()
+        run: bash scripts/currency.sh data/release/xml
       - if: always()
         run: cat note-topics.json || true
       - if: failure()
@@ -47,12 +51,14 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           TOPICS: ${{ steps.topics.outcome }}
           CERTS: ${{ steps.certificates.outcome }}
+          CURRENCY: ${{ steps.currency.outcome }}
         run: |
           {
             echo "The release scan of OLRC release point ${LABEL:-unknown} failed: $RUN"
             echo
             echo "- Note topics: $TOPICS"
             echo "- Certificates: $CERTS"
+            echo "- Schema and USLM 2 release (scripts/currency.sh): $CURRENCY"
             if [[ -f note-topics.json ]]; then echo; echo '```json'; head -c 50000 note-topics.json; echo; echo '```'; fi
           } > issue.md
           gh issue create --repo "$GITHUB_REPOSITORY" --title "Release scan failed (${LABEL:-unknown})" --body-file issue.md

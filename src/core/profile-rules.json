@@ -1,0 +1,266 @@
+{
+ "source": [
+  "usc01.xml",
+  "usc16.xml",
+  "usc49.xml"
+ ],
+ "status": [
+  "omitted",
+  "renumbered",
+  "repealed",
+  "transferred"
+ ],
+ "parents": {
+  "b": [
+   "xhtml:th"
+  ],
+  "br": [
+   "xhtml:td",
+   "xhtml:th"
+  ],
+  "chapeau": [
+   "clause",
+   "item",
+   "level",
+   "paragraph",
+   "quotedContent",
+   "section",
+   "subclause",
+   "subparagraph",
+   "subsection"
+  ],
+  "clause": [
+   "paragraph",
+   "section",
+   "subparagraph",
+   "subsection"
+  ],
+  "content": [
+   "clause",
+   "item",
+   "level",
+   "paragraph",
+   "quotedContent",
+   "section",
+   "subclause",
+   "subitem",
+   "subparagraph",
+   "subsection"
+  ],
+  "continuation": [
+   "clause",
+   "paragraph",
+   "section",
+   "subparagraph",
+   "subsection"
+  ],
+  "crossHeading": [
+   "quotedContent"
+  ],
+  "footnote": [
+   "chapeau",
+   "content",
+   "continuation",
+   "heading",
+   "listContent",
+   "num",
+   "p"
+  ],
+  "heading": [
+   "clause",
+   "content",
+   "item",
+   "level",
+   "note",
+   "paragraph",
+   "section",
+   "subclause",
+   "subparagraph",
+   "subsection",
+   "subtitle",
+   "title"
+  ],
+  "i": [
+   "chapeau",
+   "content",
+   "continuation",
+   "footnote",
+   "inline",
+   "listContent",
+   "num",
+   "p",
+   "proviso",
+   "quotedContent",
+   "sourceCredit",
+   "xhtml:caption",
+   "xhtml:td",
+   "xhtml:th"
+  ],
+  "inline": [
+   "chapeau",
+   "content",
+   "footnote",
+   "heading",
+   "i",
+   "num",
+   "p",
+   "quotedContent",
+   "xhtml:caption",
+   "xhtml:td"
+  ],
+  "item": [
+   "paragraph",
+   "subclause",
+   "subsection"
+  ],
+  "level": [
+   "item",
+   "level",
+   "quotedContent",
+   "subparagraph",
+   "subsection"
+  ],
+  "list": [
+   "content",
+   "quotedContent"
+  ],
+  "listContent": [
+   "listItem"
+  ],
+  "listItem": [
+   "list"
+  ],
+  "name": [
+   "signature"
+  ],
+  "note": [
+   "notes",
+   "paragraph",
+   "section",
+   "subparagraph",
+   "subsection",
+   "subtitle"
+  ],
+  "notes": [
+   "section"
+  ],
+  "num": [
+   "clause",
+   "footnote",
+   "item",
+   "level",
+   "listItem",
+   "paragraph",
+   "section",
+   "subclause",
+   "subitem",
+   "subparagraph",
+   "subsection",
+   "subtitle",
+   "title"
+  ],
+  "p": [
+   "content",
+   "note",
+   "quotedContent",
+   "xhtml:caption"
+  ],
+  "paragraph": [
+   "level",
+   "quotedContent",
+   "section",
+   "subsection"
+  ],
+  "proviso": [
+   "content",
+   "subsection"
+  ],
+  "quotedContent": [
+   "p"
+  ],
+  "ref": [
+   "chapeau",
+   "content",
+   "continuation",
+   "heading",
+   "listContent",
+   "num",
+   "p"
+  ],
+  "section": [
+   "(top)",
+   "quotedContent",
+   "subtitle",
+   "title"
+  ],
+  "signature": [
+   "note"
+  ],
+  "sourceCredit": [
+   "section"
+  ],
+  "sub": [
+   "p"
+  ],
+  "subclause": [
+   "clause",
+   "subparagraph"
+  ],
+  "subitem": [
+   "item"
+  ],
+  "subparagraph": [
+   "paragraph",
+   "quotedContent",
+   "section",
+   "subsection"
+  ],
+  "subsection": [
+   "quotedContent",
+   "section"
+  ],
+  "subtitle": [
+   "quotedContent"
+  ],
+  "sup": [
+   "content",
+   "heading",
+   "num",
+   "p"
+  ],
+  "title": [
+   "quotedContent"
+  ],
+  "xhtml:caption": [
+   "xhtml:table"
+  ],
+  "xhtml:col": [
+   "xhtml:colgroup"
+  ],
+  "xhtml:colgroup": [
+   "xhtml:table"
+  ],
+  "xhtml:table": [
+   "content",
+   "note",
+   "p",
+   "quotedContent"
+  ],
+  "xhtml:tbody": [
+   "xhtml:table"
+  ],
+  "xhtml:td": [
+   "xhtml:tr"
+  ],
+  "xhtml:th": [
+   "xhtml:tr"
+  ],
+  "xhtml:thead": [
+   "xhtml:table"
+  ],
+  "xhtml:tr": [
+   "xhtml:tbody",
+   "xhtml:thead"
+  ]
+ }
+}

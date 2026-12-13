@@ -19,6 +19,15 @@ const piece = fc.oneof(
 const document = fc.array(piece, { maxLength: 40 }).map((ps) => ps.join(""));
 
 describe("text preservation on arbitrary input", () => {
+  it("passes the check for every character of the Basic Multilingual Plane XML allows", () => {
+    const bad: string[] = [];
+    for (let c = 0x20; c < 0x10000; c++) {
+      if ((c >= 0xd800 && c < 0xe000) || c === 0xfffe || c === 0xffff) continue;
+      if (!compile(String.fromCharCode(c), { title: "1" }).check.ok) bad.push(c.toString(16));
+    }
+    expect(bad).toEqual([]);
+  }, 60_000);
+
   it("passes the check for every input XML can carry", () => {
     fc.assert(
       fc.property(document, (input) => {

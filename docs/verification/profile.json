@@ -1,0 +1,872 @@
+{
+  "files": [
+    "usc01.xml",
+    "usc16.xml",
+    "usc49.xml"
+  ],
+  "sections": 6417,
+  "elementNames": 45,
+  "status": {
+    "omitted": 102,
+    "renumbered": 9,
+    "repealed": 585,
+    "transferred": 19
+  },
+  "num": {
+    "withValue": 79598,
+    "matching": 79545,
+    "differing": [
+      {
+        "identifier": "/us/usc/t16/s90b/a",
+        "text": "(a) 11 Subsec. (a) designation editorially supplied.",
+        "value": "a"
+      },
+      {
+        "identifier": "/us/usc/t16/s230f/a/8",
+        "text": "(8) 11 So in original. There are two pars. designated “(8)”.",
+        "value": "8"
+      },
+      {
+        "identifier": "/us/usc/t16/s230f/a/8",
+        "text": "(8) 1",
+        "value": "8"
+      },
+      {
+        "identifier": "/us/usc/t16/s397/a/parcel1",
+        "text": "parcel 1",
+        "value": "parcel1"
+      },
+      {
+        "identifier": "/us/usc/t16/s397/a/parcel2",
+        "text": "parcel 2",
+        "value": "parcel2"
+      },
+      {
+        "identifier": "/us/usc/t16/s397/a/parcel3",
+        "text": "parcel 3",
+        "value": "parcel3"
+      },
+      {
+        "identifier": "/us/usc/t16/s410cc–13/a/1",
+        "text": "(1) 11 So in original. There is no par. (2).",
+        "value": "1"
+      },
+      {
+        "identifier": "/us/usc/t16/s410yy–4/a",
+        "text": "(a) 11 So in original. No subsec. (b) has been enacted.",
+        "value": "a"
+      },
+      {
+        "identifier": "/us/usc/t16/s460l–33/c/1/A",
+        "text": "(A) 11 So in original. No par. (2) has been enacted.",
+        "value": "A"
+      },
+      {
+        "identifier": "/us/usc/t16/s460cc–2/j",
+        "text": "(j) 22 So in original. There are two subsecs. (j).",
+        "value": "j"
+      },
+      {
+        "identifier": "/us/usc/t16/s460cc–2/j",
+        "text": "(j) 2",
+        "value": "j"
+      },
+      {
+        "identifier": "/us/usc/t16/s460nnn–51/d",
+        "text": "(d) 11 So in original. Two subsecs. (d) have been enacted.",
+        "value": "d"
+      },
+      {
+        "identifier": "/us/usc/t16/s460nnn–51/d",
+        "text": "(d) 1",
+        "value": "d"
+      },
+      {
+        "identifier": "/us/usc/t16/s544f/a/1",
+        "text": "(1) 11 So in original. No par. (2) has been enacted.",
+        "value": "1"
+      },
+      {
+        "identifier": "/us/usc/t16/s544f/f/1",
+        "text": "(1) 1",
+        "value": "1"
+      },
+      {
+        "identifier": "/us/usc/t16/s544f/h",
+        "text": "(h) 22 So in original. No subsec. (g) has been enacted.",
+        "value": "h"
+      },
+      {
+        "identifier": "/us/usc/t16/s544h/a/1",
+        "text": "(1) 11 So in original. No par. (2) has been enacted.",
+        "value": "1"
+      },
+      {
+        "identifier": "/us/usc/t16/s544p/a",
+        "text": "(a) 11 So in original. No subsec. (b) has been enacted.",
+        "value": "a"
+      },
+      {
+        "identifier": "/us/usc/t16/s545b/d/4/A",
+        "text": "(A) 11 So in original. No subpar. (B) has been enacted.",
+        "value": "A"
+      },
+      {
+        "identifier": "/us/usc/t16/s545b/d/7/A",
+        "text": "(A) 1",
+        "value": "A"
+      },
+      {
+        "identifier": "/us/usc/t16/s576b/c",
+        "text": "(c) 11 See 2004 Amendment notes below.",
+        "value": "c"
+      },
+      {
+        "identifier": "/us/usc/t16/s719a/c/1",
+        "text": "(1) 11 So in original. Subsec. (c), as amended by Pub. L. 109–166, does not contain a par. (2).",
+        "value": "1"
+      },
+      {
+        "identifier": "/us/usc/t16/s742d/a",
+        "text": "(a) 11 So in original. No subsec. (b) has been enacted.",
+        "value": "a"
+      },
+      {
+        "identifier": "/us/usc/t16/s802/a/3",
+        "text": "(3) 11 See Codification note below.",
+        "value": "3"
+      },
+      {
+        "identifier": "/us/usc/t16/s824p/a/2/i",
+        "text": "(i) 11 So in original. Probably should be “(A)”.",
+        "value": "i"
+      }
+    ],
+    "withoutValue": 1168
+  },
+  "identifiers": {
+    "total": 65128,
+    "usCodeForm": 65128,
+    "other": []
+  },
+  "elements": {
+    "b": {
+      "count": 2,
+      "parents": {
+        "xhtml:th": 2
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "br": {
+      "count": 772,
+      "parents": {
+        "xhtml:td": 3,
+        "xhtml:th": 769
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "chapeau": {
+      "count": 11428,
+      "parents": {
+        "clause": 552,
+        "item": 7,
+        "level": 2,
+        "paragraph": 4603,
+        "quotedContent": 4,
+        "section": 640,
+        "subclause": 69,
+        "subparagraph": 2084,
+        "subsection": 3467
+      },
+      "attributes": {
+        "class": 82,
+        "id": 558,
+        "style": 637
+      },
+      "classes": {
+        "firstIndent0": 1,
+        "firstIndent1": 81,
+        "indentDown2": 76,
+        "indentUp0": 6
+      }
+    },
+    "clause": {
+      "count": 7347,
+      "parents": {
+        "paragraph": 19,
+        "section": 6,
+        "subparagraph": 7268,
+        "subsection": 54
+      },
+      "attributes": {
+        "class": 268,
+        "id": 7347,
+        "identifier": 6155,
+        "style": 7239
+      },
+      "classes": {
+        "indentUp0": 160,
+        "inline": 108
+      }
+    },
+    "content": {
+      "count": 58832,
+      "parents": {
+        "clause": 6708,
+        "item": 222,
+        "level": 27,
+        "paragraph": 22415,
+        "quotedContent": 6,
+        "section": 2540,
+        "subclause": 1748,
+        "subitem": 19,
+        "subparagraph": 16604,
+        "subsection": 8543
+      },
+      "attributes": {
+        "class": 140,
+        "style": 2380
+      },
+      "classes": {
+        "firstIndent1": 140,
+        "indentDown2": 134,
+        "indentUp0": 6
+      }
+    },
+    "continuation": {
+      "count": 461,
+      "parents": {
+        "clause": 4,
+        "paragraph": 142,
+        "section": 94,
+        "subparagraph": 36,
+        "subsection": 185
+      },
+      "attributes": {
+        "class": 57,
+        "id": 461,
+        "style": 461
+      },
+      "classes": {
+        "firstIndent-1": 2,
+        "firstIndent-2": 1,
+        "firstIndent1": 27,
+        "indentDown1": 3,
+        "indentUp1": 24,
+        "smallCaps": 1,
+        "varAlign": 1
+      }
+    },
+    "crossHeading": {
+      "count": 11,
+      "parents": {
+        "quotedContent": 11
+      },
+      "attributes": {
+        "class": 11,
+        "id": 11,
+        "style": 11
+      },
+      "classes": {
+        "smallCaps": 11,
+        "varAlign": 11
+      }
+    },
+    "footnote": {
+      "count": 1010,
+      "parents": {
+        "chapeau": 67,
+        "content": 873,
+        "continuation": 5,
+        "heading": 14,
+        "listContent": 1,
+        "num": 39,
+        "p": 11
+      },
+      "attributes": {
+        "id": 1010
+      },
+      "classes": {}
+    },
+    "heading": {
+      "count": 52580,
+      "parents": {
+        "clause": 868,
+        "content": 30,
+        "item": 13,
+        "level": 1,
+        "note": 16887,
+        "paragraph": 9833,
+        "section": 6897,
+        "subclause": 139,
+        "subparagraph": 3403,
+        "subsection": 14498,
+        "subtitle": 5,
+        "title": 6
+      },
+      "attributes": {
+        "class": 52037,
+        "id": 30,
+        "style": 6448
+      },
+      "classes": {
+        "bold": 12776,
+        "fontsize7": 1,
+        "fontsize8": 22,
+        "smallCaps": 39248,
+        "varAlign": 16919
+      }
+    },
+    "i": {
+      "count": 5291,
+      "parents": {
+        "chapeau": 51,
+        "content": 1000,
+        "continuation": 7,
+        "footnote": 2,
+        "inline": 11,
+        "listContent": 3,
+        "num": 58,
+        "p": 863,
+        "proviso": 3,
+        "quotedContent": 87,
+        "sourceCredit": 23,
+        "xhtml:caption": 1,
+        "xhtml:td": 71,
+        "xhtml:th": 3111
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "inline": {
+      "count": 33550,
+      "parents": {
+        "chapeau": 3,
+        "content": 12,
+        "footnote": 1,
+        "heading": 28398,
+        "i": 144,
+        "num": 53,
+        "p": 932,
+        "quotedContent": 188,
+        "xhtml:caption": 656,
+        "xhtml:td": 3163
+      },
+      "attributes": {
+        "class": 30199
+      },
+      "classes": {
+        "noSmallCaps": 28792,
+        "smallCaps": 1407
+      }
+    },
+    "item": {
+      "count": 231,
+      "parents": {
+        "paragraph": 13,
+        "subclause": 217,
+        "subsection": 1
+      },
+      "attributes": {
+        "class": 21,
+        "id": 231,
+        "identifier": 197,
+        "style": 224
+      },
+      "classes": {
+        "indentUp0": 11,
+        "indentUp2": 3,
+        "inline": 7
+      }
+    },
+    "level": {
+      "count": 29,
+      "parents": {
+        "item": 3,
+        "level": 2,
+        "quotedContent": 1,
+        "subparagraph": 16,
+        "subsection": 7
+      },
+      "attributes": {
+        "class": 4,
+        "id": 28,
+        "identifier": 25,
+        "style": 29
+      },
+      "classes": {
+        "smallCaps": 1,
+        "varAlign": 4
+      }
+    },
+    "list": {
+      "count": 36,
+      "parents": {
+        "content": 27,
+        "quotedContent": 9
+      },
+      "attributes": {
+        "class": 36
+      },
+      "classes": {
+        "indentUp0": 36
+      }
+    },
+    "listContent": {
+      "count": 305,
+      "parents": {
+        "listItem": 305
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "listItem": {
+      "count": 305,
+      "parents": {
+        "list": 305
+      },
+      "attributes": {
+        "class": 305,
+        "id": 305,
+        "style": 305
+      },
+      "classes": {
+        "depth0": 305,
+        "firstIndent1": 305,
+        "fontsize7": 35,
+        "indentUp0": 180,
+        "indentUp1": 111,
+        "indentUp2": 14
+      }
+    },
+    "name": {
+      "count": 48,
+      "parents": {
+        "signature": 48
+      },
+      "attributes": {
+        "style": 48
+      },
+      "classes": {}
+    },
+    "note": {
+      "count": 18259,
+      "parents": {
+        "notes": 18221,
+        "paragraph": 8,
+        "section": 8,
+        "subparagraph": 1,
+        "subsection": 20,
+        "subtitle": 1
+      },
+      "attributes": {
+        "class": 37,
+        "id": 18259,
+        "role": 6357,
+        "style": 16895,
+        "topic": 18259
+      },
+      "classes": {
+        "indentDown2": 8,
+        "inline": 29
+      }
+    },
+    "notes": {
+      "count": 4980,
+      "parents": {
+        "section": 4980
+      },
+      "attributes": {
+        "id": 4980,
+        "type": 4980
+      },
+      "classes": {}
+    },
+    "num": {
+      "count": 80766,
+      "parents": {
+        "clause": 7347,
+        "footnote": 1010,
+        "item": 231,
+        "level": 28,
+        "listItem": 30,
+        "paragraph": 28585,
+        "section": 6953,
+        "subclause": 1825,
+        "subitem": 19,
+        "subparagraph": 19094,
+        "subsection": 15633,
+        "subtitle": 5,
+        "title": 6
+      },
+      "attributes": {
+        "class": 6431,
+        "endValue": 128,
+        "startValue": 128,
+        "value": 79598
+      },
+      "classes": {
+        "bold": 6417,
+        "smallCaps": 14
+      }
+    },
+    "p": {
+      "count": 30122,
+      "parents": {
+        "content": 640,
+        "note": 29210,
+        "quotedContent": 36,
+        "xhtml:caption": 236
+      },
+      "attributes": {
+        "class": 1182,
+        "id": 29848,
+        "role": 261,
+        "style": 30084
+      },
+      "classes": {
+        "firstIndent-1": 11,
+        "firstIndent-2": 8,
+        "firstIndent0": 41,
+        "firstIndent1": 8,
+        "fontsize8": 107,
+        "indentDown1": 6,
+        "indentUp0": 8,
+        "indentUp1": 837,
+        "indentUp2": 65,
+        "indentUp3": 11,
+        "inline": 29,
+        "italic": 107,
+        "rightIndent1": 35,
+        "smallCaps": 165
+      }
+    },
+    "paragraph": {
+      "count": 28585,
+      "parents": {
+        "level": 7,
+        "quotedContent": 914,
+        "section": 3264,
+        "subsection": 24400
+      },
+      "attributes": {
+        "class": 4887,
+        "id": 28585,
+        "identifier": 22574,
+        "status": 3,
+        "style": 27366
+      },
+      "classes": {
+        "indentDown1": 360,
+        "indentDown2": 2,
+        "indentUp0": 3305,
+        "indentUp2": 1,
+        "inline": 1219
+      }
+    },
+    "proviso": {
+      "count": 3,
+      "parents": {
+        "content": 2,
+        "subsection": 1
+      },
+      "attributes": {
+        "class": 3,
+        "style": 3
+      },
+      "classes": {
+        "firstIndent0": 3,
+        "indentUp0": 3
+      }
+    },
+    "quotedContent": {
+      "count": 2366,
+      "parents": {
+        "p": 2366
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "ref": {
+      "count": 1273,
+      "parents": {
+        "chapeau": 80,
+        "content": 1109,
+        "continuation": 6,
+        "heading": 16,
+        "listContent": 1,
+        "num": 50,
+        "p": 11
+      },
+      "attributes": {
+        "class": 1273,
+        "idref": 1273
+      },
+      "classes": {
+        "footnoteRef": 1273
+      }
+    },
+    "section": {
+      "count": 6953,
+      "parents": {
+        "(top)": 6417,
+        "quotedContent": 483,
+        "subtitle": 29,
+        "title": 24
+      },
+      "attributes": {
+        "class": 533,
+        "id": 6953,
+        "identifier": 6417,
+        "status": 708,
+        "style": 6949
+      },
+      "classes": {
+        "firstIndent-2": 480,
+        "firstIndent1": 52,
+        "indentUp0": 52,
+        "indentUp2": 480,
+        "inline": 1
+      }
+    },
+    "signature": {
+      "count": 48,
+      "parents": {
+        "note": 48
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "sourceCredit": {
+      "count": 5724,
+      "parents": {
+        "section": 5724
+      },
+      "attributes": {
+        "id": 5724,
+        "style": 5724
+      },
+      "classes": {}
+    },
+    "sub": {
+      "count": 3,
+      "parents": {
+        "p": 3
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "subclause": {
+      "count": 1825,
+      "parents": {
+        "clause": 1822,
+        "subparagraph": 3
+      },
+      "attributes": {
+        "class": 100,
+        "id": 1825,
+        "identifier": 1431,
+        "style": 1797
+      },
+      "classes": {
+        "indentUp0": 72,
+        "inline": 28
+      }
+    },
+    "subitem": {
+      "count": 19,
+      "parents": {
+        "item": 19
+      },
+      "attributes": {
+        "class": 4,
+        "id": 19,
+        "identifier": 17,
+        "style": 17
+      },
+      "classes": {
+        "indentUp0": 2,
+        "inline": 2
+      }
+    },
+    "subparagraph": {
+      "count": 19094,
+      "parents": {
+        "paragraph": 19045,
+        "quotedContent": 21,
+        "section": 11,
+        "subsection": 17
+      },
+      "attributes": {
+        "class": 1140,
+        "id": 19094,
+        "identifier": 15875,
+        "style": 18677
+      },
+      "classes": {
+        "indentUp0": 711,
+        "indentUp2": 12,
+        "inline": 417
+      }
+    },
+    "subsection": {
+      "count": 15633,
+      "parents": {
+        "quotedContent": 2267,
+        "section": 13366
+      },
+      "attributes": {
+        "class": 1001,
+        "id": 15633,
+        "identifier": 12437,
+        "status": 4,
+        "style": 15625
+      },
+      "classes": {
+        "indentDown2": 862,
+        "indentUp1": 129,
+        "indentUp2": 2,
+        "inline": 8
+      }
+    },
+    "subtitle": {
+      "count": 5,
+      "parents": {
+        "quotedContent": 5
+      },
+      "attributes": {
+        "id": 5,
+        "style": 5
+      },
+      "classes": {}
+    },
+    "sup": {
+      "count": 1018,
+      "parents": {
+        "content": 4,
+        "heading": 1,
+        "num": 1010,
+        "p": 3
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "title": {
+      "count": 6,
+      "parents": {
+        "quotedContent": 6
+      },
+      "attributes": {
+        "id": 6,
+        "style": 6
+      },
+      "classes": {}
+    },
+    "xhtml:caption": {
+      "count": 780,
+      "parents": {
+        "xhtml:table": 780
+      },
+      "attributes": {
+        "role": 662,
+        "style": 662
+      },
+      "classes": {}
+    },
+    "xhtml:col": {
+      "count": 2386,
+      "parents": {
+        "xhtml:colgroup": 2386
+      },
+      "attributes": {
+        "role": 2386,
+        "style": 2386
+      },
+      "classes": {}
+    },
+    "xhtml:colgroup": {
+      "count": 800,
+      "parents": {
+        "xhtml:table": 800
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "xhtml:table": {
+      "count": 800,
+      "parents": {
+        "content": 12,
+        "note": 785,
+        "p": 1,
+        "quotedContent": 2
+      },
+      "attributes": {
+        "class": 766,
+        "id": 800,
+        "style": 800
+      },
+      "classes": {
+        "HNR": 765,
+        "Quoted": 1
+      }
+    },
+    "xhtml:tbody": {
+      "count": 800,
+      "parents": {
+        "xhtml:table": 800
+      },
+      "attributes": {
+        "style": 800
+      },
+      "classes": {}
+    },
+    "xhtml:td": {
+      "count": 13221,
+      "parents": {
+        "xhtml:tr": 13221
+      },
+      "attributes": {
+        "colspan": 1,
+        "leaderAlign": 970,
+        "leaders": 3185,
+        "stubHierarchy": 5040,
+        "style": 13216
+      },
+      "classes": {}
+    },
+    "xhtml:th": {
+      "count": 2381,
+      "parents": {
+        "xhtml:tr": 2381
+      },
+      "attributes": {
+        "style": 2381
+      },
+      "classes": {}
+    },
+    "xhtml:thead": {
+      "count": 800,
+      "parents": {
+        "xhtml:table": 800
+      },
+      "attributes": {},
+      "classes": {}
+    },
+    "xhtml:tr": {
+      "count": 5841,
+      "parents": {
+        "xhtml:tbody": 5041,
+        "xhtml:thead": 800
+      },
+      "attributes": {
+        "class": 800,
+        "style": 5841
+      },
+      "classes": {
+        "header": 800
+      }
+    }
+  }
+}
