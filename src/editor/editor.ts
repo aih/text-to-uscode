@@ -159,6 +159,7 @@ const cm = new CMView({
     Prec.high(cmKeymap.of([
       ...COMMANDS.map((c) => ({ key: c.key, run: () => !readOnly && editorCommand(c.name, "cm") })),
       { key: "Mod-s", run: () => (saveHandlers() ? (void emitSave(), true) : false) },
+      { key: "Mod-o", run: () => (readOnly ? false : (filePicker.click(), true)) },
     ])),
     basicSetup,
     CMState.transactionFilter.of((tr) => {
@@ -781,13 +782,46 @@ function download(name: string, text: string | Uint8Array, type: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/** Opens a typed-text file, or a USLM 2 file (`.xml`, or text that starts with `<`). */
+async function openFile(file: File) {
+  const text = await file.text();
+  loads++;
+  if (/\.xml$/i.test(file.name) || /^\s*</.test(text)) {
+    let r: ReturnType<typeof fromUslm>;
+    try {
+      r = fromUslm(text);
+    } catch (e) {
+      flash(`${file.name} is not USLM XML the editor can read: ${(e as Error).message}`);
+      return;
+    }
+    if (!r.sections) {
+      flash(`${file.name} holds no code section with an identifier.`);
+      return;
+    }
+    const partial = r.unsupported.length ? ` Printed in part: ${r.unsupported.join(", ")} kept as plain text.` : "";
+    load(r.text, `Opened ${file.name}: ${r.sections} section${r.sections === 1 ? "" : "s"}.${partial}`, r.title);
+  } else {
+    load(text, `Opened ${file.name}.`);
+  }
+  say(openStatus.textContent ?? "");
+}
+const filePicker = Object.assign(document.createElement("input"), { type: "file", accept: ".txt,.xml,text/plain,application/xml,text/xml", hidden: true });
+filePicker.setAttribute("aria-hidden", "true");
+root.append(filePicker);
+filePicker.addEventListener("change", () => {
+  const f = filePicker.files?.[0];
+  filePicker.value = "";
+  if (f) void openFile(f);
+});
+
 const actions: Record<string, () => void> = {
   new: () => load("§ 1. Heading\n(a) ", "New section.", undefined),
   open: () => openSection.focus(),
-  "save-text": () => download("section.txt", cm.state.doc.toString(), "text/plain"),
+  "open-file": () => filePicker.click(),
+  "save-text": () => download(`${pageLabels().file}.txt`, cm.state.doc.toString(), "text/plain"),
   "save-xml": () => {
     flushRender();
-    download("section.xml", serializeDocument(current.parse.sections, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
+    download(`${pageLabels().file}.xml`, serializeDocument(current.parse.sections, $<HTMLInputElement>("title").value.trim() || "0"), "application/xml");
   },
   undo: () => undo(cm),
   redo: () => redo(cm),

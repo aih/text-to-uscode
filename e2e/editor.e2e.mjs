@@ -322,6 +322,26 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
 }
 
 {
+  const fp = await browser.newPage();
+  await fp.goto(url);
+  await fp.waitForSelector(".uslm-section");
+  const input = fp.locator('input[type="file"]');
+  await input.setInputFiles({ name: "draft.txt", mimeType: "text/plain", buffer: Buffer.from("§ 9. Opened from a file\n(a) One.\n(b) Two.") });
+  await fp.waitForFunction(() => window.__uslmEditor.getText().startsWith("§ 9."));
+  ok((await fp.textContent('[data-el="open-status"]')) === "Opened draft.txt.", "File › Open a file… opens a typed-text file");
+  const xml = '<section xmlns="http://schemas.gpo.gov/xml/uslm" identifier="/us/usc/t5/s3"><num value="3">§ 3. </num><heading>From XML</heading><content>Text.</content></section>';
+  await input.setInputFiles({ name: "s3.xml", mimeType: "application/xml", buffer: Buffer.from(xml) });
+  await fp.waitForFunction(() => window.__uslmEditor.getText().startsWith("§ 3. From XML"));
+  ok((await fp.textContent('[data-el="open-status"]')) === "Opened s3.xml: 1 section." && (await fp.inputValue('[data-el="title"]')) === "5", "a USLM XML file opens as typed text and sets the title");
+  const [dl] = await Promise.all([fp.waitForEvent("download"), (async () => {
+    await fp.click('[data-el="menubar"] summary:text("File")');
+    await fp.click('[data-action="save-xml"]');
+  })()]);
+  ok(dl.suggestedFilename() === "usc-t5-s3.xml", `Download USLM XML names the file ${dl.suggestedFilename()}`);
+  await fp.close();
+}
+
+{
   const lp = await browser.newPage();
   await lp.goto(url);
   await lp.waitForSelector(".uslm-section");
