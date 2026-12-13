@@ -6,9 +6,6 @@ on:
     branches: [main]
     paths:
       - "src/**"
-      - "tests/**"
-      - "e2e/**"
-      - "checker/**"
       - "scripts/**"
       - "fixtures/**"
       - "public/**"
