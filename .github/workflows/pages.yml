@@ -49,7 +49,6 @@ jobs:
           else
             echo "::warning::OLRC release not fetched; the library holds Title 1 from fixtures/usc01.xml"
           fi
-          if [[ "${{ steps.fetch.outcome }}" == "success" ]]; then npm run --silent topics -- data/release/xml || echo "::warning::a note topic in this release is not in TOPICS"; fi
           du -sh public/sections
           find public/sections -type f | wc -l
       - run: npm run build

@@ -26,33 +26,3 @@ jobs:
           npx wait-on http://localhost:4173/
           npm run e2e
           npm run a11y
-  # Every note topic in OLRC's current release point (all titles) must be one
-  # the drafting check `note-topic` accepts.
-  topics:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - id: release
-        run: echo "label=$(bash scripts/fetch-release.sh --label-only)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: data/release
-          key: olrc-${{ steps.release.outputs.label }}
-      - run: bash scripts/fetch-release.sh data/release
-      - run: npm run topics -- --out note-topics.json data/release/xml fixtures
-      # Every section of the release printed, parsed back and its certificate
-      # checked by the second checker.
-      - if: always()
-        env:
-          NODE_OPTIONS: --max-old-space-size=12288
-        run: |
-          set -o pipefail
-          npm run --silent certificates -- - $(find data/release/xml -iname 'usc*.xml' | sort) --no-source \
-            | python3 checker/certcheck.py - --out certificates.json
-      - if: always()
-        run: cat note-topics.json || true

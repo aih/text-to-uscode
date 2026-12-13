@@ -1,0 +1,58 @@
+name: Release scan
+# OLRC's current release point, every title, on the 1st of January and July and
+# on demand: every note topic must be one the drafting check `note-topic`
+# accepts, and every section's certificate must pass the second checker. A
+# failure opens an issue.
+on:
+  schedule:
+    - cron: "17 6 1 1,7 *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: release
+        run: echo "label=$(bash scripts/fetch-release.sh --label-only)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data/release
+          key: olrc-${{ steps.release.outputs.label }}
+      - run: bash scripts/fetch-release.sh data/release
+      - id: topics
+        run: npm run topics -- --out note-topics.json data/release/xml fixtures
+      - id: certificates
+        if: always()
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: |
+          set -o pipefail
+          npm run --silent certificates -- - $(find data/release/xml -iname 'usc*.xml' | sort) --no-source \
+            | python3 checker/certcheck.py - --out certificates.json
+      - if: always()
+        run: cat note-topics.json || true
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABEL: ${{ steps.release.outputs.label }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TOPICS: ${{ steps.topics.outcome }}
+          CERTS: ${{ steps.certificates.outcome }}
+        run: |
+          {
+            echo "The release scan of OLRC release point ${LABEL:-unknown} failed: $RUN"
+            echo
+            echo "- Note topics: $TOPICS"
+            echo "- Certificates: $CERTS"
+            if [[ -f note-topics.json ]]; then echo; echo '```json'; head -c 50000 note-topics.json; echo; echo '```'; fi
+          } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Release scan failed (${LABEL:-unknown})" --body-file issue.md
