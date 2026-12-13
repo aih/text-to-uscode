@@ -57,6 +57,7 @@ checked. The thread's message times are the record for the Asked column.
 | Profile, validation and currency: `npm run profile` on the three USLM 2 samples, `profile` drafting check, `scripts/currency.sh` in the release scan (PR 20) | started 04:26:16 after PR 19 | 04:30:02 | 3.8 min | 05:06:20 | 15–40 min |
 | PR 20 CI: the property test found U+2029, which xmldom 0.9 reads as a line feed; it is written as `&#x2029;` like U+0085 and U+2028, and a test covers every character of the Basic Multilingual Plane | 04:30:33 | committed 04:36 | 3 min | | — |
 | Hardening: File › Open a file… (typed text or USLM XML, Ctrl+O), downloads named for the section, user guide (`docs/user-guide.md`, Help › User guide) (PR 21) | started 05:06:20 after PR 20 | 05:09:31 | 3.2 min | | 15–30 min |
+| Bills and resolutions: parser, quoted blocks, amending actions, table of contents, appropriations, bill checks, view, PDF, examples (plan stages B0, B1, B2, B5; [PR 22](https://github.com/aih/text-to-uscode/pull/22)) | 2026-12-13 15:45:41 | 2026-12-13 16:07:18 | 21.6 min | | 33–55 min (B0 10–15, B1 12–20, B2 6–10, B5 5–10) |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
