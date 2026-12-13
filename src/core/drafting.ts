@@ -7,7 +7,9 @@
  * characters is an edit to the same characters of the input.
  */
 
+import { type AmendmentParseResult, amendmentChecks, isAmendmentRoot } from "./amendment.js";
 import { billChecks, billSections, hasAmendment, isBillRoot, outsideSections } from "./bill.js";
+import { el } from "./tree.js";
 import { profileFindings } from "./profile.js";
 import { LEVELS, type Level, isLevel } from "./designators.js";
 import { TOPICS } from "./notes.js";
@@ -106,7 +108,12 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
   }
   if (bill) {
     for (const t of texts(result.sections[0])) if (!billSections(result.sections[0]).length || outsideSections(result.sections[0], t)) characters(t, out);
-    out.push(...billChecks(result.sections[0]));
+    const root = result.sections[0];
+    if (isAmendmentRoot(root)) {
+      out.push(...amendmentChecks(root, (result as AmendmentParseResult).amendment));
+      // Sections an instruction inserts are checked as a bill's sections are.
+      for (const c of inserted(root)) out.push(...billChecks(el("bill", {}, c.children)));
+    } else out.push(...billChecks(root));
   }
   ambiguity(result, out);
   for (const f of bill ? [] : profileFindings(result.sections)) {
@@ -114,6 +121,12 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
     if (t) out.push({ severity: "info", code: "profile", message: f.message, span: t.span });
   }
   return out.sort((a, b) => a.span[0] - b.span[0]);
+}
+
+/** The amendmentContent elements of an amendment. */
+function inserted(e: XElement, out: XElement[] = []): XElement[] {
+  for (const c of e.children) if (c.kind === "element") (c.name === "amendmentContent" ? out.push(c) : inserted(c, out));
+  return out;
 }
 
 function structure(e: XElement, out: DraftingDiagnostic[]) {

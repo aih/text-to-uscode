@@ -27,6 +27,7 @@ export function markup(o: MarkupOptions): string {
         <button type="button" data-action="new">New blank section</button>
         <button type="button" data-action="open">Open a section or example…</button>
         <button type="button" data-action="open-file">Open a file…</button>
+        <button type="button" data-action="open-target">Open the measure being amended…</button>
         ${o.save ? '<button type="button" data-action="save">Save</button>' : ""}
         <button type="button" data-action="save-text">Download typed text</button>
         <button type="button" data-action="save-xml">Download USLM XML</button>

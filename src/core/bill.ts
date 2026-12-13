@@ -426,7 +426,7 @@ function flatText(nodes: readonly XNode[]): string {
   return nodes.map((n) => (n.kind === "text" ? n.text : n.name === "quotedContent" ? "" : flatText(n.children))).join("");
 }
 
-const INSTRUCTION_RE = /\b(?:amended|striking|strike|inserting|insert|adding|redesignating|repealed)\b/;
+const INSTRUCTION_RE = /\b(?:amended|striking|strike|inserting|insert|adding|add|redesignating|redesignate|repealed)\b/;
 const instructionLike = (e: XElement) => INSTRUCTION_RE.test(flatText(e.children));
 
 function markLine(nodes: XNode[], instruction: boolean): XNode[] {

@@ -157,6 +157,45 @@ so they are not checked against the bill.
 Downloads of a measure are named for it (`BILLS-119hr2347.xml`, `.txt`, `.pdf`).
 The XML download is the whole measure with a `meta` block.
 
+## Drafting an amendment
+
+A text whose first line is `AMENDMENT TO H.R. 9001` (or `AMENDMENT IN THE
+NATURE OF A SUBSTITUTE TO …`, `AMENDMENT TO THE AMENDMENT …`, or a Senate
+`SA 12.` line) is read as an amendment to that measure. The line under the menus
+names it (`Amendment to H.R. 9001`) and, with the cursor in an instruction, says
+which (`Instruction 2 of 4`). The Open box lists an example.
+
+```
+AMENDMENT TO H.R. 9001
+OFFERED BY MS. SPONSOR OF OHIO
+In section 101(a), strike “on account of personal physical injuries or physical sickness” and insert “on account of personal injuries”.
+At the end of section 101, add the following:
+(c) Regulations.—The Secretary of the Treasury shall issue regulations to carry out this section.
+Page 2, line 4, strike “physical” and insert “bodily”.
+Amend the title so as to read: “A bill to amend …”.
+```
+
+- Each line that begins `Page`, `At the end of`, `In section`, `Strike`,
+  `Insert` and the like starts an instruction.
+- Lines after an instruction that ends `following:` are the text it inserts, up
+  to the next instruction. `SEC.` and `TITLE` lines there are read as a bill's
+  sections and titles; `(c)` and the like as provisions.
+- `Amend the title so as to read: “…”.` replaces the long title.
+
+**File › Open the measure being amended…** takes the measure as a GPO PDF print
+(from GovInfo, saved to your computer), a text file, a Word file or USLM XML.
+With a print open, the problems panel checks each `page N, line M` against the
+print: a line the print does not have, a struck phrase that is not on that line,
+or one that begins there more than once. With any form of the measure open, it
+checks that `section 101(a)`, `title I` and the like exist in it. Without one,
+a note on the first instruction says the places are not checked. The panel also
+reports instructions out of page-and-line order, a `through` place before its
+start, and a title amendment that strikes and inserts in place of restating
+the title.
+
+Downloads of an amendment are named for its target
+(`amendment-to-hr9001.xml`, `.txt`, `.pdf`, `.docx`).
+
 ## Views
 
 **View** shows or hides each pane:

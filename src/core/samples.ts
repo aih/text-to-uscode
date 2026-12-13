@@ -77,3 +77,15 @@ export const APPROPRIATIONS_SAMPLE = [
   "For an additional amount for the “Office of the Secretary”, $3,005,442,000, which shall remain available until December 31, 2027: *Provided*, That the Secretary may provide assistance in the form of block grants: *Provided further*, That tree assistance payments may be made under section 1501(e) of the Agricultural Act of 2014 (7 U.S.C. 9081(e)).",
   "Sec. 101. In addition to amounts otherwise made available, $25,200,000 shall be available.",
 ].join("\n");
+
+export const AMENDMENT_SAMPLE = [
+  "AMENDMENT TO H.R. 9001",
+  "OFFERED BY MS. SPONSOR OF OHIO",
+  "In section 101(a), strike “on account of personal physical injuries or physical sickness” and insert “on account of personal injuries”.",
+  "At the end of section 101, add the following:",
+  "(c) Regulations.—The Secretary of the Treasury shall issue regulations to carry out this section.",
+  "At the end of title I, add the following:",
+  "SEC. 103. REPORT.",
+  "Not later than 1 year after the date of the enactment of this Act, the Secretary of the Treasury shall submit a report to Congress.",
+  "Amend the title so as to read: “A bill to amend the Internal Revenue Code of 1986 to exclude certain damages from gross income, and to require a report.”.",
+].join("\n");

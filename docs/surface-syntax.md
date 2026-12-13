@@ -246,6 +246,40 @@ with a `<meta>` block holding `dc:type` (`House Bill`), `docNumber`, `congress`
 and `session`, and the measure's identifier on the root. The text check reads
 the measure without `meta`, which holds no typed text.
 
+## Amendments
+
+A text whose first line is `AMENDMENT TO H.R. 9001`, `AMENDMENT IN THE NATURE OF
+A SUBSTITUTE TO H.R. 9001`, `AMENDMENT TO THE AMENDMENT …` or `SA 12. …` is an
+amendment (`parseAmendment` in `src/core/amendment.ts`). It is written as an
+`<amendment>`.
+
+| Line | XML |
+| --- | --- |
+| `AMENDMENT TO H.R. 9001` | `<amendPreface><docTitle>`; the measure named is the amendment's target, and `TO THE AMENDMENT` makes it a second-degree amendment |
+| `SA 12. Mr. … submitted an amendment …` | a Senate amendment, number 12 |
+| any other line before the first instruction (`OFFERED BY MS. SPONSOR OF OHIO`) | `<amendPreface><p>` |
+| a line that begins `Page`, `On page`, `Beginning on page`, `At the end of`, `At the appropriate place`, `After`, `Before`, `In section …`, `In title …`, `Strike`, `Insert`, `Add` or `Redesignate` | `<amendmentInstruction><content>` in `<amendMain>` |
+| the lines after an instruction that ends `following:` or `follows:`, to the next instruction | `<amendmentContent>` in that instruction |
+| `Amend the title so as to read: “…”.` | `<officialTitleAmendment>` with the new title as `<officialTitle>` |
+
+Inserted text that begins with `SEC.` or a unit line (`TITLE II—`) is read as
+sections and units of a bill; other inserted text is read as provisions, its
+first line taking the level of its designator. Inserted text carries no
+identifiers. Within an instruction the editor reads:
+
+| Text | Read as |
+| --- | --- |
+| `page 3, line 12`, `page 3, beginning on line 12` | the place the instruction starts |
+| `through line 20`, `through page 4, line 2` | where `and all that follows through` ends |
+| `strike “…”` | the text struck |
+| `the first place it appears`, `each place it appears` | which occurrence |
+| `section 101(a)`, `title I`, `subsection (b)` | the provision the instruction names |
+| `is amended to read as follows`, `strike … and insert` | a substitution |
+
+`toUslm` and **File › Download USLM XML** write the `<amendment>` with an
+`<amendMeta>` block holding `dc:type`, `amendmentNumber`, `amendDegree` and
+`amendStage` (`proposed`).
+
 ## Markup tokens
 
 | Token | Example |

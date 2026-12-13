@@ -20,7 +20,7 @@
  */
 
 import { strToU8, unzipSync, zipSync, strFromU8 } from "fflate";
-import { type BillParseResult, isBillRoot, serializeBillDocument } from "./bill.js";
+import { wholeDocument } from "./document.js";
 import { depthOf, isLevel } from "./designators.js";
 import { type CompileOptions, compile } from "./index.js";
 import { DRAFT_NS, paragraphText, readDocx, sha256, toBase64 } from "./ooxml.js";
@@ -223,8 +223,7 @@ export async function toDocx(text: string, options: DocxOptions = {}): Promise<D
   const packed = new Uint8Array(await Packer.toArrayBuffer(doc));
 
   // The custom XML part.
-  const bill = isBillRoot(c.parse.sections[0]) ? (c.parse as BillParseResult).bill : undefined;
-  const uslm = bill ? serializeBillDocument(c.parse.sections[0], bill) : serializeDocument(c.parse.sections, options.title ?? "1");
+  const uslm = wholeDocument(c.parse, options.title ?? "1");
   const part =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<draft xmlns="${DRAFT_NS}" version="1" kind="${c.kind}" title="${escapeAttr(options.title ?? "")}">` +

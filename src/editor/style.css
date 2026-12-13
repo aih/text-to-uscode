@@ -841,3 +841,12 @@
   margin-left: 0.4rem;
   font: inherit;
 }
+
+/* An amendment's title amendment: the instruction, the new official title and the closing mark run as one line. */
+.uslm-editor .uslm-box.uslm-officialTitleAmendment {
+  padding-left: 0;
+}
+
+.uslm-editor .uslm-box.uslm-officialTitleAmendment > * {
+  display: inline;
+}

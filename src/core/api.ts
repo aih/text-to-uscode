@@ -4,7 +4,8 @@
  * convert and check what its users save.
  */
 
-import { type DocumentKind, billSections, serializeBillDocument } from "./bill.js";
+import { type DocumentKind, billSections } from "./bill.js";
+import { wholeDocument } from "./document.js";
 import { draftingChecks } from "./drafting.js";
 import { compile } from "./index.js";
 import { printSection } from "./print.js";
@@ -48,11 +49,11 @@ export function toUslm(text: string, options: { title?: string; kind?: DocumentK
   return {
     xml: c.xml,
     kind: c.kind,
-    document: c.bill ? serializeBillDocument(c.parse.sections[0], c.bill) : serializeDocument(c.parse.sections, title),
+    document: wholeDocument(c.parse, title),
     ok: c.check.ok,
     failure: c.check.failure?.reason,
     problems: problemsOf(c.parse, draftingChecks).map((d) => ({ severity: d.severity, code: d.code, message: d.message, from: d.span[0], to: d.span[1] })),
-    sections: c.bill ? billSections(c.parse.sections[0]).length : c.parse.sections.length,
+    sections: c.kind !== "code" ? billSections(c.parse.sections[0]).length : c.parse.sections.length,
   };
 }
 

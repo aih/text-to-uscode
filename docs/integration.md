@@ -119,9 +119,9 @@ await db.save(id, { text: body.text, uslm: r.document });
 ```
 
 `toUslm(text, { title, kind? })` returns `{ xml, kind, document, ok, failure?,
-problems, sections }`. `kind` is `code`, `bill` or `resolution`, read from the
-text's first lines unless given; for a measure `document` is the `<bill>` or
-`<resolution>` and `sections` counts its own sections. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
+problems, sections }`. `kind` is `code`, `bill`, `resolution` or `amendment`, read
+from the text's first lines unless given; for a measure `document` is the
+`<bill>`, `<resolution>` or `<amendment>` and `sections` counts its own sections. `fromUslm(xml)` returns `{ text, title?, unsupported, sections }`.
 Both run in Node 18 or later; schema validation (`editor.validate`) runs in the
 browser only.
 

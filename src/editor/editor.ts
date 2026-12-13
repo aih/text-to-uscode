@@ -24,12 +24,15 @@ import { DOC_MAX, type DraftingDiagnostic, draftingChecks } from "../core/drafti
 import { IncrementalParser } from "../core/incremental.js";
 import { compile } from "../core/index.js";
 import type { ParseResult } from "../core/parse.js";
-import { APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE, SECTION_SAMPLE } from "../core/samples.js";
+import { AMENDMENT_SAMPLE, APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE, SECTION_SAMPLE } from "../core/samples.js";
 import type { CheckedVersion } from "./checked.js";
 import { problemsOf } from "../core/problems.js";
 import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
-import { type BillInfo, type BillParseResult, billSections, isBillRoot, serializeBillDocument } from "../core/bill.js";
+import { type BillInfo, billSections } from "../core/bill.js";
+import { amendmentInfoOf, billInfoOf, wholeDocument as documentOf } from "../core/document.js";
+import { type AmendmentTarget, setAmendmentTarget } from "../core/amendment.js";
+import { type GetDocument, readPrint } from "../core/printlines.js";
 import { serializeDocument, serializeSections } from "../core/serialize.js";
 import { codeSections, parseXml } from "../core/xml.js";
 import { type SourceEdit, edgeDelete, editFromTransaction, enterEdit } from "./bridge.js";
@@ -57,6 +60,7 @@ const examples = new Map<string, string>([
   ["Sample: a bill that amends the law", BILL_SAMPLE],
   ["Sample: a simple resolution", RESOLUTION_SAMPLE],
   ["Sample: an appropriations bill", APPROPRIATIONS_SAMPLE],
+  ["Sample: an amendment to the sample bill", AMENDMENT_SAMPLE],
 ]);
 /** Title 1's sections from the bundled fixtures/usc01.xml, by number: the library when no other is deployed. */
 const bundled = new Map<string, { heading: string; text: string; unsupported: string[] }>();
@@ -127,11 +131,8 @@ function documentXml() {
   return wholeDocument(current.parse, titleNow());
 }
 /** The parse as a whole USLM document: a `<uscDoc>` of sections, or a bill or resolution with its `meta`. */
-function wholeDocument(parse: ParseResult, title: string) {
-  const bill = billOf(parse);
-  return bill ? serializeBillDocument(parse.sections[0], bill) : serializeDocument(parse.sections, title);
-}
-const billOf = (parse: ParseResult): BillInfo | undefined => (isBillRoot(parse.sections[0]) ? (parse as BillParseResult).bill : undefined);
+const wholeDocument = documentOf;
+const billOf = (parse: ParseResult): BillInfo | undefined => billInfoOf(parse);
 const fromXml = options.xml !== undefined ? fromUslm(options.xml) : null;
 const initialText = options.text ?? fromXml?.text ?? (options.sample === false ? "" : SAMPLE);
 $<HTMLInputElement>("title").value = options.title ?? fromXml?.title ?? "1";
@@ -252,9 +253,16 @@ function showEditing() {
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const box = $("editing");
   const bill = billOf(current.parse);
+  const amendment = amendmentInfoOf(current.parse);
   // A measure's identifiers come from its preface, so the title field is hidden and the measure is named instead.
-  box.querySelector<HTMLElement>(".editing-title")!.hidden = !!bill;
-  box.querySelector<HTMLElement>(".editing-name")!.textContent = bill ? billLabels(bill).head : named?.name ? ` — ${named.name}` : "";
+  box.querySelector<HTMLElement>(".editing-title")!.hidden = !!(bill || amendment);
+  box.querySelector<HTMLElement>(".editing-name")!.textContent = bill ? billLabels(bill).head : amendment ? amendmentLabels(amendment).head : named?.name ? ` — ${named.name}` : "";
+  if (amendment) {
+    const k = amendment.instructions.filter((i) => i.span[0] <= cm.state.selection.main.head).length;
+    const n = amendment.instructions.length;
+    box.querySelector<HTMLElement>(".editing-section")!.textContent = n ? `Instruction ${Math.max(k, 1)} of ${n}` : "No instruction";
+    return;
+  }
   const sections = bill ? billSections(current.parse.sections[0]) : current.parse.sections;
   const at =
     lastView === "pm" && document.activeElement?.closest('[data-el="wysiwyg"]')
@@ -743,6 +751,8 @@ function pageLabels() {
   flushRender();
   const bill = billOf(current.parse);
   if (bill) return billLabels(bill);
+  const amendment = amendmentInfoOf(current.parse);
+  if (amendment) return amendmentLabels(amendment);
   const title = titleNow();
   const named = library.titles.find((t) => t.num === title.toLowerCase());
   const head = `Title ${title}${named?.name ? `—${named.name}` : ""}`;
@@ -758,8 +768,7 @@ function pageLabels() {
 }
 
 /** A measure's running head and file name: `119th Congress, H.R. 2347` and `BILLS-119hr2347`. */
-function billLabels(bill: BillInfo) {
-  const root = current.parse.sections[0];
+function billLabels(bill: BillInfo, root: XElement = current.parse.sections[0]) {
   const find = (e: XElement, name: string): XElement | undefined => {
     for (const c of e.children) {
       if (c.kind !== "element" || c.name === "quotedContent") continue;
@@ -774,6 +783,13 @@ function billLabels(bill: BillInfo) {
   const n = billSections(root).length;
   const file = `BILLS-${bill.congress ?? "0"}${bill.type ?? (bill.kind === "resolution" ? "hres" : "hr")}${bill.number ?? "0"}`;
   return { head, section: `${n} section${n === 1 ? "" : "s"}`, file: file.replace(/[^\w.-]+/g, "_"), title: number };
+}
+/** An amendment's running head and file name: `Amendment to H.R. 2347` and `amendment-to-hr2347`. */
+function amendmentLabels(a: NonNullable<ReturnType<typeof amendmentInfoOf>>) {
+  const head = `${a.degree === "second" ? "Amendment to the amendment" : "Amendment"}${a.target ? ` to ${a.target}` : ""}${a.number ? ` (SA ${a.number})` : ""}`;
+  const n = a.instructions.length;
+  const file = `amendment${a.target ? `-to-${a.target.replace(/[ .]/g, "").toLowerCase()}` : ""}${a.number ? `-sa${a.number}` : ""}`;
+  return { head, section: `${n} instruction${n === 1 ? "" : "s"}`, file, title: head };
 }
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 
@@ -902,12 +918,65 @@ async function openDocx(name: string, bytes: Uint8Array, trackedChanges?: "accep
   say(openStatus.textContent ?? "");
 }
 
+/**
+ * Opens the measure an amendment amends: a PDF print gives page and line places, typed text (or a Word file
+ * or USLM XML printed to typed text) gives structural places. The checks run against it from then on.
+ */
+async function openTarget(file: File) {
+  const name = file.name;
+  try {
+    let target: AmendmentTarget;
+    if (/\.pdf$/i.test(name) || file.type === "application/pdf") {
+      const pdfjs = await import("pdfjs-dist");
+      const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      const print = await readPrint(new Uint8Array(await file.arrayBuffer()), pdfjs.getDocument as unknown as GetDocument);
+      const lines = [...print.pages.values()].reduce((n, p) => n + p.size, 0);
+      if (!lines) throw new Error("it has no numbered lines");
+      target = { print, label: print.measure ?? name };
+      openStatus.textContent = `Amendments are checked against ${name}: ${print.pages.size} pages, ${lines} numbered lines${print.measure ? ` of ${print.measure}` : ""}.`;
+    } else {
+      let text: string;
+      if (/\.docx$/i.test(name)) {
+        const { fromDocx } = await import("../core/docx-import.js");
+        const r = await fromDocx(new Uint8Array(await file.arrayBuffer()), { trackedChanges: "accept" });
+        if (!r.ok) throw new Error("error" in r ? r.error : "it could not be read");
+        text = r.text;
+      } else {
+        text = await file.text();
+        if (/^\s*</.test(text)) text = fromUslm(text).text;
+      }
+      const c = compile(text, {});
+      if (c.kind === "code" || c.kind === "amendment") throw new Error("it is not a bill or resolution");
+      const label = (c.bill && `${c.bill.type ? billLabels(c.bill, c.parse.sections[0]).title : name}`) || name;
+      target = { measure: c.parse, label };
+      openStatus.textContent = `Amendments are checked against ${name} (${label}): structural places only; open its PDF print for page and line places.`;
+    }
+    setAmendmentTarget(target);
+    checks?.postMessage({ target });
+    say(openStatus.textContent ?? "");
+    scheduleRender(true);
+  } catch (e) {
+    flash(`${name} could not be used as the measure being amended: ${(e as Error).message}`);
+  }
+}
+const targetPicker = Object.assign(document.createElement("input"), { type: "file", accept: ".pdf,.txt,.docx,.xml,application/pdf", hidden: true });
+targetPicker.setAttribute("aria-hidden", "true");
+targetPicker.dataset.el = "target-picker";
+root.append(targetPicker);
+targetPicker.addEventListener("change", () => {
+  const f = targetPicker.files?.[0];
+  targetPicker.value = "";
+  if (f) void openTarget(f);
+});
+
 const filePicker = Object.assign(document.createElement("input"), {
   type: "file",
   accept: ".txt,.xml,.docx,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   hidden: true,
 });
 filePicker.setAttribute("aria-hidden", "true");
+filePicker.dataset.el = "file-picker";
 root.append(filePicker);
 filePicker.addEventListener("change", () => {
   const f = filePicker.files?.[0];
@@ -919,6 +988,7 @@ const actions: Record<string, () => void> = {
   new: () => load("§ 1. Heading\n(a) ", "New section.", undefined),
   open: () => openSection.focus(),
   "open-file": () => filePicker.click(),
+  "open-target": () => targetPicker.click(),
   "save-text": () => download(`${pageLabels().file}.txt`, cm.state.doc.toString(), "text/plain"),
   "save-xml": () => {
     flushRender();

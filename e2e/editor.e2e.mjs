@@ -166,7 +166,7 @@ ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays in
   const bytes = readFileSync(await dl.path());
   const files = unzipSync(new Uint8Array(bytes));
   files["word/document.xml"] = strToU8(strFromU8(files["word/document.xml"]).replace("Effective Date", "Date of Effect"));
-  await page.locator('input[type="file"]').setInputFiles({ name: "edited.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(files)) });
+  await page.locator('[data-el="file-picker"]').setInputFiles({ name: "edited.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(files)) });
   await page.waitForFunction(() => /Opened edited\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
   const after = await page.evaluate(() => window.__uslmEditor.getText());
   ok(after === original.replace("Effective Date", "Date of Effect"), "an edited Word file opens as the typed text with the edit applied");
@@ -177,12 +177,34 @@ ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays in
   tracked["word/document.xml"] = strToU8(
     strFromU8(tracked["word/document.xml"]).replace(/<w:t xml:space="preserve">Effective Date<\/w:t>/, '<w:t xml:space="preserve">Effective </w:t></w:r><w:del w:id="1" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:delText>Date</w:delText></w:r></w:del><w:ins w:id="2" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:t>Time</w:t></w:r></w:ins><w:r><w:t></w:t>'),
   );
-  await page.locator('input[type="file"]').setInputFiles({ name: "tracked.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(tracked)) });
+  await page.locator('[data-el="file-picker"]').setInputFiles({ name: "tracked.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(tracked)) });
   await page.waitForSelector(".open-choice");
   ok(/1 tracked insertion and 1 deletion/.test(await page.textContent('[data-el="open-status"]')), "a file with tracked changes asks before opening");
   await page.click('.open-choice:text("Accept all")');
   await page.waitForFunction(() => /Opened tracked\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
   ok((await page.evaluate(() => window.__uslmEditor.getText())).includes("Effective Time"), "Accept all opens it with the insertion kept and the deletion dropped");
+}
+
+
+// An amendment: the sample against the sample bill's typed text, then page and line places against a GPO print.
+{
+  const { readFileSync } = await import("node:fs");
+  await page.fill('[data-el="open-section"]', "Sample: an amendment to the sample bill");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("AMENDMENT TO H.R. 9001"));
+  s = await state();
+  ok(s.ok && s.xml.startsWith("<amendment "), "the amendment sample passes the text check");
+  await page.waitForFunction(() => /passed|failed/.test(document.querySelector('[data-el="schema"]').textContent), null, { timeout: 30000 });
+  ok((await page.textContent('[data-el="schema"]')).includes("passed"), "and the schema check");
+  ok(/Amendment to H\.R\. 9001/.test(await page.textContent('[data-el="editing"]')), "the location line names the amendment");
+  const typed = "AMENDMENT TO H.R. 2347\nOFFERED BY MS. SPONSOR OF OHIO\nPage 2, line 9, strike “physical”.";
+  await page.evaluate((t) => window.__uslmEditor.setText(t), typed);
+  await page.locator('[data-el="target-picker"]').setInputFiles("fixtures/bills/BILLS-119hr2347ih.pdf");
+  await page.waitForFunction(() => /checked against BILLS-119hr2347ih\.pdf/.test(document.querySelector('[data-el="open-status"]').textContent), null, { timeout: 20000 });
+  ok(/4 pages, \d+ numbered lines of H\. R\. 2347/.test(await page.textContent('[data-el="open-status"]')), "File › Open the measure being amended… reads a GPO print's numbered lines");
+  await settle();
+  await page.waitForFunction(() => /begins 2 times on page 2, line 9/.test(document.querySelector('[data-el="diagnostics"]').textContent), null, { timeout: 10000 });
+  ok(true, "a struck word that begins twice on the cited line is reported");
 }
 
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
@@ -384,7 +406,7 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
   const fp = await browser.newPage();
   await fp.goto(url);
   await fp.waitForSelector(".uslm-section");
-  const input = fp.locator('input[type="file"]');
+  const input = fp.locator('[data-el="file-picker"]');
   await input.setInputFiles({ name: "draft.txt", mimeType: "text/plain", buffer: Buffer.from("§ 9. Opened from a file\n(a) One.\n(b) Two.") });
   await fp.waitForFunction(() => window.__uslmEditor.getText().startsWith("§ 9."));
   ok((await fp.textContent('[data-el="open-status"]')) === "Opened draft.txt.", "File › Open a file… opens a typed-text file");

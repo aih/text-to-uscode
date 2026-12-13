@@ -45,6 +45,12 @@ The [user guide](docs/user-guide.md) describes the page for a drafter; Help › 
   divisions to subchapters, table of contents, amending instructions and quoted
   blocks, and appropriations headings and provisos (`src/core/bill.ts`; syntax in
   [docs/surface-syntax.md](docs/surface-syntax.md#bills-and-resolutions)).
+- **Amendments**: a text that begins `AMENDMENT TO H.R. 9001` is written as a USLM
+  `<amendment>`, its instructions as `<amendmentInstruction>` with the inserted
+  text as `<amendmentContent>` (`src/core/amendment.ts`). **File › Open the
+  measure being amended…** reads the measure from a GPO PDF print, text, Word or
+  XML, and the checks test each page and line, struck phrase and named provision
+  against it ([docs/surface-syntax.md](docs/surface-syntax.md#amendments)).
 - The **menus** (File, Edit, Insert, View, Help) start closed. File starts a
   blank section, opens a typed-text or USLM XML file (Ctrl+O), downloads the typed text, the XML or a PDF under the section's name (`usc-t42-s1983.xml`), and prints. Edit has Undo, Redo and Find and replace. View shows or
   hides each pane, the toolbar and the checks; the USLM XML pane and the toolbar
@@ -298,6 +304,21 @@ A measure (a bill or resolution, `src/core/bill.ts`) gets these checks as well:
 | An enacting clause in other words than 1 U.S.C. 101's | Note | 1 U.S.C. 101's wording |
 | A long title that does not begin with a verb (`To`, `Making`, `Recognizing`, …), or a bill's that does not end with a period | Note | — |
 
+An amendment (`src/core/amendment.ts`) gets these:
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| An instruction whose page and line come before the previous instruction's | Warning | — |
+| `through page N, line M` before the instruction's own place | Error | — |
+| A title amendment that strikes and inserts in place of restating the title | Warning | — |
+| An instruction with a page and line while no print of the measure is open | Note | — |
+| A page and line the print of the measure does not have | Error | — |
+| Struck text that is not on the line named | Warning | — |
+| Struck text that begins more than once on the line named, with no occurrence given | Warning | — |
+| A division, title, section or lower provision the measure does not have | Warning | — |
+
+The text inserted by an instruction is checked as a bill's sections are.
+
 In a section that holds an amending instruction or a quoted block, references
 are not checked: they name provisions of the law being amended. Text inside a
 quoted block is not checked for balance.
@@ -432,9 +453,12 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
 
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
-- Measures: bills, resolutions and appropriations are typed and checked;
-  amendments to a measure and executing an instruction against the law it
-  amends are later stages of the plan.
+- Measures: bills, resolutions, appropriations and amendments to a measure are
+  typed and checked; executing an instruction against the law or the bill it
+  amends is a later stage of the plan.
+- A print is read from the PDF's text layer: the margin line numbers and the
+  words beside them. GPO's `‘‘ ’’` are read as `“ ”` and a word hyphenated at a
+  line end is joined.
 - A Word file the editor did not write gives back no markup that has no Word
   formatting: `{intermediate} `, `{clause}`, `^ ` and the like are lost, and the
   lines are read as the parser reads any typed line.
