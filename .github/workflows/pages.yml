@@ -1,7 +1,22 @@
 name: Deploy to GitHub Pages
+# Deploys when a file the site is built from changes; a change to documentation
+# alone does not deploy, so the footer's commit is the last one that changed the site.
 on:
   push:
     branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "fixtures/**"
+      - "public/**"
+      - "schema/**"
+      - "examples/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite*.ts"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
   contents: read

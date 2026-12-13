@@ -1,0 +1,23 @@
+name: Proof
+# Checks proof/Check.lean with the Lean version in proof/lean-toolchain.
+on:
+  push:
+    paths:
+      - "proof/**"
+      - ".github/workflows/proof.yml"
+  pull_request:
+    paths:
+      - "proof/**"
+      - ".github/workflows/proof.yml"
+  workflow_dispatch:
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+      - working-directory: proof
+        run: |
+          out=$(~/.elan/bin/lean Check.lean 2>&1); echo "$out"
+          grep -q "sorry" Check.lean && { echo "::error::Check.lean uses sorry"; exit 1; }
+          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" <<<"$out"
