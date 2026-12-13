@@ -9,7 +9,7 @@ the stage 1 prototype of the plan in
 
 ## The page
 
-Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.yml` on every push to `main`. Locally: `npm install && npm run dev`, then open the address Vite prints.
+Deployed at https://aih.github.io/text-to-uscode/ by `.github/workflows/pages.yml` on a push to `main` that changes a file the site is built from (`src/`, `public/`, `scripts/`, `fixtures/`, `package.json` and the like); a push that changes only documentation does not deploy. CI (`.github/workflows/ci.yml`) runs on a push or pull request under the same rule, with `tests/`, `e2e/` and `checker/` added. Locally: `npm install && npm run dev`, then open the address Vite prints.
 
 - **Typed text** ([CodeMirror](https://codemirror.net/)) is the document of record. The syntax is in
   [docs/surface-syntax.md](docs/surface-syntax.md).
@@ -207,7 +207,7 @@ source, so the whole text matches with whitespace removed and the text stream
 matches with each run of whitespace read as one space. Of the sections printed
 in part, 3, 271 and 240 also keep their whole text. CI runs
 `python3 -m unittest discover -s checker` and the second checker over
-`fixtures/` on every push. The `Release scan` workflow
+`fixtures/` in CI. The `Release scan` workflow
 (`.github/workflows/release-scan.yml`) runs on the 1st of January and July and
 on demand: it checks every note topic of OLRC's current release against
 `TOPICS` (`npm run topics`) and every section's certificate with the second

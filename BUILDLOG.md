@@ -52,6 +52,7 @@ checked. The thread's message times are the record for the Asked column.
 | Document size limit: `large-document` warning above 2,000,000 characters, open, paste and typing refused above 10,000,000 (PR 16) | 23:39:56 | 23:42:44 | 2.8 min | 23:45:14 | 15–30 min |
 | Python checker: `checker/certcheck.py` (expat, UTF-16 offsets), `checker/textstream.py`, `scripts/certificates.ts`; 11,512 of 11,512 sample certificates pass; 60,493 of 60,493 at release 119-154 in CI (PR 17) | started 23:45:14 after PR 16 | 23:50:37 | 5.4 min | 00:04:11 | 15–30 min |
 | Release scan out of PR CI and Pages: `Release scan` workflow on the 1st of January and July and on demand, opening an issue on failure (PR 18) | 00:04:37 | 00:05:20 | 0.7 min | | — |
+| CI and Pages run only when a file the tests or the site read changes (PR 18) | 00:06:46 | added to PR 18 00:09 | 2 min | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
