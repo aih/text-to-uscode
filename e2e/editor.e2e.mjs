@@ -151,6 +151,40 @@ s = await state();
 ok(s.source.includes("“(A) personal physical injuries or physical sickness, or or illness,"), "typing in a quoted block in the As printed view edits the source");
 ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays inside the quoted subparagraph");
 
+
+// Word: download the bill, edit it as Word would, open it again; a file with tracked changes asks first.
+{
+  const { strFromU8, strToU8, unzipSync, zipSync } = await import("fflate");
+  const { readFileSync } = await import("node:fs");
+  await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+  const original = await page.evaluate(() => window.__uslmEditor.getText());
+  await page.click('[data-el="menubar"] summary:text("File")');
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="save-docx"]')]);
+  ok(dl.suggestedFilename() === "BILLS-119hr9001.docx", `File › Download Word document names the file for the bill (${dl.suggestedFilename()})`);
+  const bytes = readFileSync(await dl.path());
+  const files = unzipSync(new Uint8Array(bytes));
+  files["word/document.xml"] = strToU8(strFromU8(files["word/document.xml"]).replace("Effective Date", "Date of Effect"));
+  await page.locator('input[type="file"]').setInputFiles({ name: "edited.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(files)) });
+  await page.waitForFunction(() => /Opened edited\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
+  const after = await page.evaluate(() => window.__uslmEditor.getText());
+  ok(after === original.replace("Effective Date", "Date of Effect"), "an edited Word file opens as the typed text with the edit applied");
+  ok(/1 paragraph edited, 0 added and 0 removed in Word/.test(await page.textContent('[data-el="open-status"]')), "and the status line says what changed");
+  // Tracked changes: Accept all.
+  const tracked = unzipSync(new Uint8Array(bytes));
+  delete tracked["customXml/item1.xml"];
+  tracked["word/document.xml"] = strToU8(
+    strFromU8(tracked["word/document.xml"]).replace(/<w:t xml:space="preserve">Effective Date<\/w:t>/, '<w:t xml:space="preserve">Effective </w:t></w:r><w:del w:id="1" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:delText>Date</w:delText></w:r></w:del><w:ins w:id="2" w:author="A" w:date="2026-12-13T00:00:00Z"><w:r><w:t>Time</w:t></w:r></w:ins><w:r><w:t></w:t>'),
+  );
+  await page.locator('input[type="file"]').setInputFiles({ name: "tracked.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from(zipSync(tracked)) });
+  await page.waitForSelector(".open-choice");
+  ok(/1 tracked insertion and 1 deletion/.test(await page.textContent('[data-el="open-status"]')), "a file with tracked changes asks before opening");
+  await page.click('.open-choice:text("Accept all")');
+  await page.waitForFunction(() => /Opened tracked\.docx/.test(document.querySelector('[data-el="open-status"]').textContent));
+  ok((await page.evaluate(() => window.__uslmEditor.getText())).includes("Effective Time"), "Accept all opens it with the insertion kept and the deletion dropped");
+}
+
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
 await page.fill('[data-el="open-section"]', "Sample: a definitions section");
 await page.click('[data-el="open-form"] button');

@@ -84,6 +84,8 @@ export interface UslmEditor {
   getTitle(): string;
   /** The sections as a PDF in the printed Code's layout, with embedded fonts and selectable text. */
   toPdf(): Promise<Uint8Array>;
+  /** The typed text as a .docx: one paragraph a line, numbered lines, the typed text and the USLM in a custom XML part. */
+  toDocx(): Promise<Uint8Array>;
   /** Opens the browser's print dialog for the As printed view, with a running head and page numbers. */
   print(): Promise<void>;
   setTitle(title: string): void;

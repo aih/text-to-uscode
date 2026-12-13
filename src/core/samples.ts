@@ -1,4 +1,22 @@
-/** Typed measures for the editor's open box, the tests and the guide. Sponsors and numbers are invented. */
+/** Typed examples for the editor's open box and the tests. Sponsors and numbers of the measures are invented. */
+
+/** The editor's opening text: a definitions section. */
+export const SECTION_SAMPLE = [
+  "§ 7. Definitions",
+  "In this section—",
+  "(a) In general.—The term—",
+  "(1) “agency” means—",
+  "(A) an Executive agency; and",
+  "(B) a military department,",
+  "^ and includes any office thereof; and",
+  "(2) “person” has the meaning given in section 1.",
+  "(b) Exception.—This section does not apply to—",
+  "(1) the Congress;",
+  "(2) the courts of the United States; or",
+  "(3) the governments of the territories.",
+  "(Pub. L. 118–1, § 2, Jan. 1, 2024, 137 Stat. 1.)",
+].join("\n");
+
 
 export const BILL_SAMPLE = [
   "119th CONGRESS",

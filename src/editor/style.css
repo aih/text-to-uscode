@@ -836,3 +836,8 @@
 .uslm-editor .uslm-enactingFormula + .uslm-section:not(:has(> .uslm-num)) > .uslm-tb:first-child {
   display: inline;
 }
+
+.uslm-editor .open-choice {
+  margin-left: 0.4rem;
+  font: inherit;
+}

@@ -199,10 +199,32 @@ computer:
 - **Download USLM XML**, a whole USLM 2 document (`usc-t42-s1983.xml`);
 - **Download PDF**, the As printed view with a running head, page numbers and
   selectable text;
+- **Download Word document** (`.docx`): one paragraph a typed line, with the
+  markup turned into Word formatting (italics, bold designators, small-capital
+  headings, an indent per level, a quoted block one step further in), lines
+  numbered on each page, and the typed text kept inside the file;
 - **Print…**, the same pages through the browser's print dialog (the running
   head and page numbers need Chrome or Edge 131 or later).
 
 A downloaded typed-text or XML file opens again with **File › Open a file…**.
+
+**File › Open a file…** also opens a Word document (`.docx`):
+
+- A file the editor saved opens as the typed text it was saved from. Paragraphs
+  edited in Word replace only the characters that changed in their lines, so
+  indentation, `*` and the other markup stay; paragraphs added in Word become new
+  lines and paragraphs deleted remove their lines.
+- Any other Word file opens one paragraph to a line. Italics become `*…*`. The
+  labels Word draws for numbered lists (`(a)`, `1.`) are written into the text.
+  Spaces and tabs at the start of a paragraph and empty paragraphs are dropped.
+- A file with tracked changes asks first: **Accept all**, **Reject all** or
+  **Cancel**.
+- Comments are dropped. A file with text boxes is not opened.
+
+The line beside the Open box says what the import did: list labels written in,
+tracked changes accepted or rejected, comments dropped, lines trimmed. The
+editor then checks that each line, printed as Word would show it, matches its
+paragraph, and says so if one does not.
 When the page is embedded in another application, **File › Save** and Ctrl+S
 hand the text and XML to that application.
 

@@ -125,6 +125,15 @@ text's first lines unless given; for a measure `document` is the `<bill>` or
 Both run in Node 18 or later; schema validation (`editor.validate`) runs in the
 browser only.
 
+`toDocx(text, { title?, kind?, name?, lineNumbers? })` returns
+`Promise<{ bytes, paragraphs, check }>`: the `.docx`, each paragraph's text, and
+whether the file read back as written. `fromDocx(bytes, { trackedChanges? })`
+returns `{ ok: true, text, title?, report, check }`, or
+`{ ok: false, needs: "tracked-changes", insertions, deletions, comments }` when
+the file has tracked changes and `trackedChanges` (`"accept"` or `"reject"`) was
+not given, or `{ ok: false, error }`. `editor.toDocx()` gives the editor's text as
+a `.docx`. All three run in Node 18 or later.
+
 `toPdf(xml, { head?, title?, fonts? })` returns the bytes of a PDF. `head` is
 the left of the running head (`Title 42—The Public Health and Welfare`);
 `title` goes in the PDF's properties. `fonts` takes four TrueType, OpenType or

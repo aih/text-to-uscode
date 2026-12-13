@@ -22,6 +22,23 @@ The [user guide](docs/user-guide.md) describes the page for a drafter; Help › 
   the typed text. The view is rebuilt from a fresh parse after each edit. A
   designator with more than one reading is underlined; its tooltip lists the
   readings.
+- **Word**: File › Download Word document writes the typed text as a `.docx`
+  (`src/core/docx.ts`, with [docx](https://docx.js.org/)): one paragraph a typed line, the
+  markup tokens left out and their meaning kept as Word formatting and a
+  paragraph style per level (`USLM Level 1` … `USLM Level 8`), lines numbered on
+  each page, and a custom XML part (`customXml/item1.xml`, namespace
+  `urn:aih:text-to-uscode:draft:1`) holding the typed text, its SHA-256, the USLM
+  document and each paragraph's source ranges. The file is read back after it is
+  written and every paragraph compared. File › Open a file… reads a `.docx` with
+  the editor's own reader (`src/core/ooxml.ts`, fflate and xmldom) and
+  `src/core/docx-import.ts`: the editor's own file gives back its typed text,
+  with edits made in Word merged into the typed lines; another file is read a
+  paragraph to a line with list labels written in; tracked changes are accepted
+  or rejected on request; comments are dropped and listed; text boxes are
+  refused. Each import is checked by printing the typed text's lines as Word
+  paragraphs and comparing them with the paragraphs read. The tests read the
+  exported files with [mammoth](https://github.com/mwilliamson/mammoth.js) as a
+  second reader.
 - **Bills and resolutions**: a text that begins like a measure (`119th CONGRESS`,
   `H. R. 2347`, `A BILL`, `SEC. 1.`, `Resolved,`) is written as a USLM `<bill>` or
   `<resolution>` with its preface, long title, enacting or resolving clause,
@@ -416,8 +433,11 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
 - Measures: bills, resolutions and appropriations are typed and checked;
-  amendments to a measure, Word import and export, and executing an
-  instruction against the law it amends are later stages of the plan.
+  amendments to a measure and executing an instruction against the law it
+  amends are later stages of the plan.
+- A Word file the editor did not write gives back no markup that has no Word
+  formatting: `{intermediate} `, `{clause}`, `^ ` and the like are lost, and the
+  lines are read as the parser reads any typed line.
   A measure is parsed whole on each edit, not section by section.
 - The syntax covers sections and ranges of sections, the subsection-to-subsubitem
   ladder, headings, chapeaux, content, continuations, source credits, notes,

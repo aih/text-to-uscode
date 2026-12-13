@@ -24,7 +24,7 @@ import { DOC_MAX, type DraftingDiagnostic, draftingChecks } from "../core/drafti
 import { IncrementalParser } from "../core/incremental.js";
 import { compile } from "../core/index.js";
 import type { ParseResult } from "../core/parse.js";
-import { APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE } from "../core/samples.js";
+import { APPROPRIATIONS_SAMPLE, BILL_SAMPLE, RESOLUTION_SAMPLE, SECTION_SAMPLE } from "../core/samples.js";
 import type { CheckedVersion } from "./checked.js";
 import { problemsOf } from "../core/problems.js";
 import { printSection } from "../core/print.js";
@@ -47,21 +47,7 @@ const schemaRaw = import.meta.glob("../../schema/uslm-2.1.0/*.xsd", { query: "?r
 const schemaFiles: Record<string, string> = {};
 for (const f of SCHEMA_FILES) schemaFiles[f] = schemaRaw[`../../schema/uslm-2.1.0/${f}`];
 
-export const SAMPLE = [
-  "§ 7. Definitions",
-  "In this section—",
-  "(a) In general.—The term—",
-  "(1) “agency” means—",
-  "(A) an Executive agency; and",
-  "(B) a military department,",
-  "^ and includes any office thereof; and",
-  "(2) “person” has the meaning given in section 1.",
-  "(b) Exception.—This section does not apply to—",
-  "(1) the Congress;",
-  "(2) the courts of the United States; or",
-  "(3) the governments of the territories.",
-  "(Pub. L. 118–1, § 2, Jan. 1, 2024, 137 Stat. 1.)",
-].join("\n");
+export const SAMPLE = SECTION_SAMPLE;
 
 
 // Examples: every code section of usc01.xml, printed to typed text.
@@ -812,6 +798,26 @@ async function downloadPdf() {
   }
 }
 
+/** The typed text as a Word document: one paragraph a line, numbered lines, the typed text in a custom XML part. */
+async function docxNow(): Promise<Uint8Array> {
+  flushRender();
+  const { toDocx } = await import("../core/docx.js");
+  const r = await toDocx(cm.state.doc.toString(), { title: titleNow(), name: pageLabels().title });
+  if (!r.check.ok) throw new Error(`the Word file did not read back as written: ${r.check.failure}`);
+  return r.bytes;
+}
+
+async function downloadDocx() {
+  say("Making the Word document.");
+  try {
+    const bytes = await docxNow();
+    download(`${pageLabels().file}.docx`, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    say("Word document downloaded.");
+  } catch (e) {
+    flash(`The Word document could not be made: ${(e as Error).message}`);
+  }
+}
+
 function download(name: string, text: string | Uint8Array, type: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text as BlobPart], { type }));
@@ -822,6 +828,10 @@ function download(name: string, text: string | Uint8Array, type: string) {
 
 /** Opens a typed-text file, or a USLM 2 file (`.xml`, or text that starts with `<`). */
 async function openFile(file: File) {
+  if (/\.docx$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    await openDocx(file.name, new Uint8Array(await file.arrayBuffer()));
+    return;
+  }
   const text = await file.text();
   loads++;
   if (/\.xml$/i.test(file.name) || /^\s*</.test(text)) {
@@ -843,7 +853,60 @@ async function openFile(file: File) {
   }
   say(openStatus.textContent ?? "");
 }
-const filePicker = Object.assign(document.createElement("input"), { type: "file", accept: ".txt,.xml,text/plain,application/xml,text/xml", hidden: true });
+/**
+ * Opens a Word document. A file with tracked changes first asks, in the open box's status line, whether
+ * to accept or reject them; the status then says what the import changed.
+ */
+async function openDocx(name: string, bytes: Uint8Array, trackedChanges?: "accept" | "reject") {
+  const ticket = ++loads;
+  openStatus.textContent = `Reading ${name}…`;
+  const { fromDocx } = await import("../core/docx-import.js");
+  const r = await fromDocx(bytes, { trackedChanges, title: titleNow() });
+  if (ticket !== loads) return;
+  if (!r.ok && "needs" in r) {
+    openStatus.textContent = `${name} has ${r.insertions} tracked insertion${r.insertions === 1 ? "" : "s"} and ${r.deletions} deletion${r.deletions === 1 ? "" : "s"}. `;
+    for (const [label, how] of [["Accept all", "accept"], ["Reject all", "reject"], ["Cancel", ""]] as const) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "open-choice";
+      b.textContent = label;
+      b.onclick = () => {
+        if (how) void openDocx(name, bytes, how);
+        else {
+          openStatus.textContent = `${name} was not opened.`;
+          say(openStatus.textContent);
+        }
+      };
+      openStatus.append(b);
+    }
+    say(`${openStatus.firstChild?.textContent ?? ""}Accept all, Reject all or Cancel.`);
+    (openStatus.querySelector("button") as HTMLButtonElement | null)?.focus();
+    return;
+  }
+  if (!r.ok) {
+    flash(`${name}: ${r.error}`);
+    return;
+  }
+  const rep = r.report;
+  const parts: string[] = [];
+  if (rep.source === "own") parts.push("the typed text it was saved from");
+  else if (rep.source === "own-edited") parts.push(`the typed text it was saved from, with ${rep.edited} paragraph${rep.edited === 1 ? "" : "s"} edited, ${rep.added} added and ${rep.removed} removed in Word`);
+  else parts.push(`${rep.paragraphs} paragraph${rep.paragraphs === 1 ? "" : "s"}, one line each`);
+  if (rep.labels.length) parts.push(`list labels written into ${rep.labels.length} line${rep.labels.length === 1 ? "" : "s"} (${rep.labels.slice(0, 3).map(([l, t]) => `${t} on line ${l}`).join(", ")}${rep.labels.length > 3 ? ", …" : ""})`);
+  if (rep.tracked.applied) parts.push(`tracked changes ${rep.tracked.applied === "accept" ? "accepted" : "rejected"}`);
+  if (rep.comments.length) parts.push(`${rep.comments.length} comment${rep.comments.length === 1 ? "" : "s"} dropped`);
+  if (rep.trimmed.length) parts.push(`spaces at the start of ${rep.trimmed.length} line${rep.trimmed.length === 1 ? "" : "s"} dropped`);
+  if (rep.empty) parts.push(`${rep.empty} empty paragraph${rep.empty === 1 ? "" : "s"} skipped`);
+  const checked = r.check.ok ? "" : ` The text check against the Word paragraphs failed: ${r.check.failure}.`;
+  load(r.text, `Opened ${name}: ${parts.join("; ")}.${checked}`, r.title);
+  say(openStatus.textContent ?? "");
+}
+
+const filePicker = Object.assign(document.createElement("input"), {
+  type: "file",
+  accept: ".txt,.xml,.docx,text/plain,application/xml,text/xml,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  hidden: true,
+});
 filePicker.setAttribute("aria-hidden", "true");
 root.append(filePicker);
 filePicker.addEventListener("change", () => {
@@ -867,6 +930,7 @@ const actions: Record<string, () => void> = {
   save: () => void emitSave(),
   print: () => void printNow().catch((e) => flash(`Printing failed: ${(e as Error).message}`)),
   "save-pdf": () => void downloadPdf(),
+  "save-docx": () => void downloadDocx(),
 };
 for (const b of root.querySelectorAll<HTMLElement>('[data-el="menubar"] [data-action]')) {
   b.addEventListener("click", () => {
@@ -917,6 +981,7 @@ const api: UslmEditor = {
   },
   getDocument: documentXml,
   toPdf: pdfNow,
+  toDocx: docxNow,
   print: printNow,
   getTitle: titleNow,
   setTitle(title) {
