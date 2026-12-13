@@ -31,7 +31,8 @@
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "prepare": "npm run build:lib",
     "a11y": "node e2e/a11y.mjs http://localhost:4173/",
-    "topics": "vite-node scripts/note-topics.ts"
+    "topics": "vite-node scripts/note-topics.ts",
+    "certificates": "vite-node scripts/certificates.ts"
   },
   "dependencies": {
     "@codemirror/lint": "^6.9.8",

@@ -1,0 +1,34 @@
+{
+  "certificates": 11512,
+  "pass": 11512,
+  "files": [
+    {
+      "file": "usc01",
+      "certificates": 39,
+      "pass": 39,
+      "textNodes": 779,
+      "failures": []
+    },
+    {
+      "file": "usc16",
+      "certificates": 5028,
+      "pass": 5028,
+      "textNodes": 147135,
+      "failures": []
+    },
+    {
+      "file": "usc16-uslm1",
+      "certificates": 5095,
+      "pass": 5095,
+      "textNodes": 121331,
+      "failures": []
+    },
+    {
+      "file": "usc49",
+      "certificates": 1350,
+      "pass": 1350,
+      "textNodes": 104637,
+      "failures": []
+    }
+  ]
+}
