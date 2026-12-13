@@ -53,7 +53,8 @@ checked. The thread's message times are the record for the Asked column.
 | Python checker: `checker/certcheck.py` (expat, UTF-16 offsets), `checker/textstream.py`, `scripts/certificates.ts`; 11,512 of 11,512 sample certificates pass; 60,493 of 60,493 at release 119-154 in CI (PR 17) | started 23:45:14 after PR 16 | 23:50:37 | 5.4 min | 00:04:11 | 15–30 min |
 | Release scan out of PR CI and Pages: `Release scan` workflow on the 1st of January and July and on demand, opening an issue on failure (PR 18) | 00:04:37 | 00:05:20 | 0.7 min | 00:06:26 | — |
 | CI and Pages run only when a file the tests or the site read changes; PR 18 merged before these commits reached it (PR 19) | 00:06:46 | committed 00:07 | 1 min | | — |
-| Lean 4 proof: `proof/Check.lean`, the check modelled over lists and `check_sound` proved, `Proof` workflow (PR 19) | started 00:05 after PR 17 | 00:09:42 | 4.7 min | | 30–90 min |
+| Lean 4 proof: `proof/Check.lean`, the check modelled over lists and `check_sound` proved, `Proof` workflow (PR 19) | started 00:05 after PR 17 | 00:09:42 | 4.7 min | 04:26:16 | 30–90 min |
+| Profile, validation and currency: `npm run profile` on the three USLM 2 samples, `profile` drafting check, `scripts/currency.sh` in the release scan (PR 20) | started 04:26:16 after PR 19 | PRNOW | ELAPSED | | 15–40 min |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.
@@ -75,3 +76,4 @@ usage page has the measured numbers.
 | PR 16 | 70–90M | 430–540k |
 | PR 17 | 75–95M | 460–580k |
 | PR 19 | 85–105M | 500–620k |
+| PR 20 | 90–110M | 520–650k |

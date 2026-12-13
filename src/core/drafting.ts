@@ -7,6 +7,7 @@
  * characters is an edit to the same characters of the input.
  */
 
+import { profileFindings } from "./profile.js";
 import { LEVELS, type Level, isLevel } from "./designators.js";
 import { TOPICS } from "./notes.js";
 import type { ParseResult } from "./parse.js";
@@ -101,6 +102,10 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
     notes(section, out);
   }
   ambiguity(result, out);
+  for (const f of profileFindings(result.sections)) {
+    const t = texts(f.element)[0];
+    if (t) out.push({ severity: "info", code: "profile", message: f.message, span: t.span });
+  }
   return out.sort((a, b) => a.span[0] - b.span[0]);
 }
 

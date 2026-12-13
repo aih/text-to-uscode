@@ -258,6 +258,7 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A note with a heading and no text (a heading over notes of its own topic aside) | Note | — |
 | A source credit typed after the notes, with none before them | Warning | — |
 | A document longer than 2,000,000 characters (`DOC_WARN`) | Warning | — |
+| An element under a parent OLRC never puts it under, or a status OLRC does not use (the US Code profile) | Note | — |
 
 A reference followed by `of section`, `of title`, `of such` and similar words is
 to another provision and is not checked; references and quotation marks in the
@@ -310,6 +311,8 @@ npm run sections -- [--append] [--release LABEL] FILE…   print title files to 
 bash scripts/fetch-release.sh [--label-only] [DIR]     OLRC's current all-titles XML zip into DIR (default data/release)
 npm run validate:native     the rebuilt usc01.xml sections against the full schema with system xmllint
 USLM2_SAMPLES=DIR npm test  also runs the usc16.xml and usc49.xml round trips
+npm run profile -- FILE… [--out FILE] [--rules FILE]     the US Code profile of USLM 2 title files
+bash scripts/currency.sh [DIR]     a newer USLM schema in usgpo/uslm, or a USLM 2 title in OLRC's release
 ```
 
 ## Tests
@@ -355,6 +358,33 @@ builds, fails to compile MathML 3's content models, so the browser and the
 vitest run use `uslm-2.1.0-browser.xsd`, which imports `mathml3-stub.xsd` in
 place of MathML 3. `npm run validate:native` uses the unmodified set with the
 system xmllint (libxml2 2.9).
+
+## US Code profile
+
+The schema allows far more than OLRC writes. `npm run profile` measures what
+OLRC's USLM 2 titles use inside code sections: each element's parents,
+attributes and class values with counts, the `@status` values, how a `num`'s
+text relates to its `@value`, and the form of each `@identifier`. On the three
+samples (`docs/verification/profile.json`): 6,417 sections, 45 element names,
+status `omitted`, `renumbered`, `repealed` and `transferred`, 79,545 of 79,598
+`num` texts equal to their `@value` once the punctuation around the designator
+is removed (the rest carry a footnote or a word such as `parcel 1`), and 65,128
+of 65,128 identifiers in the form `/us/usc/t{title}/…`.
+
+`src/core/profile-rules.json` is the part the editor checks: each element's
+parents and the `@status` values. The drafting check `profile` notes an
+element under a parent OLRC never puts it under (`OLRC's US Code puts no item
+directly in a section`) and a status OLRC does not use. Every printable
+section of the three samples rebuilds inside the profile
+(`tests/profile.test.ts`).
+
+```
+npm run profile -- usc01.xml usc16.xml usc49.xml --out docs/verification/profile.json --rules src/core/profile-rules.json
+```
+
+`scripts/currency.sh` fails when usgpo/uslm has a USLM schema newer than the
+one in `schema/`, or has changed that one in place, and when a title of OLRC's
+current release is in USLM 2. It runs in the `Release scan` workflow.
 
 ## Limitations
 
