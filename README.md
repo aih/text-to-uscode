@@ -215,6 +215,22 @@ checker, and opens an issue when either fails. At release point 119-154, 60,493 
 across 54 titles (USLM 1, read with each line break in running text as one
 space; Titles 5a, 11a, 28a and 50a hold no sections with an identifier).
 
+## The proof
+
+`proof/Check.lean` models the text check in Lean 4 (version in
+`proof/lean-toolchain`) over lists of code units, text nodes, ranges and
+tokens, and proves `check_sound`: when the check passes, the text nodes
+concatenated are the input with every position a token covers removed. The
+proof uses Lean's core library only and depends on the axioms `propext`,
+`Classical.choice` and `Quot.sound`. Reading the XML into text nodes, rule 0 and
+the TypeScript and Python code are outside the model; the file's header lists
+what it covers. The `Proof` workflow checks it when a file under `proof/`
+changes.
+
+```
+cd proof && lean Check.lean
+```
+
 ## Drafting checks
 
 `src/core/drafting.ts` runs on every parse. The checks change neither the tree
