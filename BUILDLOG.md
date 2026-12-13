@@ -50,7 +50,8 @@ checked. The thread's message times are the record for the Asked column.
 | Tables in notes: `|=`, `|^`, `|` lines, parser, printer, content comparison, As printed view, PDF; Title 49 printable 523 → 1,071 (PR 14) | started 23:02 after PR 13 | committed 23:12 | 10 min | 23:15:55 | 30–60 min |
 | Title 42 keystroke timings: `scripts/title-texts.ts`, `Timings` workflow on OLRC's release 119-154, one page per file in `e2e/timings.mjs`; whole title crashes the renderer (PR 15) | started 23:16 after PR 14 | 23:17:26 (draft), ready 23:30 | 14 min | 23:38:39 | 1–2 h |
 | Document size limit: `large-document` warning above 2,000,000 characters, open, paste and typing refused above 10,000,000 (PR 16) | 23:39:56 | 23:42:44 | 2.8 min | 23:45:14 | 15–30 min |
-| Python checker: `checker/certcheck.py` (expat, UTF-16 offsets), `checker/textstream.py`, `scripts/certificates.ts`; 11,512 of 11,512 sample certificates pass; 60,493 of 60,493 at release 119-154 in CI (PR 17) | started 23:45:14 after PR 16 | 23:50:37 | 5.4 min | | 15–30 min |
+| Python checker: `checker/certcheck.py` (expat, UTF-16 offsets), `checker/textstream.py`, `scripts/certificates.ts`; 11,512 of 11,512 sample certificates pass; 60,493 of 60,493 at release 119-154 in CI (PR 17) | started 23:45:14 after PR 16 | 23:50:37 | 5.4 min | 00:04:11 | 15–30 min |
+| Release scan out of PR CI and Pages: `Release scan` workflow on the 1st of January and July and on demand, opening an issue on failure (PR 18) | 00:04:37 | PRNOW | ELAPSED | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.

@@ -207,8 +207,11 @@ source, so the whole text matches with whitespace removed and the text stream
 matches with each run of whitespace read as one space. Of the sections printed
 in part, 3, 271 and 240 also keep their whole text. CI runs
 `python3 -m unittest discover -s checker` and the second checker over
-`fixtures/` on every push, and over every section of OLRC's current release in
-the `topics` job: at release point 119-154, 60,493 of 60,493 certificates pass
+`fixtures/` on every push. The `Release scan` workflow
+(`.github/workflows/release-scan.yml`) runs on the 1st of January and July and
+on demand: it checks every note topic of OLRC's current release against
+`TOPICS` (`npm run topics`) and every section's certificate with the second
+checker, and opens an issue when either fails. At release point 119-154, 60,493 of 60,493 certificates pass
 across 54 titles (USLM 1, read with each line break in running text as one
 space; Titles 5a, 11a, 28a and 50a hold no sections with an identifier).
 
@@ -235,7 +238,7 @@ text, and a button beside a row applies its fix as an edit to the typed text.
 | A straight quotation mark or apostrophe | Note | the curly mark |
 | `Pub. L. 118-1` with a hyphen | Note | an en dash |
 | More than one space between words | Note | one space |
-| A note `{topic}` OLRC does not use | Note | — |
+| A note `{topic}` OLRC does not use (`TOPICS` in `src/core/notes.ts`, checked against the current release by the `Release scan` workflow) | Note | — |
 | A note with a heading and no text (a heading over notes of its own topic aside) | Note | — |
 | A source credit typed after the notes, with none before them | Warning | — |
 | A document longer than 2,000,000 characters (`DOC_WARN`) | Warning | — |
