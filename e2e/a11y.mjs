@@ -24,6 +24,17 @@ const states = [
   ...["File", "Edit", "Insert", "View", "Help"].map((m) => ({ name: `editor, ${m} menu open`, path: "", act: async (p) => p.click(`[data-el="menubar"] summary:text("${m}")`) })),
   { name: "editor, problems listed", path: "", act: async (p) => p.evaluate(() => window.__uslmEditor.setText('§ 1. H\n(a) The "x".\n(c) Gap.')) },
   { name: "editor, a bill", path: "", act: async (p) => p.evaluate(() => { const o = document.querySelector('[data-el="open-section"]'); o.value = "Sample: a bill that amends the law"; o.form.requestSubmit(); }) },
+  {
+    name: "editor, the changes a bill makes",
+    path: "",
+    act: async (p) => {
+      await p.evaluate(() => {
+        window.__uslmEditor.setText("SEC. 2. A.\nSection 7 of title 1, United States Code, is amended—\n(1) in subsection (b), by striking “Guam” and inserting “Guam, the Moon”; and\n(2) by adding at the end the following:\n“(d) Text.”.");
+        window.__uslmEditor.setPanes({ changes: true });
+      });
+      await p.waitForSelector('[data-pane="changes"] .redline');
+    },
+  },
   { name: "editor, read only", path: "", act: async (p) => p.evaluate(() => window.__uslmEditor.setReadOnly(true)) },
   { name: "embedded", path: "examples/embed.html", act: async (p) => p.click("#load") },
 ];

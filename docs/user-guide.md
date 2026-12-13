@@ -196,6 +196,33 @@ the title.
 Downloads of an amendment are named for its target
 (`amendment-to-hr9001.xml`, `.txt`, `.pdf`, `.docx`).
 
+## Changes the instructions make
+
+**View › Changes the instructions make** opens a fourth pane. For a bill, it
+lists each section of the Code an instruction names (`26 U.S.C. 104(a)(2)`, or
+`section 7 of title 1, United States Code`), with each instruction marked
+**Done** or **Not done** and why, and the section as amended: struck words in
+red and crossed out, inserted words in green and underlined. The sections come
+from the section library; without one, Title 1 is available. For an amendment,
+the pane shows the measure as amended, once the measure is open as text, Word or
+XML through **File › Open the measure being amended…**; a page-and-line
+instruction is placed by the print when one is open.
+
+Clicking an instruction's line selects it in the typed text. **Download as Word,
+tracked** saves the amended text as a Word file whose changes are tracked
+changes; **File › Download the changes as Word, tracked** saves every amended
+text in one file. **Open the text as amended** replaces the typed text with it.
+
+The editor carries out striking and inserting quoted words (with `each place it
+appears`, `the first place it appears`, `and all that follows through`, and
+`the period at the end`), inserting quoted words before or after others,
+inserting or adding a quoted block, striking a provision, redesignating
+provisions, `is amended to read as follows:`, `is repealed`, an amendment in
+the nature of a substitute, and a title amendment. An instruction in another
+form is listed as not carried out. The problems panel reports an instruction
+whose words are not in the provision it names, appear more than once with no
+occurrence given, or name a provision the law or measure does not have.
+
 ## Views
 
 **View** shows or hides each pane:
@@ -204,6 +231,8 @@ Downloads of an amendment are named for its target
 - **As printed**: the section laid out as the Code prints it. It can be edited;
   each edit there is made to the typed text.
 - **USLM XML**: the XML built from the typed text (hidden at first).
+- **Changes the instructions make**: a bill's or amendment's instructions
+  carried out, as a redline (hidden at first).
 - **Toolbar** and **Checks and problems**.
 
 The line under the menus names the title and the section the cursor is in. The

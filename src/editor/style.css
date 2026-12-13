@@ -86,6 +86,10 @@
   min-height: 0;
 }
 
+.uslm-editor main[data-panes="4"] {
+  grid-template-columns: 1fr 1.2fr 1fr 1.2fr;
+}
+
 .uslm-editor main[data-panes="2"] {
   grid-template-columns: 1fr 1.2fr;
 }
@@ -237,7 +241,8 @@
 
 .uslm-editor [data-el="source"],
 .uslm-editor [data-el="wysiwyg"],
-.uslm-editor [data-el="xml"] {
+.uslm-editor [data-el="xml"],
+.uslm-editor [data-el="changes"] {
   flex: 1;
   overflow: auto;
   margin: 0;
@@ -849,4 +854,118 @@
 
 .uslm-editor .uslm-box.uslm-officialTitleAmendment > * {
   display: inline;
+}
+
+/* The Changes pane: each instruction's outcome, then the amended text as a redline. */
+.uslm-editor .changes {
+  padding: 0.5rem 0.75rem 2rem;
+  font-size: 0.95rem;
+}
+
+.uslm-editor .changes h3 {
+  font-size: 0.95rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.uslm-editor .changes-note {
+  color: var(--muted);
+}
+
+.uslm-editor .changes-outcomes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.uslm-editor .changes-go {
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.15rem 0;
+  min-height: 24px;
+  cursor: pointer;
+  color: var(--ok);
+}
+
+.uslm-editor .changes-outcomes .bad .changes-go {
+  color: var(--bad);
+}
+
+.uslm-editor .changes-go:hover {
+  text-decoration: underline;
+}
+
+.uslm-editor .changes-tools {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.uslm-editor .redline {
+  font-family: "Times New Roman", Times, serif;
+  line-height: 1.45;
+  border-top: 1px solid var(--rule);
+}
+
+.uslm-editor .redline .rl {
+  margin: 0.25rem 0;
+}
+
+.uslm-editor .redline ins {
+  color: var(--ok);
+  text-decoration: underline;
+}
+
+.uslm-editor .redline del {
+  color: var(--bad);
+  text-decoration: line-through;
+}
+
+.uslm-editor .redline .rl-USLMCentered,
+.uslm-editor .redline .rl-USLMDocTitle,
+.uslm-editor .redline .rl-USLMUnit,
+.uslm-editor .redline .rl-USLMNoteHeading {
+  text-align: center;
+}
+
+.uslm-editor .redline .rl-USLMNote,
+.uslm-editor .redline .rl-USLMNoteHeading {
+  font-size: 0.85rem;
+}
+
+.uslm-editor .redline .rl-sc {
+  font-variant: small-caps;
+}
+
+.uslm-editor .redline .rl-USLMLevel1 {
+  padding-left: 1rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel2 {
+  padding-left: 2rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel3 {
+  padding-left: 3rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel4 {
+  padding-left: 4rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel5 {
+  padding-left: 5rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel6 {
+  padding-left: 6rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel7 {
+  padding-left: 7rem;
+}
+
+.uslm-editor .redline .rl-USLMLevel8 {
+  padding-left: 8rem;
 }

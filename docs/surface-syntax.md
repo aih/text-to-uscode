@@ -276,6 +276,9 @@ identifiers. Within an instruction the editor reads:
 | `section 101(a)`, `title I`, `subsection (b)` | the provision the instruction names |
 | `is amended to read as follows`, `strike … and insert` | a substitution |
 
+The instruction forms the editor carries out (`src/core/execute.ts`) are listed in
+the user guide under Changes the instructions make.
+
 `toUslm` and **File › Download USLM XML** write the `<amendment>` with an
 `<amendMeta>` block holding `dc:type`, `amendmentNumber`, `amendDegree` and
 `amendStage` (`proposed`).

@@ -31,7 +31,8 @@ import { printSection } from "../core/print.js";
 import { SCHEMA_FILES, validateWith } from "../core/schema-files.js";
 import { type BillInfo, billSections } from "../core/bill.js";
 import { amendmentInfoOf, billInfoOf, wholeDocument as documentOf } from "../core/document.js";
-import { type AmendmentTarget, setAmendmentTarget } from "../core/amendment.js";
+import { type AmendmentTarget, amendmentTarget, setAmendmentTarget } from "../core/amendment.js";
+import { type Execution, executeAmendment, executeBill, lawCitations, lawSource, setLaw } from "../core/execute.js";
 import { type GetDocument, readPrint } from "../core/printlines.js";
 import { serializeDocument, serializeSections } from "../core/serialize.js";
 import { codeSections, parseXml } from "../core/xml.js";
@@ -72,7 +73,7 @@ for (const s of codeSections(parseXml(usc01))) {
 }
 
 /** Where the panes start: the XML pane and the toolbar hidden. */
-const DEFAULT_PANES: Record<PaneName, boolean> = { source: true, wysiwyg: true, xml: false, toolbar: false, problems: true };
+const DEFAULT_PANES: Record<PaneName, boolean> = { source: true, wysiwyg: true, xml: false, changes: false, toolbar: false, problems: true };
 
 /**
  * Mounts the editor in `root` and returns its API. The element's contents are
@@ -377,6 +378,8 @@ function render() {
 
   showEditing();
   requestChecks(text, title);
+  lookUpLaw(text);
+  scheduleChanges();
   const t3 = performance.now();
   scheduleValidation(title);
   timings = { ...timings, parse: t1 - t0, view: t2 - t1, total: t3 - t0, sections: parser.last.pieces, parsed: parser.last.parsed };
@@ -696,8 +699,9 @@ if (openForm) openForm.onsubmit = (ev) => {
   openSectionOf(title ?? openTitleNum, number);
 };
 
-if (options.library) {
-  library.load().then(async (ok) => {
+const libraryReady: Promise<unknown> = !options.library
+  ? Promise.resolve()
+  : library.load().then(async (ok) => {
     if (destroyed) return;
     hasLibrary = ok;
     suggested = "";
@@ -705,7 +709,6 @@ if (options.library) {
     const m = options.hash ? /^#t([0-9]+[a-z]?)\/s(.+)$/i.exec(location.hash) : null;
     if (m && !options.text && !options.xml) await openSectionOf(m[1].toLowerCase(), decodeURIComponent(m[2]), false);
   });
-}
 
 // The toolbar is one tab stop; the arrow keys, Home and End move along it.
 const toolbarEl = $("toolbar");
@@ -960,6 +963,150 @@ async function openTarget(file: File) {
     flash(`${name} could not be used as the measure being amended: ${(e as Error).message}`);
   }
 }
+
+// ---------------------------------------------------------------------------
+// The law a bill amends, and the changes the instructions make.
+
+/** Sections of the Code by `title/section`: their typed text, or null when the library does not hold them. */
+const lawCache = new Map<string, string | null>();
+const lawPending = new Set<string>();
+
+async function lawText(title: string, section: string): Promise<string | null> {
+  await libraryReady;
+  if (!hasLibrary) return title === "1" ? (bundled.get(section)?.text ?? null) : null;
+  try {
+    return (await library.open(title, section)).text;
+  } catch {
+    return null;
+  }
+}
+
+/** Looks up the sections a bill's instructions amend; the checks and the Changes pane use them once they arrive. */
+function lookUpLaw(text: string) {
+  if (!billOf(current.parse)) return;
+  for (const [title, section] of lawCitations(text)) {
+    const key = `${title}/${section}`;
+    if (lawCache.has(key) || lawPending.has(key)) continue;
+    lawPending.add(key);
+    void lawText(title, section).then((t) => {
+      lawPending.delete(key);
+      if (destroyed) return;
+      lawCache.set(key, t);
+      const all = Object.fromEntries(lawCache);
+      setLaw(all);
+      checks?.postMessage({ law: all });
+      if (!lawPending.size) scheduleRender(true);
+    });
+  }
+}
+
+/** What the instructions in the editor do: to the Code for a bill, to the measure for an amendment. */
+function changesNow(): Execution | string {
+  flushRender();
+  const text = cm.state.doc.toString();
+  const amendment = amendmentInfoOf(current.parse);
+  if (amendment) {
+    const t = amendmentTarget();
+    if (!t.measure) return "Open the measure this amends as typed text, a Word file or USLM XML (File › Open the measure being amended…) to see the changes it makes.";
+    return executeAmendment(text, t.measure.input, t.print, t.label ?? "The measure");
+  }
+  if (!billOf(current.parse)) return "The changes a bill’s instructions make to the Code, or an amendment’s to its measure, are shown here.";
+  if (!lawCitations(text).length) return "No instruction in this measure names a section of the Code (26 U.S.C. 104(a), or section 7 of title 1, United States Code).";
+  return executeBill(text, lawSource);
+}
+
+let changesTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleChanges(now = false) {
+  if (!panes.changes) return;
+  clearTimeout(changesTimer);
+  changesTimer = setTimeout(() => void showChanges(), now ? 0 : 300);
+}
+
+async function showChanges() {
+  if (destroyed || !panes.changes) return;
+  const box = $("changes");
+  const r = changesNow();
+  if (typeof r === "string") {
+    box.replaceChildren(Object.assign(document.createElement("p"), { className: "changes-note", textContent: r }));
+    return;
+  }
+  const { redline, redlineHtml } = await import("../core/redline.js");
+  const parts: HTMLElement[] = [];
+  const outcomeList = (list: Execution["outcomes"]) => {
+    const ul = document.createElement("ul");
+    ul.className = "changes-outcomes";
+    for (const o of list) {
+      const li = document.createElement("li");
+      li.className = o.ok ? "ok" : "bad";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "changes-go";
+      b.textContent = (o.ok ? "Done: " : "Not done: ") + o.message;
+      b.title = "Select the instruction in the typed text";
+      b.onclick = () => {
+        cm.dispatch({ selection: { anchor: o.span[0], head: o.span[1] }, scrollIntoView: true });
+        cm.focus();
+      };
+      li.append(b);
+      ul.append(li);
+    }
+    return ul;
+  };
+  const loose = r.outcomes.filter((o) => !r.amended.some((a) => a.key === o.target));
+  if (loose.length) {
+    const sec = document.createElement("section");
+    sec.append(Object.assign(document.createElement("h3"), { textContent: "Not looked up" }), outcomeList(loose));
+    parts.push(sec);
+  }
+  for (const a of r.amended) {
+    const sec = document.createElement("section");
+    sec.className = "changes-target";
+    const mine = r.outcomes.filter((o) => o.target === a.key);
+    const red = redline(a.before, a.after, { title: a.title ?? "1", kind: a.kind === "code" ? "code" : "auto" });
+    const { changed, added, removed } = red.stats;
+    const sum = a.before === a.after ? "no change" : [changed && `${changed} line${changed === 1 ? "" : "s"} changed`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(", ");
+    sec.append(Object.assign(document.createElement("h3"), { textContent: `${a.label} (${sum})` }), outcomeList(mine));
+    const doc = document.createElement("div");
+    doc.className = "redline";
+    doc.innerHTML = redlineHtml(red.paragraphs);
+    const tools = document.createElement("p");
+    tools.className = "changes-tools";
+    const word = Object.assign(document.createElement("button"), { type: "button", textContent: "Download as Word, tracked" });
+    word.onclick = () => void downloadRedline([a]);
+    const open = Object.assign(document.createElement("button"), { type: "button", textContent: "Open the text as amended" });
+    open.onclick = () => load(a.after, `Opened ${a.label} as the instructions amend it.`, a.title);
+    tools.append(word, open);
+    sec.append(tools, doc);
+    parts.push(sec);
+  }
+  box.replaceChildren(...parts);
+}
+
+/** The changes as one Word file, tracked: each amended text under its own heading. */
+async function redlineNow(only?: Execution["amended"]): Promise<Uint8Array> {
+  const r = changesNow();
+  if (typeof r === "string") throw new Error(r);
+  const { redline, redlineDocx } = await import("../core/redline.js");
+  const paragraphs = (only ?? r.amended).flatMap((a) => [
+    { style: "USLMUnit", runs: [{ text: a.label, style: { bold: true } }] },
+    ...redline(a.before, a.after, { title: a.title ?? "1", kind: a.kind === "code" ? "code" : "auto" }).paragraphs,
+  ]);
+  if (!paragraphs.length) throw new Error("the instructions change nothing that is open");
+  return redlineDocx(paragraphs, { name: `Changes made by ${pageLabels().title}`, lineNumbers: false });
+}
+
+async function downloadRedline(only?: Execution["amended"]) {
+  say("Making the Word file of the changes.");
+  try {
+    const bytes = await redlineNow(only);
+    const one = only?.length === 1 && only[0].kind === "code" ? only[0].key.split("/") : null;
+    const name = one ? `usc-t${one[0]}-s${one[1]}-changes` : `${pageLabels().file}-changes`;
+    download(`${name}.docx`, bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    say("Word file of the changes downloaded.");
+  } catch (e) {
+    flash(`The changes could not be written: ${(e as Error).message}`);
+  }
+}
 const targetPicker = Object.assign(document.createElement("input"), { type: "file", accept: ".pdf,.txt,.docx,.xml,application/pdf", hidden: true });
 targetPicker.setAttribute("aria-hidden", "true");
 targetPicker.dataset.el = "target-picker";
@@ -1001,6 +1148,7 @@ const actions: Record<string, () => void> = {
   print: () => void printNow().catch((e) => flash(`Printing failed: ${(e as Error).message}`)),
   "save-pdf": () => void downloadPdf(),
   "save-docx": () => void downloadDocx(),
+  "save-redline": () => void downloadRedline(),
 };
 for (const b of root.querySelectorAll<HTMLElement>('[data-el="menubar"] [data-action]')) {
   b.addEventListener("click", () => {
@@ -1015,6 +1163,7 @@ const viewTargets: Record<PaneName, HTMLElement> = {
   source: root.querySelector('[data-pane="source"]')!,
   wysiwyg: root.querySelector('[data-pane="wysiwyg"]')!,
   xml: root.querySelector('[data-pane="xml"]')!,
+  changes: root.querySelector('[data-pane="changes"]')!,
   toolbar: $("toolbar"),
   problems: root.querySelector('[data-pane="problems"]')!,
 };
@@ -1023,6 +1172,7 @@ function applyView() {
   for (const box of root.querySelectorAll<HTMLInputElement>("[data-view]")) box.checked = panes[box.dataset.view as PaneName];
   const shown = root.querySelectorAll("main > .pane:not([hidden])").length;
   root.querySelector("main")!.dataset.panes = String(shown);
+  scheduleChanges(true);
 }
 for (const box of root.querySelectorAll<HTMLInputElement>("[data-view]")) {
   box.addEventListener("change", () => {
@@ -1052,6 +1202,7 @@ const api: UslmEditor = {
   getDocument: documentXml,
   toPdf: pdfNow,
   toDocx: docxNow,
+  toRedlineDocx: redlineNow,
   print: printNow,
   getTitle: titleNow,
   setTitle(title) {

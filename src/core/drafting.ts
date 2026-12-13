@@ -10,6 +10,8 @@
 import { type AmendmentParseResult, amendmentChecks, isAmendmentRoot } from "./amendment.js";
 import { billChecks, billSections, hasAmendment, isBillRoot, outsideSections } from "./bill.js";
 import { el } from "./tree.js";
+import { amendmentTarget } from "./amendment.js";
+import { executeAmendment, executeBill, lawCitations, lawSource, outcomeFindings } from "./execute.js";
 import { profileFindings } from "./profile.js";
 import { LEVELS, type Level, isLevel } from "./designators.js";
 import { TOPICS } from "./notes.js";
@@ -113,7 +115,18 @@ export function draftingChecks(result: ParseResult): DraftingDiagnostic[] {
       out.push(...amendmentChecks(root, (result as AmendmentParseResult).amendment));
       // Sections an instruction inserts are checked as a bill's sections are.
       for (const c of inserted(root)) out.push(...billChecks(el("bill", {}, c.children)));
-    } else out.push(...billChecks(root));
+      // Carried out against the measure, when its text is open. Page-and-line places are checked against the print above.
+      const t = amendmentTarget();
+      if (t.measure) {
+        const placed = new Set((result as AmendmentParseResult).amendment.instructions.filter((i) => i.at).map((i) => i.span[0]));
+        const r = executeAmendment(result.input, t.measure.input, t.print, t.label ?? "The measure");
+        out.push(...outcomeFindings(r.outcomes.filter((o) => !(t.print && placed.has(o.span[0])))));
+      }
+    } else {
+      out.push(...billChecks(root));
+      // Carried out against the sections of the Code the editor has looked up.
+      if (lawCitations(result.input).some(([title, section]) => lawSource(title, section) !== undefined)) out.push(...outcomeFindings(executeBill(result.input, lawSource).outcomes));
+    }
   }
   ambiguity(result, out);
   for (const f of bill ? [] : profileFindings(result.sections)) {

@@ -134,6 +134,19 @@ the file has tracked changes and `trackedChanges` (`"accept"` or `"reject"`) was
 not given, or `{ ok: false, error }`. `editor.toDocx()` gives the editor's text as
 a `.docx`. All three run in Node 18 or later.
 
+`executeBill(text, law)` carries out a bill's instructions on the sections of the
+Code they amend; `law(title, section)` returns a section's typed text, `null`
+when there is none, or `undefined` to leave it unchecked. `lawCitations(text)`
+lists the `[title, section]` pairs to look up. `executeAmendment(text, measure,
+print?, label?)` carries out an amendment's instructions on the measure's typed
+text, placing a page-and-line instruction by the measure's print. Both return
+`{ amended, outcomes }`: for each text, `{ key, label, kind, before, after }`,
+and for each instruction, `{ span, ok, code, message, target }`.
+`redline(before, after, { title })` gives the paragraphs with words struck and
+inserted marked; `redlineHtml(paragraphs)` writes them with `<del>` and `<ins>`,
+and `redlineDocx(paragraphs, { author?, date? })` as a `.docx` with tracked
+changes. `editor.toRedlineDocx()` gives the editor's changes as that file.
+
 `toPdf(xml, { head?, title?, fonts? })` returns the bytes of a PDF. `head` is
 the left of the running head (`Title 42—The Public Health and Welfare`);
 `title` goes in the PDF's properties. `fonts` takes four TrueType, OpenType or

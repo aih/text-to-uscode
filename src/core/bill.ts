@@ -662,6 +662,21 @@ export function billChecks(root: XElement): BillFinding[] {
       out.push({ severity: "info", code: "official-title", message: "A long title usually begins “To” and a verb", span: spanOf(official) });
     if (text && !/\.$/.test(text) && root.name === "bill") out.push({ severity: "info", code: "official-title", message: "A bill’s long title ends with a period", span: spanOf(official) });
   }
+
+  // A quoted block closes with ” and the instruction's own punctuation: ”. or ”; or ”; and.
+  const blocks = (e: XElement) => {
+    e.children.forEach((c, k) => {
+      if (c.kind !== "element") return;
+      if (c.name !== "quotedContent") return blocks(c);
+      const next = e.children[k + 1];
+      const after = next?.kind === "element" && next.attrs.role === "after-quoted-block" ? flatText(next.children) : "";
+      const last = textsOf(c).at(-1);
+      if (!last || !last.text.endsWith("”")) return;
+      if (!/^[.;,:]/.test(after))
+        out.push({ severity: "warning", code: "quote-punctuation", message: "Nothing follows the closing ” of this quoted block; an instruction ends “”.”, or “”;” within a list", span: [last.span[1] - 1, last.span[1]] });
+    });
+  };
+  blocks(root);
   return out;
 }
 

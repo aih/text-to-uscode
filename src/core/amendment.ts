@@ -69,8 +69,8 @@ export interface AmendmentParseResult extends ParseResult {
 
 const HEADING_RE = /^AMENDMENT (?:IN THE NATURE OF A SUBSTITUTE )?TO (?:THE AMENDMENT (?:IN THE NATURE OF A SUBSTITUTE )?)?(?:OFFERED BY .*|(H\. ?R\. |S\. |H\. ?RES\. |S\. ?RES\. |H\. ?J\. ?RES\. |S\. ?J\. ?RES\. |H\. ?CON\. ?RES\. |S\. ?CON\. ?RES\. )(\d+)\b.*)$/;
 const SENATE_RE = /^SA (\d+)\. /;
-const INSTRUCTION_RE = /^(?:On page|Page|At the end of|At the appropriate place|After|Before|In (?:section|title|subsection|paragraph|division|subtitle|the)|Strike|Insert|Add|Redesignate|Amend the title|Beginning on page)\b/;
-const TITLE_AMENDMENT_RE = /^Amend the title\b/;
+export const INSTRUCTION_RE = /^(?:On page|Page|At the end of|At the appropriate place|After|Before|In (?:section|title|subsection|paragraph|division|subtitle|the)|Strike|Insert|Add|Redesignate|Amend the title|Beginning on page)\b/;
+export const TITLE_AMENDMENT_RE = /^Amend the title\b/;
 const PLACE_RE = /\b[Pp]age (\d+), (?:beginning (?:on|in) )?line (\d+)/y;
 const THROUGH_RE = /\bthrough (?:page (\d+), )?line (\d+)/;
 const STRIKE_RE = /\bstrike “([^”]*)”/;
@@ -244,7 +244,7 @@ function levelOf(text: string): Level | undefined {
   return undefined;
 }
 
-function readInstruction(text: string, pos: number): InstructionInfo {
+export function readInstruction(text: string, pos: number): InstructionInfo {
   const out: InstructionInfo = { span: [pos, pos + text.length], text, structure: [] };
   const lead = /^(?:On |Beginning on )?/.exec(text)![0].length;
   PLACE_RE.lastIndex = lead;

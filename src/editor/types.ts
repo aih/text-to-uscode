@@ -1,6 +1,6 @@
 /** The editor's public types: what a host page passes in and gets back. */
 
-export type PaneName = "source" | "wysiwyg" | "xml" | "toolbar" | "problems";
+export type PaneName = "source" | "wysiwyg" | "xml" | "changes" | "toolbar" | "problems";
 
 /** A drafting or parser finding, with its range in the typed text (UTF-16 offsets). */
 export interface Problem {
@@ -86,6 +86,11 @@ export interface UslmEditor {
   toPdf(): Promise<Uint8Array>;
   /** The typed text as a .docx: one paragraph a line, numbered lines, the typed text and the USLM in a custom XML part. */
   toDocx(): Promise<Uint8Array>;
+  /**
+   * The changes a bill's instructions make to the sections of the Code they amend, or an amendment's to the
+   * measure it amends, as a Word file with tracked changes.
+   */
+  toRedlineDocx(): Promise<Uint8Array>;
   /** Opens the browser's print dialog for the As printed view, with a running head and page numbers. */
   print(): Promise<void>;
   setTitle(title: string): void;

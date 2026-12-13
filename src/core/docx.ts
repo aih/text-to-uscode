@@ -174,7 +174,8 @@ export function visibleLines(text: string, options: CompileOptions = {}): { comp
 }
 
 export async function toDocx(text: string, options: DocxOptions = {}): Promise<DocxResult> {
-  const { Document, Packer, Paragraph, TextRun, AlignmentType, LineNumberRestartFormat } = await import("docx");
+  const docx = await import("docx");
+  const { Document, Packer, Paragraph, TextRun } = docx;
   const { compiled: c, lines } = visibleLines(text, options);
   const written = lines.map((l) => l.text);
   const map = lines.map((l) => l.ranges);
@@ -195,7 +196,30 @@ export async function toDocx(text: string, options: DocxOptions = {}): Promise<D
       }),
   );
 
-  const doc = new Document({
+  const doc = new Document(documentOptions(docx, paragraphs, options));
+  const packed = new Uint8Array(await Packer.toArrayBuffer(doc));
+
+  // The custom XML part.
+  const uslm = wholeDocument(c.parse, options.title ?? "1");
+  const part =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+    `<draft xmlns="${DRAFT_NS}" version="1" kind="${c.kind}" title="${escapeAttr(options.title ?? "")}">` +
+    `<text sha256="${await sha256(text)}">${toBase64(text)}</text>` +
+    `<uslm>${toBase64(uslm)}</uslm>` +
+    `<map visibleSha256="${await sha256(written.join("\n"))}">${JSON.stringify(map)}</map>` +
+    `</draft>`;
+  const bytes = withCustomPart(packed, part);
+
+  const check = await readBack(bytes, written, text);
+  return { bytes, paragraphs: written, check };
+}
+
+type DocxModule = typeof import("docx");
+
+/** The document's properties, the USLM paragraph styles and line numbering, around `children`. */
+export function documentOptions(docx: DocxModule, children: InstanceType<DocxModule["Paragraph"]>[], options: DocxOptions) {
+  const { AlignmentType, LineNumberRestartFormat } = docx;
+  return {
     title: options.name,
     creator: "USLM Editor",
     styles: {
@@ -216,25 +240,10 @@ export async function toDocx(text: string, options: DocxOptions = {}): Promise<D
     sections: [
       {
         properties: options.lineNumbers === false ? {} : { lineNumbers: { countBy: 1, restart: LineNumberRestartFormat.NEW_PAGE, distance: 360 } },
-        children: paragraphs,
+        children,
       },
     ],
-  });
-  const packed = new Uint8Array(await Packer.toArrayBuffer(doc));
-
-  // The custom XML part.
-  const uslm = wholeDocument(c.parse, options.title ?? "1");
-  const part =
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
-    `<draft xmlns="${DRAFT_NS}" version="1" kind="${c.kind}" title="${escapeAttr(options.title ?? "")}">` +
-    `<text sha256="${await sha256(text)}">${toBase64(text)}</text>` +
-    `<uslm>${toBase64(uslm)}</uslm>` +
-    `<map visibleSha256="${await sha256(written.join("\n"))}">${JSON.stringify(map)}</map>` +
-    `</draft>`;
-  const bytes = withCustomPart(packed, part);
-
-  const check = await readBack(bytes, written, text);
-  return { bytes, paragraphs: written, check };
+  };
 }
 
 /** Adds `customXml/item1.xml` with its properties part and the relationship from the document. */

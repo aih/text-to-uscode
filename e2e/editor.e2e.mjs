@@ -207,6 +207,52 @@ ok(s.ok && s.xml.includes("or illness,</content></subparagraph>"), "and stays in
   ok(true, "a struck word that begins twice on the cited line is reported");
 }
 
+// Carrying out instructions: a bill against Title 1, then the sample amendment against the sample bill's text.
+{
+  const { readFileSync } = await import("node:fs");
+  const bill = [
+    "SEC. 2. MARRIAGE.",
+    "Section 7 of title 1, United States Code, is amended—",
+    "(1) in subsection (b), by striking “the Commonwealth of Puerto Rico” and inserting “the Commonwealth of Puerto Rico, Guam”; and",
+    "(2) by adding at the end the following:",
+    "“(d) Nothing in this section affects any other law.”.",
+    "SEC. 3. WORDS.",
+    "Section 1 of title 1, United States Code, is amended by striking “zebra”.",
+  ].join("\n");
+  await page.evaluate((t) => window.__uslmEditor.setText(t), bill);
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.check('[data-view="changes"]');
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.waitForSelector('[data-pane="changes"] .changes-target');
+  const pane = await page.textContent('[data-el="changes"]');
+  ok(/1 U\.S\.C\. 7 \(1 line changed, 1 added\)/.test(pane), "View › Changes shows 1 U.S.C. 7 with a line changed and one added");
+  ok(/Not done: “zebra” does not appear in 1 U\.S\.C\. 1/.test(pane), "and says which instruction was not carried out");
+  ok((await page.innerHTML('[data-pane="changes"] .redline')).includes("Puerto Rico, <ins>Guam, </ins>or"), "the redline marks the inserted words");
+  await page.waitForFunction(() => /“zebra” does not appear in 1 U\.S\.C\. 1/.test(document.querySelector('[data-el="diagnostics"]').textContent), null, { timeout: 10000 });
+  ok(true, "the problems panel reports the struck text the law does not hold");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-pane="changes"] .changes-tools button:text("Download as Word, tracked")')]);
+  const word = readFileSync(await dl.path());
+  const xml = (await import("fflate")).strFromU8((await import("fflate")).unzipSync(new Uint8Array(word))["word/document.xml"]);
+  ok(/<w:ins [^>]*><w:r>(?:<w:rPr\/>)?<w:t xml:space="preserve">Guam, <\/w:t>/.test(xml) || xml.includes(">Guam, </w:t>"), `the Word file of the changes holds the insertion as a tracked change (${dl.suggestedFilename()})`);
+  ok(/<w:pPr>.*?<w:rPr><w:ins /.test(xml), "and the added paragraph's mark is tracked");
+
+  await page.fill('[data-el="open-section"]', "Sample: a bill that amends the law");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("119th CONGRESS"));
+  const SAMPLE_BILL = await page.evaluate(() => window.__uslmEditor.getText());
+  await page.fill('[data-el="open-section"]', "Sample: an amendment to the sample bill");
+  await page.click('[data-el="open-form"] button');
+  await page.waitForFunction(() => window.__editor.cm.state.doc.toString().startsWith("AMENDMENT TO H.R. 9001"));
+  await page.locator('[data-el="target-picker"]').setInputFiles({ name: "hr9001.txt", mimeType: "text/plain", buffer: Buffer.from(SAMPLE_BILL) });
+  await page.waitForFunction(() => /checked against hr9001\.txt/.test(document.querySelector('[data-el="open-status"]').textContent), null, { timeout: 10000 });
+  await page.waitForFunction(() => /H\. ?R\. 9001 \(/.test(document.querySelector('[data-el="changes"]').textContent), null, { timeout: 10000 });
+  const am = await page.textContent('[data-el="changes"]');
+  ok(/Done: H\. ?R\. 9001, section 101\(a\): struck/.test(am) && /replaced the official title/.test(am), "the amendment's instructions are carried out on the measure's text");
+  await page.click('[data-el="menubar"] summary:text("View")');
+  await page.uncheck('[data-view="changes"]');
+  await page.click('[data-el="menubar"] summary:text("View")');
+}
+
 // The structure toolbar and its keys, from the source and from the WYSIWYG view.
 await page.fill('[data-el="open-section"]', "Sample: a definitions section");
 await page.click('[data-el="open-form"] button');

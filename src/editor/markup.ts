@@ -8,7 +8,7 @@ export interface MarkupOptions {
   /** A Save item in the File menu (shown when the host handles saving). */
   save: boolean;
   /** Panes and bars shown at first; the View menu toggles them. */
-  panes: Record<"source" | "wysiwyg" | "xml" | "toolbar" | "problems", boolean>;
+  panes: Record<"source" | "wysiwyg" | "xml" | "changes" | "toolbar" | "problems", boolean>;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -33,6 +33,7 @@ export function markup(o: MarkupOptions): string {
         <button type="button" data-action="save-xml">Download USLM XML</button>
         <button type="button" data-action="save-pdf">Download PDF</button>
         <button type="button" data-action="save-docx">Download Word document</button>
+        <button type="button" data-action="save-redline">Download the changes as Word, tracked</button>
         <button type="button" data-action="print">Print…</button>
       </div>
     </details>
@@ -54,6 +55,7 @@ export function markup(o: MarkupOptions): string {
         <label class="menu-check"><input type="checkbox" data-view="source"${on("source")} /> Typed text</label>
         <label class="menu-check"><input type="checkbox" data-view="wysiwyg"${on("wysiwyg")} /> As printed</label>
         <label class="menu-check"><input type="checkbox" data-view="xml"${on("xml")} /> USLM XML</label>
+        <label class="menu-check"><input type="checkbox" data-view="changes"${on("changes")} /> Changes the instructions make</label>
         <label class="menu-check"><input type="checkbox" data-view="toolbar"${on("toolbar")} /> Toolbar</label>
         <label class="menu-check"><input type="checkbox" data-view="problems"${on("problems")} /> Checks and problems</label>
       </div>
@@ -86,6 +88,10 @@ export function markup(o: MarkupOptions): string {
   <section class="pane" data-pane="xml">
     <h2>USLM XML</h2>
     <pre data-el="xml" tabindex="0" aria-label="USLM XML"></pre>
+  </section>
+  <section class="pane" data-pane="changes">
+    <h2>Changes</h2>
+    <div data-el="changes" class="changes"></div>
   </section>
 </main>
 <footer data-pane="problems">

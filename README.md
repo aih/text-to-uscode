@@ -45,6 +45,11 @@ The [user guide](docs/user-guide.md) describes the page for a drafter; Help › 
   divisions to subchapters, table of contents, amending instructions and quoted
   blocks, and appropriations headings and provisos (`src/core/bill.ts`; syntax in
   [docs/surface-syntax.md](docs/surface-syntax.md#bills-and-resolutions)).
+- **Changes**: View › Changes the instructions make carries out a bill's
+  instructions on the sections of the Code they amend, and an amendment's on
+  its measure, and shows each amended text as a redline; the amended text
+  downloads as a Word file with tracked changes (`src/core/execute.ts`,
+  `src/core/redline.ts`).
 - **Amendments**: a text that begins `AMENDMENT TO H.R. 9001` is written as a USLM
   `<amendment>`, its instructions as `<amendmentInstruction>` with the inserted
   text as `<amendmentContent>` (`src/core/amendment.ts`). **File › Open the
@@ -319,6 +324,20 @@ An amendment (`src/core/amendment.ts`) gets these:
 
 The text inserted by an instruction is checked as a bill's sections are.
 
+Instructions are also carried out (`src/core/execute.ts`): a bill's against the
+sections of the Code the editor has looked up, an amendment's against the
+measure's text when it is open.
+
+| Check | Severity | Fix offered |
+| --- | --- | --- |
+| Struck or anchoring words that are not in the provision named | Warning | — |
+| Struck words that appear more than once there, with no occurrence given | Warning | — |
+| A provision the law or the measure does not have | Warning | — |
+| A section of the Code the section library does not hold | Note | — |
+| An instruction in a form the editor does not carry out | Note | — |
+| A quoted block with nothing after its closing `”` | Warning | — |
+
+
 In a section that holds an amending instruction or a quoted block, references
 are not checked: they name provisions of the law being amended. Text inside a
 quoted block is not checked for balance.
@@ -454,8 +473,9 @@ current release is in USLM 2. It runs in the `Release scan` workflow.
 - The drafting checks read one section at a time; a reference to another
   section is not checked.
 - Measures: bills, resolutions, appropriations and amendments to a measure are
-  typed and checked; executing an instruction against the law or the bill it
-  amends is a later stage of the plan.
+  typed, checked and carried out. Instructions that name a place by page and
+  line are carried out one strike or insert at a time; `through page N, line M`
+  ranges and instructions in other forms are listed as not carried out.
 - A print is read from the PDF's text layer: the margin line numbers and the
   words beside them. GPO's `‘‘ ’’` are read as `“ ”` and a word hyphenated at a
   line end is joined.
