@@ -13,8 +13,7 @@ import { isolateHistory, redo, undo } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import { type Diagnostic as CMDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Compartment, Prec, EditorState as CMState } from "@codemirror/state";
-import { closeHoverTooltips, keymap as cmKeymap } from "@codemirror/view";
-import { EditorView as CMView, basicSetup } from "codemirror";
+import { EditorView as CMView, closeHoverTooltips, keymap as cmKeymap } from "@codemirror/view";
 import { keymap } from "prosemirror-keymap";
 import { EditorState, TextSelection } from "prosemirror-state";
 import { EditorView as PMView } from "prosemirror-view";
@@ -42,6 +41,7 @@ import { Library, readCitation } from "./library.js";
 import { type XElement, textNodes } from "../core/tree.js";
 import usc01 from "../../fixtures/usc01.xml?raw";
 import { markup } from "./markup.js";
+import { editorSetup } from "./setup.js";
 import { fromUslm } from "../core/api.js";
 import { makePdf, printView } from "./print.js";
 import type { CheckedResult, EditorEvents, EditorOptions, PaneName, UslmEditor } from "./types.js";
@@ -162,7 +162,7 @@ const cm = new CMView({
       { key: "Mod-s", run: () => (saveHandlers() ? (void emitSave(), true) : false) },
       { key: "Mod-o", run: () => (readOnly ? false : (filePicker.click(), true)) },
     ])),
-    basicSetup,
+    editorSetup,
     CMState.transactionFilter.of((tr) => {
       if (!tr.docChanged || tr.newDoc.length <= DOC_MAX || tr.newDoc.length <= tr.startState.doc.length) return tr;
       queueMicrotask(() => {

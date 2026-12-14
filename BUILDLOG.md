@@ -61,6 +61,7 @@ checked. The thread's message times are the record for the Asked column.
 | Amendments: `parseAmendment` (House, Senate, second degree, title amendments), `<amendment>` documents, the print reader (`readPrint` over pdf.js), page-and-line, struck-text and structural checks against the measure, File › Open the measure being amended…, sample, Word and PDF (plan stage B6; added to PR 22) | started 2026-12-13 16:14:46 | committed 2026-12-13 16:24:14 | 9.5 min | | 15–30 min |
 | Carrying out instructions: `executeBill` on the Code (Title 1 bundled, the library otherwise), `executeAmendment` on its measure, the Changes pane, `redline` and tracked-change Word (plan stage B7; added to PR 22) | started 2026-12-13 16:24:14 | committed 2026-12-13 16:41:25 | 17.2 min | | 15–30 min |
 | GovInfo's USLM bills: `printBill`, `billReport`, `scripts/fetch-bills.ts`, `docs/verification/bills-docx.json`, run-in designators, property tests for measures (plan stage B8; added to PR 22) | started 2026-12-13 16:41:25 | committed 2026-12-13 17:03:28 | 22.1 min | | 10–20 min |
+| Typed text: selection matches only for a whole word of two or more letters (`src/editor/setup.ts`); a one-letter selection had marked every copy of the letter ([PR 24](https://github.com/aih/text-to-uscode/pull/24)) | 2026-12-14 02:40:38 | 2026-12-14 02:44:20 | 3.7 min | | — |
 
 Total agent time to the end of PR 7: 71 minutes, against an original estimate of
 16 to 26 agent-hours for stages 0 and 1 alone.

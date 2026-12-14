@@ -481,6 +481,22 @@ ok((await page.locator(".colophon").textContent()).includes("© 2026 Ari Hershow
   await lp.close();
 }
 
+// Selection matches: a one-letter selection marks nothing; a selected word marks its other occurrences.
+{
+  const matches = (len) =>
+    page.evaluate((len) => {
+      const cm = window.__editor.cm;
+      const doc = cm.state.doc.toString();
+      const words = doc.match(/\b[a-z]{4,}\b/g);
+      const word = words.find((w) => words.indexOf(w) !== words.lastIndexOf(w));
+      const at = doc.search(new RegExp(`\\b${word}\\b`));
+      cm.dispatch({ selection: { anchor: at, head: at + (len || word.length) } });
+      return new Promise((r) => requestAnimationFrame(() => r(document.querySelectorAll(".cm-selectionMatch").length)));
+    }, len);
+  ok((await matches(1)) === 0, "a one-letter selection highlights no other letters");
+  ok((await matches(0)) > 0, "a selected word highlights its other occurrences");
+}
+
 await settle();
 const t = await page.evaluate(() => window.__editor.timings);
 ok(t.sections >= 1 && t.parsed <= t.sections && (await page.textContent('[data-el="timings"]')).startsWith("Render"), "the footer reports render and check timings");
