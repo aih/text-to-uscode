@@ -227,7 +227,8 @@ occurrence given, or name a provision the law or measure does not have.
 
 **View** shows or hides each pane:
 
-- **Typed text**: the document.
+- **Typed text**: the document. Selecting a whole word of two or more letters
+  highlights its other occurrences in green.
 - **As printed**: the section laid out as the Code prints it. It can be edited;
   each edit there is made to the typed text.
 - **USLM XML**: the XML built from the typed text (hidden at first).

@@ -38,6 +38,9 @@
     "bills": "vite-node scripts/bills-report.ts --"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.8",
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
@@ -45,7 +48,6 @@
     "@fontsource/tinos": "^5.3.1",
     "@pdf-lib/fontkit": "^1.1.1",
     "@xmldom/xmldom": "^0.9.12",
-    "codemirror": "^6.0.2",
     "docx": "^9.16.2",
     "fflate": "^0.8.4",
     "pdf-lib": "^1.17.1",
