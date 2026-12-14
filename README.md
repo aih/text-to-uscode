@@ -1,8 +1,14 @@
 # USLM Editor
 
 A browser editor that turns typed statutory text into USLM 2 XML, with a check
-on every keystroke that the XML holds exactly the text that was typed. This is
-the stage 1 prototype of the plan.
+on every keystroke that the XML holds exactly the text that was typed. A
+drafter types a section of the US Code, a bill, a resolution or an amendment
+in a plain-text syntax; the page shows the text as the Code prints it, the USLM
+XML, and the results of the text check and the drafting checks. Documents open
+from and save to typed text, USLM XML, Word and PDF, and a bill's or an
+amendment's instructions can be carried out on the text they amend and shown as
+a redline. The editor also runs as an embeddable module and as two functions,
+`toUslm` and `fromUslm`, with no page.
 
 ![The prototype page](docs/screenshot.png)
 
@@ -413,7 +419,7 @@ the other level (`(i)` as a clause or a subsection) and 22 other differences
 ## Build log
 
 `BUILDLOG.md` records, for each piece of work, when it was asked for, when its
-pull request opened and the estimate it was planned against.
+pull request opened and when it merged.
 `bash scripts/build-times.sh` prints GitHub's timestamps for every pull request.
 
 ## Commands
