@@ -12,8 +12,7 @@ the time between them, and the estimate it was planned against. Times are UTC on
   (Claude Opus 5.5) with no waits on a person inside that interval, so elapsed
   time is agent time. CI and review after the PR opened are not counted; the
   merge time is listed separately.
-- **Estimate**: the plan's figure for that work, from
-  [In-browser USLM 2 parsing editor: research and plan](https://claude.ai/artifact/REtrBd2k3p3RA3q8XFw23M).
+- **Estimate**: the plan's figure for that work.
   "Original" is the first plan (agent-hours); "revised" is the plan as re-estimated
   at 20:52 after the prototype.
 
