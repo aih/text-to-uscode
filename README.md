@@ -5,8 +5,8 @@ on every keystroke that the XML holds exactly the text that was typed. A
 drafter types a section of the US Code, a bill, a resolution or an amendment
 in a plain-text syntax; the page shows the text as the Code prints it, the USLM
 XML, and the results of the text check and the drafting checks. Documents open
-from and save to typed text, USLM XML, Word and PDF, and a bill's or an
-amendment's instructions can be carried out on the text they amend and shown as
+from typed text, USLM XML and Word, download as those and as PDF, and a bill's
+or an amendment's instructions can be carried out on the text they amend and shown as
 a redline. The editor also runs as an embeddable module and as two functions,
 `toUslm` and `fromUslm`, with no page.
 
