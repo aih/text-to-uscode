@@ -2,8 +2,7 @@
 
 A browser editor that turns typed statutory text into USLM 2 XML, with a check
 on every keystroke that the XML holds exactly the text that was typed. This is
-the stage 1 prototype of the plan in
-[In-browser USLM 2 parsing editor: research and plan](https://claude.ai/artifact/REtrBd2k3p3RA3q8XFw23M).
+the stage 1 prototype of the plan.
 
 ![The prototype page](docs/screenshot.png)
 
